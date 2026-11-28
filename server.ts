@@ -8,6 +8,7 @@ import zlib from 'zlib';
 import crypto from 'crypto';
 import { db } from './server/db.js';
 import { mediaStorage } from './server/mediaStorage.js';
+import * as wa from './server/whatsapp.js';
 import { summarizeConsultationWithAI, askAIAssistant, analyzeClinicalImage, compareClinicalImages, assessABCDEAnalysis, comparePatientVisits, parseClinicalNoteWithAI, askImageReportAssistant, extractBufferVisualMetrics, parseLabOrBiopsyReportWithAI } from './server/ai.js';
 import { evaluatePrescriptionSafety } from './src/data/clinicalCatalogues.js';
 import dotenv from 'dotenv';
@@ -4081,6 +4082,11 @@ interface InboxMessageRecord {
   imageUrl?: string;
   pdfAttachment?: InboxPdfAttachment;
   createdAt?: string;
+  waMessageId?: string; // WhatsApp Cloud API message id (inbound or outbound)
+  deliveryStatus?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed' | 'manual';
+  errorText?: string;
+  media?: { url: string; mimeType: string; filename?: string; kind: string };
+  templateName?: string;
 }
 
 interface InboxThreadRecord {
@@ -4103,6 +4109,9 @@ interface InboxThreadRecord {
   draftReply: string;
   suggestedReplies: InboxSuggestedResolution[];
   updatedAt: string;
+  phoneDigits?: string; // normalized international digits (e.g. 919876543210)
+  lastInboundAt?: string; // last patient message — opens WhatsApp's 24h free-reply window
+  optedOut?: boolean; // patient replied STOP
 }
 
 const defaultInboxThreads: InboxThreadRecord[] = [
@@ -4486,18 +4495,22 @@ function findOrCreateInboxThread(params: {
 }): InboxThreadRecord {
   const allThreads = db.getAllRawInboxThreads(defaultInboxThreads);
   const last10 = params.phoneDigits.replace(/\D/g, '').slice(-10);
+  // Threads belong to one clinic: never match another clinic's conversation with the same phone
+  const clinicId = params.doctorId ? db.clinicIdFor(params.doctorId) : undefined;
+  const sameClinic = (t: InboxThreadRecord) =>
+    !clinicId || !t.doctorId || db.clinicIdFor(t.doctorId) === clinicId;
 
   let thread = allThreads.find(
     t =>
-      (params.threadId && t.id === params.threadId) ||
-      (params.patientId && (t.patientId === params.patientId || t.id === params.patientId)) ||
-      (last10.length === 10 && t.phone.replace(/\D/g, '').endsWith(last10))
+      sameClinic(t) &&
+      ((params.threadId && t.id === params.threadId) ||
+        (params.patientId && (t.patientId === params.patientId || t.id === params.patientId)) ||
+        (last10.length === 10 && t.phone.replace(/\D/g, '').endsWith(last10)))
   );
 
   const matchedPatient =
     (params.patientId ? db.findPatientById(params.patientId, params.doctorId) : undefined) ||
-    (last10.length === 10 ? db.findPatientByMobile(last10, params.doctorId) : undefined) ||
-    (last10.length === 10 ? db.findPatientByMobile(last10) : undefined);
+    (last10.length === 10 && params.doctorId ? db.findPatientByMobile(last10, params.doctorId) : undefined);
 
   if (!thread) {
     const resolvedName =
@@ -4506,8 +4519,9 @@ function findOrCreateInboxThread(params: {
     const defaultDraft = `Hello ${resolvedName}, thank you for reaching out to our clinic. How can we assist you with your treatment today?`;
 
     thread = {
-      id: params.threadId || (matchedPatient ? `p-thread-${matchedPatient.id}` : `t-in-${Date.now().toString(36)}`),
-      doctorId: params.doctorId || matchedPatient?.createdById,
+      id: params.threadId || (matchedPatient ? `p-thread-${matchedPatient.id}` : `t-in-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`),
+      doctorId: clinicId || matchedPatient?.createdById,
+      phoneDigits: wa.normalizePhone(params.phoneDigits),
       name: resolvedName,
       subtitle: matchedPatient
         ? `${matchedPatient.age}y · ${matchedPatient.patientCode} · ${matchedPatient.gender}`
@@ -4593,6 +4607,9 @@ function routeIncomingPatientMessageToInbox(params: {
   channel?: 'WhatsApp' | 'SMS';
   doctorId?: string;
   imageUrl?: string;
+  waMessageId?: string; // set when the message arrived on the clinic's WhatsApp number
+  media?: InboxMessageRecord['media'];
+  receivedAt?: number;
 }): { thread: InboxThreadRecord; message: InboxMessageRecord } {
   const allThreads = db.getAllRawInboxThreads(defaultInboxThreads);
   const cleanDigits = String(params.senderPhone || '').replace(/\D/g, '') || '919876543210';
@@ -4606,15 +4623,34 @@ function routeIncomingPatientMessageToInbox(params: {
 
   const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const rawText = params.messageText.trim();
+  const mediaLabel = params.media
+    ? params.media.kind === 'image'
+      ? '📷 Photo'
+      : params.media.kind === 'document'
+      ? `📄 ${params.media.filename || 'Document'}`
+      : params.media.kind === 'audio'
+      ? '🎤 Voice message'
+      : params.media.kind === 'video'
+      ? '🎬 Video'
+      : '📎 Attachment'
+    : '';
   const incomingMsg: InboxMessageRecord = {
     id: `msg-in-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
     sender: 'patient',
-    text: rawText || (params.imageUrl ? '📷 [Attached clinical photo]' : ''),
+    text: rawText || mediaLabel || (params.imageUrl ? '📷 [Attached clinical photo]' : ''),
     time: nowTime,
-    status: `Routed to Clinical OS (${params.channel || thread.channel})`,
-    imageUrl: params.imageUrl,
-    createdAt: new Date().toISOString()
+    status: params.waMessageId ? 'Received on WhatsApp' : `Routed to Clinical OS (${params.channel || thread.channel})`,
+    imageUrl: params.imageUrl || (params.media?.kind === 'image' ? params.media.url : undefined),
+    media: params.media,
+    waMessageId: params.waMessageId,
+    createdAt: new Date(params.receivedAt || Date.now()).toISOString()
   };
+  if (params.waMessageId) {
+    thread.lastInboundAt = incomingMsg.createdAt;
+    thread.phoneDigits = wa.normalizePhone(params.senderPhone);
+    if (wa.isOptOut(rawText)) thread.optedOut = true;
+    else if (wa.isOptIn(rawText)) thread.optedOut = false;
+  }
 
   const triage = buildSmartSuggestedRepliesForIncoming(
     thread.name,
@@ -4622,13 +4658,15 @@ function routeIncomingPatientMessageToInbox(params: {
   );
 
   thread.messages.push(incomingMsg);
-  thread.preview = params.imageUrl && !rawText ? '📷 Patient shared a clinical photo' : rawText;
+  thread.preview = rawText || mediaLabel || (params.imageUrl ? '📷 Patient shared a clinical photo' : '');
   thread.timestamp = 'Just now';
   thread.unread = true;
   thread.channel = params.channel || thread.channel;
   thread.priority = triage.isUrgent ? 'urgent' : thread.priority;
   thread.stage = triage.isUrgent ? 'needs_review' : 'draft_ready';
-  thread.statusLabel = params.imageUrl
+  thread.statusLabel = thread.optedOut && params.waMessageId
+    ? 'Patient opted out (STOP) · messages paused'
+    : params.imageUrl || params.media
     ? 'New patient photo & reply · AI draft ready'
     : triage.isUrgent
     ? 'Red flag · New patient reply'
@@ -4714,8 +4752,10 @@ function updateInboxMessageDeliveryStatus(params: {
   recipientPhone?: string;
   status: 'sent' | 'delivered' | 'read' | 'failed';
   doctorId?: string;
+  errorText?: string;
 }): boolean {
   const allThreads = db.getAllRawInboxThreads(defaultInboxThreads);
+  const rank = { sending: 0, manual: 0, sent: 1, delivered: 2, read: 3, failed: 4 } as const;
   const last10 = (params.recipientPhone || '').replace(/\D/g, '').slice(-10);
   let updatedThread: InboxThreadRecord | undefined;
 
@@ -4725,10 +4765,19 @@ function updateInboxMessageDeliveryStatus(params: {
       const msg = thread.messages[i];
       if (msg.sender !== 'doctor') continue;
       if (
-        (params.receiptId && msg.receiptId === params.receiptId) ||
+        (params.receiptId && (msg.receiptId === params.receiptId || msg.waMessageId === params.receiptId)) ||
         (!params.receiptId && phoneMatch)
       ) {
-        msg.status = `WhatsApp status: ${params.status.toUpperCase()}`;
+        // Webhooks can arrive out of order: never downgrade read → delivered
+        if (msg.deliveryStatus && rank[msg.deliveryStatus] > rank[params.status]) {
+          break;
+        }
+        msg.deliveryStatus = params.status;
+        msg.status =
+          params.status === 'failed'
+            ? `Not delivered: ${params.errorText || 'WhatsApp could not deliver this message'}`
+            : `WhatsApp: ${params.status}`;
+        if (params.errorText) msg.errorText = params.errorText;
         thread.updatedAt = new Date().toISOString();
         updatedThread = thread;
         break;
@@ -4835,8 +4884,17 @@ app.get('/api/portal/session/:token', (req: Request, res: Response) => {
   let thread = allThreads.find(t => t.id === session.threadId);
   if (!thread && session.patientPhone) {
     const cleanDigits = session.patientPhone.replace(/\D/g, '').slice(-10);
-    thread = allThreads.find(t => t.phone.replace(/\D/g, '').endsWith(cleanDigits));
+    const sessionClinic = session.doctorId ? db.clinicIdFor(session.doctorId) : undefined;
+    thread = allThreads.find(
+      t =>
+        t.phone.replace(/\D/g, '').endsWith(cleanDigits) &&
+        (!sessionClinic || !t.doctorId || db.clinicIdFor(t.doctorId) === sessionClinic)
+    );
   }
+  // Patients reach the clinic on its connected WhatsApp Business number when available
+  const clinicWa = session.doctorId ? db.getWhatsAppConfig(session.doctorId) : undefined;
+  const clinicWhatsAppPhone =
+    clinicWa?.status === 'connected' && clinicWa.displayPhone ? clinicWa.displayPhone : session.clinicPhone;
 
   res.json({
     valid: true,
@@ -4847,7 +4905,7 @@ app.get('/api/portal/session/:token', (req: Request, res: Response) => {
       patientPhone: thread?.phone || session.patientPhone,
       doctorName: session.doctorName,
       clinicName: session.clinicName,
-      clinicPhone: session.clinicPhone,
+      clinicPhone: clinicWhatsAppPhone,
       latestDoctorMessage: session.latestDoctorMessage,
       expiresAt: session.expiresAt
     },
@@ -4982,156 +5040,229 @@ app.post('/api/portal/generate-token', authMiddleware, requireDoctorRole, (req: 
 
 // Meta WhatsApp Cloud API / Twilio Webhook Verification (GET) & Inbound Routing (POST)
 const handleWhatsAppWebhookGet = (req: Request, res: Response) => {
+  // Meta's one-time webhook verification handshake
   const mode = req.query['hub.mode'];
-  const token = req.query['hub.verify_token'];
+  const token = String(req.query['hub.verify_token'] || '');
   const challenge = req.query['hub.challenge'];
-  const expectedVerifyToken = process.env.WHATSAPP_VERIFY_TOKEN;
-
-  if (mode === 'subscribe' && challenge) {
-    if (expectedVerifyToken && token !== expectedVerifyToken) {
-      return res.status(403).json({ error: 'Webhook verification token mismatch' });
-    }
-    return res.status(200).send(challenge);
+  const platformToken = process.env.WHATSAPP_VERIFY_TOKEN || '';
+  const valid = Boolean(token) && (token === platformToken || Boolean(db.findWhatsAppConfigByVerifyToken(token)));
+  if (mode === 'subscribe' && valid) {
+    return res.status(200).send(String(challenge ?? ''));
   }
-  res.status(200).json({
-    status: 'Clinical OS Native WhatsApp/SMS Webhook Active',
-    signatureVerificationEnabled: Boolean(process.env.WHATSAPP_APP_SECRET),
-    token: Boolean(token)
-  });
+  return res.status(403).json({ error: 'Webhook verification failed' });
 };
 
-const handleWhatsAppWebhookPost = (req: Request & { rawBody?: Buffer }, res: Response) => {
-  try {
-    // 0. Verify X-Hub-Signature-256 HMAC when WHATSAPP_APP_SECRET is configured
-    const appSecret = process.env.WHATSAPP_APP_SECRET;
-    const hubSignature = req.headers['x-hub-signature-256'];
-    if (!appSecret && isProduction) {
-      return res.status(503).json({ error: 'WhatsApp webhook disabled: set WHATSAPP_APP_SECRET to accept signed Meta webhooks' });
-    }
-    if (appSecret && typeof hubSignature !== 'string') {
-      return res.status(401).json({ error: 'Missing X-Hub-Signature-256 webhook signature' });
-    }
-    if (appSecret && typeof hubSignature === 'string') {
-      const rawBuffer = req.rawBody || Buffer.from(JSON.stringify(req.body || {}), 'utf8');
-      const expectedSig =
-        'sha256=' + crypto.createHmac('sha256', appSecret).update(rawBuffer).digest('hex');
-      const sigBuf = Buffer.from(hubSignature);
-      const expBuf = Buffer.from(expectedSig);
-      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-        return res.status(401).json({ error: 'Invalid X-Hub-Signature-256 webhook signature' });
-      }
-    }
+async function storeInboundWhatsAppMedia(
+  config: wa.WhatsAppClinicConfig,
+  event: wa.IncomingMessageEvent,
+  patientId?: string
+): Promise<InboxMessageRecord['media'] | undefined> {
+  if (!event.media) return undefined;
+  const downloaded = await wa.downloadMedia(config, event.media.id);
+  if (!downloaded) return undefined;
+  const mediaId = mediaStorage.sanitizeId(`wa-${crypto.randomBytes(9).toString('hex')}`);
+  mediaStorage.cacheAndPersist({
+    id: mediaId,
+    patientId,
+    mimeType: downloaded.mimeType,
+    buffer: downloaded.buffer,
+    objectKey: `whatsapp/${config.clinicId}/${mediaId}`
+  });
+  return {
+    url: `/api/media/${mediaId}`,
+    mimeType: downloaded.mimeType,
+    filename: event.media.filename,
+    kind: event.media.kind
+  };
+}
 
-    const body = req.body || {};
-
-    // 1. Standard Meta WhatsApp Cloud API webhook payload (messages + statuses)
-    const entry = body.entry?.[0];
-    const changeVal = entry?.changes?.[0]?.value;
-
-    // 1a. Handle delivery status receipts (sent -> delivered -> read / failed)
-    const waStatus = changeVal?.statuses?.[0];
-    if (waStatus) {
-      const rawStatus = String(waStatus.status || 'delivered').toLowerCase();
-      const mappedStatus: 'sent' | 'delivered' | 'read' | 'failed' =
-        rawStatus === 'read'
-          ? 'read'
-          : rawStatus === 'sent'
-          ? 'sent'
-          : rawStatus === 'failed'
-          ? 'failed'
-          : 'delivered';
+async function processWhatsAppEvents(events: Array<wa.IncomingMessageEvent | wa.StatusEvent>) {
+  for (const event of events) {
+    const config = db.findWhatsAppConfigByPhoneNumberId(event.phoneNumberId);
+    if (!config) {
+      console.warn(`[WhatsApp] Ignoring webhook for unknown phone number id ${event.phoneNumberId}`);
+      continue;
+    }
+    if (event.kind === 'status') {
       updateInboxMessageDeliveryStatus({
-        receiptId: waStatus.id,
-        recipientPhone: waStatus.recipient_id,
-        status: mappedStatus
+        receiptId: event.waMessageId,
+        status: event.status,
+        errorText: event.errorText,
+        doctorId: config.clinicId
       });
-      return res.status(200).json({ success: true, statusUpdated: mappedStatus });
+      continue;
     }
+    if (!db.markWhatsAppMessageProcessed(event.waMessageId)) continue; // Meta retry — already handled
 
-    const waMessage = changeVal?.messages?.[0];
-    const waContact = changeVal?.contacts?.[0];
+    const last10 = event.from.replace(/\D/g, '').slice(-10);
+    const patient = last10.length === 10 ? db.findPatientByMobile(last10, config.clinicId) : undefined;
+    const media = await storeInboundWhatsAppMedia(config, event, patient?.id);
 
-    if (waMessage) {
-      const fromPhone = waMessage.from || '';
-      const senderName = waContact?.profile?.name || undefined;
-      const imageCaption = waMessage.image?.caption || '';
-      const textBody =
-        waMessage.text?.body ||
-        waMessage.button?.text ||
-        waMessage.interactive?.button_reply?.title ||
-        waMessage.interactive?.list_reply?.title ||
-        (waMessage.image ? `[Clinical Photo Attached] ${imageCaption}`.trim() : '[Media / Attachment received]');
+    const result = routeIncomingPatientMessageToInbox({
+      patientId: patient?.id,
+      patientName: patient?.fullName || event.profileName,
+      senderPhone: event.from,
+      messageText: event.text,
+      channel: 'WhatsApp',
+      doctorId: config.clinicId,
+      waMessageId: event.waMessageId,
+      media,
+      receivedAt: event.timestamp
+    });
 
-      const result = routeIncomingPatientMessageToInbox({
-        patientName: senderName,
-        senderPhone: fromPhone,
-        messageText: textBody,
-        channel: 'WhatsApp'
-      });
-
-      return res.status(200).json({ success: true, threadId: result.thread.id });
-    }
-
-    // 2. Twilio / Generic status callback
-    const twilioStatus = body.MessageStatus || body.SmsStatus;
-    if (twilioStatus && !body.Body && !body.text) {
-      const lowerStatus = String(twilioStatus).toLowerCase();
-      const mappedStatus: 'sent' | 'delivered' | 'read' | 'failed' =
-        lowerStatus === 'read'
-          ? 'read'
-          : lowerStatus === 'sent' || lowerStatus === 'queued'
-          ? 'sent'
-          : lowerStatus === 'failed' || lowerStatus === 'undelivered'
-          ? 'failed'
-          : 'delivered';
-      updateInboxMessageDeliveryStatus({
-        receiptId: body.MessageSid,
-        recipientPhone: body.To || body.recipientPhone,
-        status: mappedStatus
-      });
-      return res.status(200).json({ success: true, statusUpdated: mappedStatus });
-    }
-
-    // 3. Generic / Twilio / Custom Gateway JSON webhook payload ({ From, Body } or { from, text, imageDataUrl })
-    const rawFrom = body.from || body.From || body.senderPhone || '';
-    const rawText = body.text || body.Body || body.messageText || (body.MediaUrl0 ? `[Clinical Photo Attached] ${body.MediaUrl0}` : '');
-    if (rawFrom && rawText) {
-      const result = routeIncomingPatientMessageToInbox({
-        patientName: body.patientName || body.ProfileName,
-        senderPhone: String(rawFrom),
-        messageText: String(rawText),
-        channel: body.channel === 'SMS' ? 'SMS' : 'WhatsApp'
-      });
-
-      // If inbound webhook includes a base64 clinical image (imageDataUrl) for a matched patient, store it in patient chart
-      if (body.imageDataUrl && typeof body.imageDataUrl === 'string' && result.thread.patientId) {
-        try {
+    // Photos from a known patient are also filed in their chart
+    if (media?.kind === 'image' && result.thread.patientId) {
+      try {
+        const stored = await mediaStorage.getMedia(media.url.replace('/api/media/', ''));
+        if (stored?.buffer) {
           storePatientClinicalImage({
             patientId: result.thread.patientId,
-            rawDataUrl: body.imageDataUrl,
-            caption: `Patient WhatsApp Follow-Up Photo (${new Date().toLocaleDateString()})`,
+            rawDataUrl: `data:${media.mimeType};base64,${stored.buffer.toString('base64')}`,
+            caption: `WhatsApp photo from patient (${new Date(event.timestamp).toLocaleDateString()})`,
             tags: ['whatsapp-inbound'],
-            actor: { id: result.thread.doctorId || 'patient', name: result.thread.name }
+            actor: { id: config.clinicId, name: result.thread.name }
           });
-        } catch {
-          // ignore invalid image payload
         }
+      } catch (err) {
+        console.warn('[WhatsApp] Could not file inbound photo in chart:', err);
       }
-
-      return res.status(200).json({ success: true, threadId: result.thread.id });
     }
 
-    res.status(200).json({ received: true });
-  } catch (err) {
-    console.error('Webhook routing error:', err);
-    res.status(200).json({ received: true });
+    void wa.markAsRead(config, event.waMessageId).catch(() => {});
   }
+}
+
+const handleWhatsAppWebhookPost = (req: Request & { rawBody?: Buffer }, res: Response) => {
+  const body = req.body || {};
+  const rawBody = req.rawBody || Buffer.from(JSON.stringify(body), 'utf8');
+  const signature = typeof req.headers['x-hub-signature-256'] === 'string' ? req.headers['x-hub-signature-256'] : undefined;
+
+  // Signed by the platform app, or by the Meta app of the clinic that owns the receiving number
+  const candidateSecrets = new Set<string>();
+  const platformSecret = wa.appSecretFor(undefined);
+  if (platformSecret) candidateSecrets.add(platformSecret);
+  for (const id of wa.webhookPhoneNumberIds(body)) {
+    const cfg = db.findWhatsAppConfigByPhoneNumberId(id);
+    const secret = cfg ? wa.appSecretFor(cfg) : '';
+    if (secret) candidateSecrets.add(secret);
+  }
+  if (candidateSecrets.size === 0) {
+    return res.status(503).json({ error: 'WhatsApp webhook not configured: no app secret available for this number' });
+  }
+  if (![...candidateSecrets].some(secret => wa.verifySignature(rawBody, signature, secret))) {
+    return res.status(401).json({ error: 'Invalid or missing X-Hub-Signature-256 webhook signature' });
+  }
+
+  // Acknowledge immediately (Meta retries slow webhooks), then process
+  res.status(200).json({ received: true });
+  processWhatsAppEvents(wa.parseWebhook(body)).catch(err => console.error('[WhatsApp] Webhook processing error:', err));
 };
 
 app.get('/api/whatsapp/webhook', handleWhatsAppWebhookGet);
 app.post('/api/whatsapp/webhook', handleWhatsAppWebhookPost);
 app.get('/api/inbox/webhook/whatsapp', handleWhatsAppWebhookGet);
 app.post('/api/inbox/webhook/whatsapp', handleWhatsAppWebhookPost);
+
+// ---------- Clinic WhatsApp number (Settings) ----------
+function publicWhatsAppConfigFor(req: AuthenticatedRequest) {
+  const cfg = db.getWhatsAppConfig(req.doctor!.id);
+  const pub = wa.toPublicConfig(cfg);
+  // Only doctors (clinic admins) see the webhook verify token
+  if (req.doctor?.role === 'receptionist') delete pub.verifyToken;
+  const base = process.env.APP_URL && !process.env.APP_URL.includes('MY_APP_URL')
+    ? process.env.APP_URL.replace(/\/+$/, '')
+    : process.env.RENDER_EXTERNAL_URL || `${req.protocol}://${req.get('host')}`;
+  return { ...pub, webhookUrl: `${base}${pub.webhookPath}`, platformVerifyToken: Boolean(process.env.WHATSAPP_VERIFY_TOKEN) };
+}
+
+app.get('/api/clinic/whatsapp', authMiddleware, (req: AuthenticatedRequest, res) => {
+  res.json({ whatsapp: publicWhatsAppConfigFor(req) });
+});
+
+app.put('/api/clinic/whatsapp', authMiddleware, requireDoctorRole, async (req: AuthenticatedRequest, res) => {
+  const phoneNumberId = String(req.body?.phoneNumberId || '').trim();
+  const wabaId = String(req.body?.wabaId || '').trim();
+  const accessToken = String(req.body?.accessToken || '').trim();
+  const appSecret = String(req.body?.appSecret || '').trim();
+  if (!/^\d{6,20}$/.test(phoneNumberId)) {
+    return res.status(400).json({ error: 'Phone number ID must be the numeric ID from Meta (WhatsApp → API Setup).' });
+  }
+  if (wabaId && !/^\d{6,20}$/.test(wabaId)) {
+    return res.status(400).json({ error: 'WhatsApp Business Account ID must be numeric.' });
+  }
+  const clinicId = db.clinicIdFor(req.doctor!.id);
+  const owner = db.findWhatsAppConfigByPhoneNumberId(phoneNumberId);
+  if (owner && owner.clinicId !== clinicId) {
+    return res.status(409).json({ error: 'This WhatsApp number is already connected to another clinic.' });
+  }
+  const existing = db.getWhatsAppConfig(req.doctor!.id);
+  const now = new Date().toISOString();
+  let candidate: wa.WhatsAppClinicConfig;
+  try {
+    candidate = {
+      clinicId,
+      phoneNumberId,
+      wabaId: wabaId || undefined,
+      accessTokenEnc: accessToken ? wa.encryptSecret(accessToken) : existing?.phoneNumberId === phoneNumberId ? existing.accessTokenEnc : undefined,
+      appSecretEnc: appSecret ? wa.encryptSecret(appSecret) : existing?.phoneNumberId === phoneNumberId ? existing.appSecretEnc : undefined,
+      verifyToken: existing?.verifyToken || `cos_${crypto.randomBytes(12).toString('hex')}`,
+      status: 'error',
+      connectedAt: existing?.connectedAt || now,
+      updatedAt: now
+    };
+  } catch (err) {
+    return res.status(500).json({ error: err instanceof Error ? err.message : 'Could not secure WhatsApp credentials' });
+  }
+  const token = wa.accessTokenFor(candidate);
+  if (!token) {
+    return res.status(400).json({ error: 'Paste the WhatsApp access token for this number (a permanent System User token is recommended).' });
+  }
+  const profile = await wa.fetchNumberProfile(phoneNumberId, token);
+  if (!profile.ok) {
+    return res.status(400).json({ error: `Meta did not accept these details: ${wa.explainGraphError(profile.error)}` });
+  }
+  candidate.status = 'connected';
+  candidate.displayPhone = profile.data.display_phone_number;
+  candidate.verifiedName = profile.data.verified_name;
+  candidate.qualityRating = profile.data.quality_rating;
+  candidate.lastError = undefined;
+  db.setWhatsAppConfig(candidate);
+  db.logAudit({
+    actorId: req.doctor!.id,
+    actorName: req.doctor!.name,
+    action: 'whatsapp_number_connected',
+    resourceType: 'clinic',
+    resourceId: clinicId,
+    metadata: { phoneNumberId, displayPhone: candidate.displayPhone }
+  });
+  res.json({ whatsapp: publicWhatsAppConfigFor(req) });
+});
+
+app.delete('/api/clinic/whatsapp', authMiddleware, requireDoctorRole, (req: AuthenticatedRequest, res) => {
+  db.deleteWhatsAppConfig(req.doctor!.id);
+  db.logAudit({
+    actorId: req.doctor!.id,
+    actorName: req.doctor!.name,
+    action: 'whatsapp_number_disconnected',
+    resourceType: 'clinic',
+    resourceId: db.clinicIdFor(req.doctor!.id)
+  });
+  res.json({ whatsapp: publicWhatsAppConfigFor(req) });
+});
+
+app.get('/api/whatsapp/templates', authMiddleware, async (req: AuthenticatedRequest, res) => {
+  const cfg = db.getWhatsAppConfig(req.doctor!.id);
+  if (!cfg) return res.json({ templates: [], connected: false });
+  const r = await wa.listTemplates(cfg);
+  if (!r.ok) return res.status(502).json({ error: wa.explainGraphError(r.error), templates: [] });
+  res.json({ connected: true, templates: r.templates.filter(t => t.status === 'APPROVED'), pending: r.templates.filter(t => t.status !== 'APPROVED') });
+});
+
+app.post('/api/whatsapp/templates/recommended', authMiddleware, requireDoctorRole, async (req: AuthenticatedRequest, res) => {
+  const cfg = db.getWhatsAppConfig(req.doctor!.id);
+  if (!cfg) return res.status(400).json({ error: 'Connect the clinic WhatsApp number first.' });
+  res.json({ results: await wa.createRecommendedTemplates(cfg) });
+});
 
 const handleWhatsAppSend = async (req: AuthenticatedRequest, res: Response) => {
   const {
@@ -5144,16 +5275,13 @@ const handleWhatsAppSend = async (req: AuthenticatedRequest, res: Response) => {
     messageText,
     note,
     pdfAttachment,
-    autoSimulateReply
+    template
   } = req.body || {};
 
-  const rawDigits = String(recipientMobile || '').replace(/\D/g, '');
-  if (!rawDigits || rawDigits.length < 10) {
-    return res.status(400).json({ error: 'Valid recipient mobile number (at least 10 digits) is required' });
+  const normalizedRecipient = wa.normalizePhone(String(recipientMobile || ''));
+  if (normalizedRecipient.length < 11) {
+    return res.status(400).json({ error: 'Valid recipient mobile number (with country code, or 10 digits) is required' });
   }
-
-  const normalizedRecipient =
-    rawDigits.length === 10 ? `91${rawDigits}` : rawDigits.replace(/^0+/, '');
   const bodyText = String(messageText || note || 'Clinical update from your doctor.').trim();
 
   const doctor = req.doctor!;
@@ -5189,9 +5317,22 @@ const handleWhatsAppSend = async (req: AuthenticatedRequest, res: Response) => {
   const origin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
   const portalUrl = `${origin}?replyToken=${encodeURIComponent(portalToken)}`;
 
-  // Automatically append zero-setup secure reply link to WhatsApp body if not already present
+  // Send from the clinic's own WhatsApp number when it is connected; otherwise fall back to
+  // "manual" mode, where the browser opens WhatsApp with the message pre-filled.
+  const waConfig = db.getWhatsAppConfig(doctor.id);
+  const useCloudApi = Boolean(waConfig && waConfig.status === 'connected' && wa.accessTokenFor(waConfig));
+  const templateReq =
+    template && typeof template === 'object' && typeof template.name === 'string'
+      ? {
+          name: String(template.name),
+          language: String(template.language || 'en'),
+          bodyParams: Array.isArray(template.bodyParams) ? template.bodyParams.map(String) : [],
+          previewText: typeof template.previewText === 'string' ? template.previewText : ''
+        }
+      : null;
+
   let finalBodyText = bodyText;
-  if (!finalBodyText.includes('replyToken=') && !finalBodyText.includes('reply=')) {
+  if (!useCloudApi && !finalBodyText.includes('replyToken=') && !finalBodyText.includes('reply=')) {
     finalBodyText = `${finalBodyText}\n\n💬 Reply or share skin photos securely with Dr. ${doctor.name}:\n${portalUrl}`;
   }
 
@@ -5199,40 +5340,55 @@ const handleWhatsAppSend = async (req: AuthenticatedRequest, res: Response) => {
 
   let deliveryMode: 'cloud_api' | 'whatsapp_gateway' = 'whatsapp_gateway';
   let externalReceiptId: string | undefined;
+  let sentDocument = false;
 
-  // If Meta WhatsApp Cloud API credentials are configured in environment, dispatch directly via Graph API in background
-  const waToken = process.env.WHATSAPP_API_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
-  const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  if (waToken && waPhoneId) {
-    try {
-      const graphRes = await fetch(
-        `https://graph.facebook.com/v19.0/${encodeURIComponent(waPhoneId)}/messages`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${waToken}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            messaging_product: 'whatsapp',
-            recipient_type: 'individual',
-            to: normalizedRecipient,
-            type: 'text',
-            text: { preview_url: true, body: finalBodyText }
-          })
-        }
-      );
-      if (graphRes.ok) {
-        deliveryMode = 'cloud_api';
-        const graphJson = (await graphRes.json().catch(() => null)) as {
-          messages?: Array<{ id?: string }>;
-        } | null;
-        if (graphJson?.messages?.[0]?.id) {
-          externalReceiptId = graphJson.messages[0].id;
-        }
+  if (useCloudApi && waConfig) {
+    if (thread.optedOut) {
+      return res.status(409).json({
+        code: 'OPTED_OUT',
+        error: 'This patient replied STOP. They must message the clinic again (or reply START) before you can message them.'
+      });
+    }
+    const windowOpen =
+      Boolean(thread.lastInboundAt) && Date.now() - new Date(thread.lastInboundAt as string).getTime() < wa.WINDOW_MS;
+    if (!windowOpen && !templateReq) {
+      return res.status(409).json({
+        code: 'WINDOW_CLOSED',
+        error:
+          'WhatsApp only allows free-text messages within 24 hours of the patient\'s last message. Choose an approved template to start the conversation.'
+      });
+    }
+
+    const result = templateReq
+      ? await wa.sendMessage(waConfig, normalizedRecipient, {
+          type: 'template',
+          name: templateReq.name,
+          language: templateReq.language,
+          bodyParams: templateReq.bodyParams
+        })
+      : await wa.sendMessage(waConfig, normalizedRecipient, { type: 'text', text: finalBodyText });
+    if (!result.ok) {
+      return res.status(502).json({
+        code: result.error?.code === 131047 || result.error?.code === 131026 ? 'WINDOW_CLOSED' : 'WHATSAPP_ERROR',
+        error: wa.explainGraphError(result.error)
+      });
+    }
+    deliveryMode = 'cloud_api';
+    externalReceiptId = result.messageId;
+    if (templateReq) {
+      finalBodyText = templateReq.previewText || `[Template: ${templateReq.name}] ${templateReq.bodyParams.join(' · ')}`;
+    }
+
+    // Attach the PDF as a real WhatsApp document (only possible inside the 24h window)
+    const pdfDataUrl = typeof pdfAttachment?.pdfDataUrl === 'string' ? pdfAttachment.pdfDataUrl : '';
+    const b64 = pdfDataUrl.indexOf(';base64,');
+    if (windowOpen && pdfDataUrl.startsWith('data:application/pdf') && b64 !== -1) {
+      const filename = String(pdfAttachment.filename || 'report.pdf');
+      const upload = await wa.uploadMedia(waConfig, Buffer.from(pdfDataUrl.slice(b64 + 8), 'base64'), 'application/pdf', filename);
+      if (upload.ok) {
+        const doc = await wa.sendMessage(waConfig, normalizedRecipient, { type: 'document', mediaId: upload.id, filename });
+        sentDocument = doc.ok;
       }
-    } catch (err) {
-      console.warn('Meta WhatsApp Cloud API dispatch fallback to gateway:', err);
     }
   }
 
@@ -5282,7 +5438,7 @@ const handleWhatsAppSend = async (req: AuthenticatedRequest, res: Response) => {
     note,
     pdfAttachment: sanitizedPdfAttachment,
     deliveryMode,
-    status: 'delivered',
+    status: deliveryMode === 'cloud_api' ? 'sent' : 'delivered',
     whatsappUrl,
     sentAt: new Date().toISOString(),
     doctorId: doctor.id,
@@ -5310,12 +5466,14 @@ const handleWhatsAppSend = async (req: AuthenticatedRequest, res: Response) => {
     sender: 'doctor',
     text: finalBodyText,
     time: nowTime,
-    status: sanitizedPdfAttachment
-      ? `PDF Sent on WhatsApp (${resolvedClinicPhone} → ${thread.phone})`
-      : deliveryMode === 'cloud_api'
-      ? `Sent via WhatsApp Cloud API (${resolvedClinicPhone} → ${thread.phone})`
-      : `Sent via WhatsApp (${resolvedClinicPhone} → ${thread.phone})`,
+    status:
+      deliveryMode === 'cloud_api'
+        ? `WhatsApp: sent from ${waConfig?.displayPhone || 'clinic number'}${sentDocument ? ' (with PDF)' : sanitizedPdfAttachment ? ' (PDF not attached: outside 24h window)' : ''}`
+        : `Opened in WhatsApp for manual sending (${resolvedClinicPhone} → ${thread.phone})`,
     receiptId: dispatchRecord.id,
+    waMessageId: externalReceiptId,
+    deliveryStatus: deliveryMode === 'cloud_api' ? 'sent' : 'manual',
+    templateName: templateReq?.name,
     whatsappUrl,
     recipientPhone: thread.phone,
     pdfAttachment: sanitizedPdfAttachment,
@@ -5337,33 +5495,6 @@ const handleWhatsAppSend = async (req: AuthenticatedRequest, res: Response) => {
       createdAt: outgoingMsgRecord.createdAt
     }
   });
-
-  // Optionally schedule an automatic simulated patient reply routed back into Clinical OS Inbox after 3 seconds
-  if (autoSimulateReply) {
-    setTimeout(() => {
-      const contextualReply = sanitizedPdfAttachment
-        ? `Thank you Dr. ${doctor.name}! I received the AI Clinical Analysis PDF report (${sanitizedPdfAttachment.filename}) on my WhatsApp and reviewed the treatment instructions.`
-        : thread.id === 't-1'
-        ? 'Thank you Doctor, I have stopped the new tablet and my family is taking me to the clinic emergency desk right now.'
-        : thread.id === 't-2'
-        ? 'Thank you Doctor! I applied the chilled ceramide moisturizer and took the antihistamine—feeling much more comfortable now.'
-        : thread.id === 't-3'
-        ? 'Thank you for approving the 30-day refill Doctor! I will pick it up from the pharmacy today.'
-        : thread.id === 't-4'
-        ? 'Friday at 10:00 AM works great for me, Doctor. Please confirm that slot!'
-        : `Thank you Dr. ${doctor.name}, I received your message and will follow the instructions carefully.`;
-
-      routeIncomingPatientMessageToInbox({
-        threadId: thread.id,
-        patientId: thread.patientId,
-        patientName: thread.name,
-        senderPhone: normalizedRecipient,
-        messageText: contextualReply,
-        channel: thread.channel === 'SMS' ? 'SMS' : 'WhatsApp',
-        doctorId: doctor.id
-      });
-    }, 2800);
-  }
 
   db.logAudit({
     actorId: doctor.id,
@@ -5458,12 +5589,14 @@ app.post('/api/appointments/send-reminders', authMiddleware, async (req: Authent
     deliveryMode: string;
     whatsappUrl?: string;
     portalUrl?: string;
+    error?: string;
   }> = [];
+  const waConfig = db.getWhatsAppConfig(doctor.id);
+  const useCloudApi = Boolean(waConfig && waConfig.status === 'connected' && wa.accessTokenFor(waConfig));
 
   for (const appt of targetAppts) {
-    const rawDigits = String(appt.patientMobile || '').replace(/\D/g, '');
-    if (rawDigits.length < 10) continue;
-    const normalizedRecipient = rawDigits.length === 10 ? `91${rawDigits}` : rawDigits.replace(/^0+/, '');
+    const normalizedRecipient = wa.normalizePhone(String(appt.patientMobile || ''));
+    if (normalizedRecipient.length < 11) continue;
 
     const thread = findOrCreateInboxThread({
       patientId: appt.patientId,
@@ -5485,10 +5618,36 @@ app.post('/api/appointments/send-reminders', authMiddleware, async (req: Authent
       latestDoctorMessage: baseReminderText
     });
     const portalUrl = `${origin}?replyToken=${encodeURIComponent(portalToken)}`;
-    const reminderText = `${baseReminderText}\n\n💬 Confirm or reply in 1 tap:\n${portalUrl}`;
+    const reminderText = useCloudApi ? baseReminderText : `${baseReminderText}\n\n💬 Confirm or reply in 1 tap:\n${portalUrl}`;
     const whatsappUrl = `https://wa.me/${normalizedRecipient}?text=${encodeURIComponent(reminderText)}`;
 
-    const msgId = `wa-rem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+    // Send from the clinic's WhatsApp number: approved template (works any time), or free text inside the 24h window
+    let deliveryMode: 'cloud_api' | 'whatsapp_gateway' = 'whatsapp_gateway';
+    let waMessageId: string | undefined;
+    let sendError: string | undefined;
+    if (useCloudApi && waConfig) {
+      if (thread.optedOut) {
+        sendError = 'Patient replied STOP to WhatsApp messages';
+      } else {
+        let r = await wa.sendMessage(waConfig, normalizedRecipient, {
+          type: 'template',
+          name: 'appointment_reminder',
+          language: 'en',
+          bodyParams: [appt.patientName, clinicName, `${appt.date} at ${appt.time || ''}`.trim()]
+        });
+        const windowOpen =
+          Boolean(thread.lastInboundAt) && Date.now() - new Date(thread.lastInboundAt as string).getTime() < wa.WINDOW_MS;
+        if (!r.ok && windowOpen) r = await wa.sendMessage(waConfig, normalizedRecipient, { type: 'text', text: reminderText });
+        if (r.ok) {
+          deliveryMode = 'cloud_api';
+          waMessageId = r.messageId;
+        } else {
+          sendError = wa.explainGraphError(r.error);
+        }
+      }
+    }
+
+    const msgId = waMessageId || `wa-rem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const sentIso = new Date().toISOString();
 
@@ -5497,15 +5656,22 @@ app.post('/api/appointments/send-reminders', authMiddleware, async (req: Authent
       sender: 'doctor',
       text: reminderText,
       time: nowTime,
-      status: `Automated Appointment Reminder Sent (${appt.date} · ${appt.time})`,
+      status: sendError
+        ? `Reminder not sent: ${sendError}`
+        : deliveryMode === 'cloud_api'
+        ? `WhatsApp reminder sent (${appt.date} · ${appt.time})`
+        : `Reminder opened in WhatsApp for manual sending (${appt.date} · ${appt.time})`,
       receiptId: msgId,
+      waMessageId,
+      deliveryStatus: sendError ? 'failed' : deliveryMode === 'cloud_api' ? 'sent' : 'manual',
+      errorText: sendError,
       whatsappUrl,
       recipientPhone: thread.phone,
       createdAt: sentIso
     });
     thread.preview = `Reminder sent for ${appt.date} at ${appt.time}`;
     thread.timestamp = 'Just now';
-    thread.statusLabel = 'Reminder dispatched · Awaiting CONFIRM';
+    thread.statusLabel = sendError ? 'Reminder failed · check WhatsApp' : 'Reminder dispatched · Awaiting CONFIRM';
     thread.updatedAt = sentIso;
 
     db.addStoredWhatsAppMessage({
@@ -5516,8 +5682,8 @@ app.post('/api/appointments/send-reminders', authMiddleware, async (req: Authent
       clinicPhone,
       reportType: 'appointment_reminder',
       messageText: reminderText,
-      deliveryMode: process.env.WHATSAPP_API_TOKEN ? 'cloud_api' : 'whatsapp_gateway',
-      status: 'delivered',
+      deliveryMode,
+      status: deliveryMode === 'cloud_api' ? 'sent' : 'delivered',
       whatsappUrl,
       sentAt: sentIso,
       doctorId: doctor.id,
@@ -5540,9 +5706,10 @@ app.post('/api/appointments/send-reminders', authMiddleware, async (req: Authent
       mobile: thread.phone,
       date: appt.date,
       time: appt.time || '10:00 AM',
-      deliveryMode: process.env.WHATSAPP_API_TOKEN ? 'cloud_api' : 'whatsapp_gateway',
+      deliveryMode,
       whatsappUrl,
-      portalUrl
+      portalUrl,
+      error: sendError
     });
   }
 

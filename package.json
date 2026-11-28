@@ -11,7 +11,8 @@
     "clean": "rm -rf dist dist-server",
     "lint": "tsc --noEmit",
     "test:smoke": "node scripts/smoke.mjs",
-    "build:server": "esbuild server.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=dist-server/server.mjs --log-level=warning"
+    "build:server": "esbuild server.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=dist-server/server.mjs --log-level=warning",
+    "test:whatsapp": "node scripts/test-whatsapp.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.25.0",

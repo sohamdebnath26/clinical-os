@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { WhatsAppSettingsCard } from './WhatsAppSettingsCard';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
@@ -590,6 +591,9 @@ export const SettingsView: React.FC = () => {
         </div>
       </div>
 
+
+      {/* Clinic WhatsApp number (send & receive patient messages) */}
+      <WhatsAppSettingsCard />
 
       {/* Appearance & Display Theme (Light / Dark Mode) */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Patient } from '../types';
-import { api, subscribeToClinicRealtimeEvents } from '../lib/api';
+import { api, subscribeToClinicRealtimeEvents, ClinicWhatsAppStatus } from '../lib/api';
+import { WhatsAppTemplatePicker } from './WhatsAppTemplatePicker';
 import { VoiceDictationButton } from './VoiceDictationButton';
 import { WhatsAppShareModal, WhatsAppIcon } from './WhatsAppShareModal';
 import {
@@ -55,11 +56,17 @@ interface Thread {
   phone: string;
   aiSummary: string;
   patientId?: string;
+  lastInboundAt?: string;
+  optedOut?: boolean;
   messages: {
     sender: 'patient' | 'doctor' | 'ai';
     text: string;
     time: string;
     status?: string;
+    deliveryStatus?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed' | 'manual';
+    errorText?: string;
+    media?: { url: string; mimeType: string; filename?: string; kind: string };
+    createdAt?: string;
     receiptId?: string;
     whatsappUrl?: string;
     recipientPhone?: string;
@@ -150,7 +157,16 @@ export const MessagesView: React.FC = () => {
   const [customReply, setCustomReply] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isDispatching, setIsDispatching] = useState(false);
-  const [autoSimulatePatientReply, setAutoSimulatePatientReply] = useState(false);
+  // Clinic WhatsApp number (Cloud API) status, and the template picker shown when the 24h window is closed
+  const [waStatus, setWaStatus] = useState<ClinicWhatsAppStatus | null>(null);
+  const [templatePicker, setTemplatePicker] = useState<{ draftText: string; reason?: string } | null>(null);
+  useEffect(() => {
+    api.whatsapp
+      .getConfig()
+      .then(res => setWaStatus(res.whatsapp))
+      .catch(() => setWaStatus(null));
+  }, []);
+  const waConnected = Boolean(waStatus?.connected);
   const [showIncomingReplyModal, setShowIncomingReplyModal] = useState(false);
   const [incomingTestText, setIncomingTestText] = useState('');
   const [incomingTestImage, setIncomingTestImage] = useState<string | null>(null);
@@ -803,6 +819,47 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
     }
   };
 
+  const applyServerThreads = (serverThreads?: Thread[]) => {
+    if (!serverThreads || !Array.isArray(serverThreads)) return;
+    const counts: Record<string, number> = {};
+    serverThreads.forEach((th: Thread) => {
+      counts[th.id] = th.messages?.length || 0;
+    });
+    knownMessageCountRef.current = counts;
+    setThreads(serverThreads);
+  };
+
+  // Errors from the clinic's WhatsApp number are shown as-is (never reported as "delivered")
+  const handleWhatsAppSendError = (err: unknown, draftText: string) => {
+    const e = err as Error & { code?: string };
+    if (e?.code === 'WINDOW_CLOSED') {
+      setTemplatePicker({ draftText, reason: e.message });
+    } else {
+      showToast(`Not sent: ${e?.message || 'WhatsApp error'}`);
+    }
+  };
+
+  const sendTemplateToActiveThread = async (template: {
+    name: string;
+    language: string;
+    bodyParams: string[];
+    previewText: string;
+  }) => {
+    if (!activeThread) return;
+    const res = await api.whatsapp.send({
+      threadId: activeThread.id,
+      patientId: activeThread.patientId || activeThread.id,
+      patientName: activeThread.name,
+      recipientMobile: cleanPhoneNumber(activeThread.phone),
+      reportType: 'chat_message',
+      messageText: template.previewText,
+      template
+    });
+    applyServerThreads(res?.threads as Thread[] | undefined);
+    setCustomReply('');
+    showToast(`Template sent from ${waStatus?.displayPhone || 'clinic WhatsApp'}`);
+  };
+
   // Dispatch a message & launch WhatsApp cleanly via selected channel
   const handleSendMessage = async (
     textToSend: string,
@@ -830,11 +887,9 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
     // - 'native': calls whatsapp:// protocol, opening WhatsApp Desktop with 0 browser tabs!
     // - 'web': reuses dedicated single 'whatsapp_web_window' tab without creating extra tabs!
     // - 'background': logs directly into Clinical OS Inbox without opening any window!
-    const whatsappUrl = launchWhatsAppSynchronously(
-      cleanPhone,
-      outboundWhatsAppText,
-      effectiveMode
-    );
+    const whatsappUrl = waConnected
+      ? ''
+      : launchWhatsAppSynchronously(cleanPhone, outboundWhatsAppText, effectiveMode);
 
     let receiptId = `wa-${Date.now().toString(36)}`;
     try {
@@ -846,21 +901,18 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
         clinicPhone,
         reportType: 'chat_message',
         messageText,
-        note: `[From Clinic ${clinicPhone}] ${messageText.slice(0, 100)}`,
-        autoSimulateReply: autoSimulatePatientReply
+        note: `[From Clinic ${clinicPhone}] ${messageText.slice(0, 100)}`
       });
       if (res?.dispatch?.id) {
         receiptId = res.dispatch.id;
       }
-      if (res?.threads && Array.isArray(res.threads)) {
-        const counts: Record<string, number> = {};
-        res.threads.forEach((th: Thread) => {
-          counts[th.id] = th.messages?.length || 0;
-        });
-        knownMessageCountRef.current = counts;
-        setThreads(res.threads);
+      applyServerThreads(res?.threads as Thread[] | undefined);
+    } catch (err) {
+      if (waConnected) {
+        handleWhatsAppSendError(err, messageText);
+        setIsDispatching(false);
+        return;
       }
-    } catch {
       setThreads(prev =>
         prev.map(t => {
           if (t.id === activeThread.id) {
@@ -900,7 +952,11 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
         });
       }
     }, 80);
-    showToast(`Sent to ${activeThread.name} (${activeThread.phone})`);
+    showToast(
+      waConnected
+        ? `Sent from ${waStatus?.displayPhone || 'clinic WhatsApp'} to ${activeThread.name}`
+        : `Opened in WhatsApp for ${activeThread.name} (${activeThread.phone})`
+    );
   };
 
   // Route an incoming patient WhatsApp/SMS reply directly into the Inbox
@@ -1228,11 +1284,9 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
         activePortalUrl && !generated.whatsappCompanionText.includes('replyToken=')
           ? `${generated.whatsappCompanionText}\n\n💬 *Reply or share skin photos securely with Dr. ${cleanDocName}:*\n${activePortalUrl}`
           : generated.whatsappCompanionText;
-      const whatsappUrl = launchWhatsAppSynchronously(
-        cleanPhone,
-        companionWithPortal,
-        whatsappChannel
-      );
+      const whatsappUrl = waConnected
+        ? ''
+        : launchWhatsAppSynchronously(cleanPhone, companionWithPortal, whatsappChannel);
       const pdfAttachmentPayload = {
         filename: generated.filename,
         reportId: generated.reportId,
@@ -1253,23 +1307,16 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
           reportType: 'ai_analysis_pdf',
           messageText: generated.whatsappCompanionText,
           note: `[AI Analysis PDF: ${generated.filename}] Ref #${generated.reportId}`,
-          autoSimulateReply: autoSimulatePatientReply,
           pdfAttachment: pdfAttachmentPayload
         });
 
         if (res?.dispatch?.id) {
           receiptId = res.dispatch.id;
         }
-        if (res?.threads && Array.isArray(res.threads)) {
-          const counts: Record<string, number> = {};
-          res.threads.forEach((th: Thread) => {
-            counts[th.id] = th.messages?.length || 0;
-          });
-          knownMessageCountRef.current = counts;
-          setThreads(res.threads);
-        }
-      } catch {
-        setThreads(prev =>
+        applyServerThreads(res?.threads as Thread[] | undefined);
+      } catch (err) {
+        if (waConnected) handleWhatsAppSendError(err, generated.whatsappCompanionText);
+        else setThreads(prev =>
           prev.map(t => {
             if (t.id === activeThread.id) {
               return {
@@ -1378,6 +1425,16 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
   return (
     <div className="space-y-4 animate-in fade-in duration-150">
       {/* Toast Notification */}
+      {templatePicker && activeThread && (
+        <WhatsAppTemplatePicker
+          patientName={activeThread.name}
+          clinicName={waStatus?.verifiedName || doctor?.clinicName || 'our clinic'}
+          draftText={templatePicker.draftText}
+          reason={templatePicker.reason}
+          onClose={() => setTemplatePicker(null)}
+          onSend={sendTemplateToActiveThread}
+        />
+      )}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-50 bg-[#0d3f3b] text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 animate-in fade-in duration-150">
           <CheckCircle2 className="w-4 h-4 text-teal-300 shrink-0" />
@@ -1863,6 +1920,16 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
                       </div>
                     )}
 
+                    {m.media && m.media.kind !== 'image' && (
+                      <a
+                        href={m.media.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mb-2 flex items-center gap-2 px-2.5 py-2 rounded-lg bg-black/5 hover:bg-black/10 text-[11.5px] font-semibold underline-offset-2 hover:underline"
+                      >
+                        📎 {m.media.filename || (m.media.kind === 'audio' ? 'Voice message' : m.media.kind === 'video' ? 'Video' : 'Attachment')}
+                      </a>
+                    )}
                     <p className="leading-relaxed whitespace-pre-line">{m.text}</p>
                     <div
                       className={`flex items-center justify-end gap-2 mt-1.5 text-[10px] flex-wrap ${
@@ -1871,8 +1938,19 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
                     >
                       <span className="font-mono tabular-nums">{m.time}</span>
                       {m.status && (
-                        <span className="flex items-center gap-0.5">
-                          · <CheckCheck className="w-3 h-3 inline" /> {m.status}
+                        <span
+                          className={`flex items-center gap-0.5 ${m.deliveryStatus === 'failed' ? 'text-rose-300 font-semibold' : ''}`}
+                          title={m.errorText || m.status}
+                        >
+                          ·{' '}
+                          {m.deliveryStatus === 'failed' ? (
+                            '⚠'
+                          ) : m.deliveryStatus === 'sent' ? (
+                            '✓'
+                          ) : (
+                            <CheckCheck className={`w-3 h-3 inline ${m.deliveryStatus === 'read' ? 'text-sky-300' : ''}`} />
+                          )}{' '}
+                          {m.status}
                         </span>
                       )}
                       {m.sender === 'doctor' && (
@@ -1946,7 +2024,42 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
               </div>
             )}
 
-            {/* WhatsApp Pipeline Dispatch Mode Toggle */}
+            {/* WhatsApp sending status: clinic number (Cloud API) or manual WhatsApp mode */}
+            {waConnected ? (
+              (() => {
+                const lastIn = activeThread.lastInboundAt ? new Date(activeThread.lastInboundAt).getTime() : 0;
+                const closesAt = lastIn ? lastIn + 24 * 60 * 60 * 1000 : 0;
+                const open = closesAt > Date.now();
+                return (
+                  <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] pb-0.5">
+                    <span className="flex items-center gap-1.5 text-slate-600">
+                      <WhatsAppIcon className="w-3.5 h-3.5 fill-[#128C7E]" />
+                      Sending from <span className="font-semibold text-slate-800">{waStatus?.displayPhone}</span>
+                      {waStatus?.verifiedName ? ` (${waStatus.verifiedName})` : ''}
+                    </span>
+                    {activeThread.optedOut ? (
+                      <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 font-semibold">
+                        Patient replied STOP · messaging paused
+                      </span>
+                    ) : open ? (
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-semibold">
+                        Free replies until {new Date(closesAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setTemplatePicker({ draftText: customReply.trim() || activeReplyText || '' })}
+                        className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-semibold hover:bg-amber-100"
+                        title="WhatsApp needs an approved template to message a patient who hasn't written in 24 hours"
+                      >
+                        24h window closed · send a template
+                      </button>
+                    )}
+                  </div>
+                );
+              })()
+            ) : (
+              <>
             <div className="flex items-center justify-between text-xs pb-0.5 flex-wrap gap-1">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
                 <WhatsAppIcon className="w-3.5 h-3.5 fill-[#128C7E]" />
@@ -1990,6 +2103,12 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
                 </button>
               </div>
             </div>
+                <p className="text-[10.5px] text-slate-400 -mt-0.5">
+                  Clinic WhatsApp number not connected: messages open in WhatsApp for you to send.
+                  Connect it in Settings → WhatsApp to send and receive here automatically.
+                </p>
+              </>
+            )}
 
             {/* Primary Composer Input Row (Above AI Suggestions) */}
             <div className="flex items-center gap-2">
@@ -2426,15 +2545,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoSimulatePatientReply}
-                    onChange={e => setAutoSimulatePatientReply(e.target.checked)}
-                    className="rounded text-teal-700"
-                  />
-                  <span>Auto-simulate reply 3s after sending</span>
-                </label>
+                <span />
                 <div className="flex items-center gap-2">
                   <button
                     type="button"

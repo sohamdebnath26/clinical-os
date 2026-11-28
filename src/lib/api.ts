@@ -18,6 +18,33 @@ import {
 const TOKEN_KEY = 'clinical_os_token';
 const DOCTOR_KEY = 'clinical_os_doctor';
 
+export interface ClinicWhatsAppStatus {
+  connected: boolean;
+  phoneNumberId?: string;
+  wabaId?: string;
+  displayPhone?: string;
+  verifiedName?: string;
+  qualityRating?: string;
+  status?: string;
+  lastError?: string;
+  hasOwnToken?: boolean;
+  hasOwnAppSecret?: boolean;
+  verifyToken?: string;
+  webhookUrl?: string;
+  connectedAt?: string;
+  platformTokenAvailable: boolean;
+  platformVerifyToken?: boolean;
+}
+
+export interface WhatsAppTemplate {
+  name: string;
+  language: string;
+  status: string;
+  category?: string;
+  body?: string;
+  paramCount: number;
+}
+
 let inMemoryToken: string | null = null;
 let inFlightRestore: Promise<boolean> | null = null;
 let inMemoryDoctor: Doctor | null = null;
@@ -401,13 +428,15 @@ async function fetchWithAuth<T>(
     }
 
     let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+    let errorCode: string | undefined;
     try {
       const errorJson = await response.json();
       if (errorJson.error) errorMessage = errorJson.error;
+      if (typeof errorJson.code === 'string') errorCode = errorJson.code;
     } catch {
       // ignore
     }
-    throw new Error(errorMessage);
+    throw Object.assign(new Error(errorMessage), { code: errorCode, status: response.status });
   }
 
   const resultData = (await response.json()) as T;
@@ -1475,7 +1504,7 @@ export const api = {
       reportType?: string;
       messageText: string;
       note?: string;
-      autoSimulateReply?: boolean;
+      template?: { name: string; language: string; bodyParams: string[]; previewText?: string };
       pdfAttachment?: {
         filename: string;
         reportId: string;
@@ -1533,6 +1562,22 @@ export const api = {
           sentAt: string;
         }>;
       }>(`/api/whatsapp/messages${patientId ? `?patientId=${encodeURIComponent(patientId)}` : ''}`),
+    getConfig: () => fetchWithAuth<{ whatsapp: ClinicWhatsAppStatus }>('/api/clinic/whatsapp'),
+    saveConfig: (data: { phoneNumberId: string; wabaId?: string; accessToken?: string; appSecret?: string }) =>
+      fetchWithAuth<{ whatsapp: ClinicWhatsAppStatus }>('/api/clinic/whatsapp', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    disconnect: () => fetchWithAuth<{ whatsapp: ClinicWhatsAppStatus }>('/api/clinic/whatsapp', { method: 'DELETE' }),
+    templates: () =>
+      fetchWithAuth<{ connected?: boolean; templates: WhatsAppTemplate[]; pending?: WhatsAppTemplate[] }>(
+        '/api/whatsapp/templates'
+      ),
+    createRecommendedTemplates: () =>
+      fetchWithAuth<{ results: Array<{ name: string; ok: boolean; message: string }> }>(
+        '/api/whatsapp/templates/recommended',
+        { method: 'POST' }
+      ),
   },
 
   audit: {

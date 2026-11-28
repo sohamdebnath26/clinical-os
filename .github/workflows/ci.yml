@@ -52,6 +52,10 @@ jobs:
           SMOKE_WRITE: '1'
         run: npm run test:smoke
 
+      - name: WhatsApp pipeline test (fake Meta API)
+        if: ${{ !inputs.base_url }}
+        run: npm run test:whatsapp
+
       - name: Smoke test (live, read-only)
         if: ${{ inputs.base_url }}
         env:

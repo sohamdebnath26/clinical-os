@@ -25,6 +25,7 @@ import {
 } from '../src/types/index.js';
 import { UPLOADED_ANTIMICROBIAL_MEDICATIONS } from '../src/data/clinicalCatalogues.js';
 import { mediaStorage } from './mediaStorage.js';
+import type { WhatsAppClinicConfig } from './whatsapp.js';
 
 interface DatabaseSchema {
   doctors: Doctor[];
@@ -42,6 +43,8 @@ interface DatabaseSchema {
   dispatchedWhatsAppMessages?: any[];
   auditLogs: AuditLog[];
   revokedSessions?: Record<string, number>; // sha256(session token) -> expiry epoch ms
+  whatsappConfigs?: Record<string, WhatsAppClinicConfig>; // clinic owner id -> WhatsApp number config
+  processedWhatsAppMessageIds?: string[]; // recent inbound wa message ids (webhook retry de-duplication)
   deletedDoctorIds?: string[]; // tombstones so removed accounts are never auto-restored
   meta: {
     lastPatientNumber: number;
@@ -780,6 +783,17 @@ class DatabaseService {
       (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
     );
 
+    // Merge WhatsApp number configs (newest wins per clinic) & processed inbound ids
+    const waConfigs: Record<string, WhatsAppClinicConfig> = { ...(this.data.whatsappConfigs || {}) };
+    for (const [clinicId, cfg] of Object.entries(remote.whatsappConfigs || {})) {
+      const local = waConfigs[clinicId];
+      if (!local || new Date(cfg.updatedAt).getTime() > new Date(local.updatedAt).getTime()) waConfigs[clinicId] = cfg;
+    }
+    this.data.whatsappConfigs = waConfigs;
+    this.data.processedWhatsAppMessageIds = Array.from(
+      new Set([...(remote.processedWhatsAppMessageIds || []), ...(this.data.processedWhatsAppMessageIds || [])])
+    ).slice(-3000);
+
     // Merge session revocations & account tombstones (and drop tombstoned accounts)
     this.data.revokedSessions = {
       ...(this.data.revokedSessions || {}),
@@ -1357,6 +1371,47 @@ class DatabaseService {
     }
     this.persist();
     return restoredDoc;
+  }
+
+  // ---- WhatsApp (one number per clinic) ----
+  public clinicIdFor(doctorId: string): string {
+    return this.resolveEffectiveClinicDoctorId(doctorId) || doctorId;
+  }
+
+  public getWhatsAppConfig(doctorId: string): WhatsAppClinicConfig | undefined {
+    return this.data.whatsappConfigs?.[this.clinicIdFor(doctorId)];
+  }
+
+  public setWhatsAppConfig(config: WhatsAppClinicConfig) {
+    this.data.whatsappConfigs = { ...(this.data.whatsappConfigs || {}), [config.clinicId]: config };
+    this.persist();
+  }
+
+  public deleteWhatsAppConfig(doctorId: string) {
+    const clinicId = this.clinicIdFor(doctorId);
+    if (this.data.whatsappConfigs?.[clinicId]) {
+      delete this.data.whatsappConfigs[clinicId];
+      this.persist();
+    }
+  }
+
+  public findWhatsAppConfigByPhoneNumberId(phoneNumberId: string): WhatsAppClinicConfig | undefined {
+    return Object.values(this.data.whatsappConfigs || {}).find(c => c.phoneNumberId === phoneNumberId);
+  }
+
+  public findWhatsAppConfigByVerifyToken(token: string): WhatsAppClinicConfig | undefined {
+    return Object.values(this.data.whatsappConfigs || {}).find(c => c.verifyToken === token);
+  }
+
+  /** Returns false if this inbound WhatsApp message id was already processed (Meta retries webhooks). */
+  public markWhatsAppMessageProcessed(waMessageId: string): boolean {
+    if (!waMessageId) return true;
+    const list = this.data.processedWhatsAppMessageIds || [];
+    if (list.includes(waMessageId)) return false;
+    list.push(waMessageId);
+    this.data.processedWhatsAppMessageIds = list.slice(-3000);
+    this.persist();
+    return true;
   }
 
   public isDoctorDeleted(doctorId: string): boolean {
@@ -3620,8 +3675,8 @@ class DatabaseService {
       if (t.patientId) {
         return accessiblePatientIds.has(t.patientId);
       }
-      // Seeded shared clinic inbox threads without a specific owner are visible to all clinic doctors
-      return true;
+      // Seeded sample threads without an owner are demo content: only demo accounts see them
+      return isDemo;
     });
   }
 

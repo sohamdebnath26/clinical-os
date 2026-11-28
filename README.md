@@ -46,6 +46,21 @@ GitHub Actions (`.github/workflows/ci.yml`) runs type-check → build → start 
 
 `render.yaml` defines the web service (`autoDeploy: true`). Set **Auto-Deploy → "After CI Checks Pass"** in Render so failing commits are never deployed.
 
+## WhatsApp (one number per clinic)
+
+Each clinic connects its own WhatsApp Business number in **Settings → WhatsApp** (Meta Cloud API):
+phone number ID, WhatsApp Business Account ID, a permanent System User access token and the app secret.
+Tokens/secrets are stored encrypted (AES-256-GCM, key derived from `SESSION_SECRET`).
+
+- **Sending:** inbox replies, reminders (`appointment_reminder` template) and PDFs go out from the clinic's number.
+  Free text is only allowed within 24 h of the patient's last message; otherwise the inbox asks for an approved
+  template (Settings can submit `clinic_message`, `appointment_reminder`, `report_ready` to Meta).
+- **Receiving:** Meta calls `POST /api/whatsapp/webhook`. Each event is routed to the clinic that owns the
+  receiving `phone_number_id`; text, photos, documents, voice notes and delivery ticks appear in the Inbox.
+  Photos from known patients are filed in their chart. `STOP` pauses messaging; `START` resumes.
+- **Not connected:** messages open in WhatsApp for manual sending (previous behaviour).
+- Tested end-to-end against a fake Meta API: `npm run build && npm run test:whatsapp`.
+
 ## Environment variables
 
 | Variable | Purpose |
@@ -55,8 +70,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs type-check → build → start 
 | `DATABASE_URL` | Postgres (Supabase) — **required in production**, otherwise data lives on Render's ephemeral disk |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` | Object storage for photos/PDFs |
 | `SESSION_SECRET` | Signs login tokens (Render generates it via `render.yaml`) |
-| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Sending WhatsApp messages |
-| `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | Receiving Meta webhooks (signature is required) |
+| `WHATSAPP_ACCESS_TOKEN` | Optional platform token for clinic numbers onboarded under your own Meta business (clinics can instead paste their own token in Settings) |
+| `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Optional platform Meta app secret / webhook verify token (each clinic also gets its own verify token and can save its own app secret) |
+| `WHATSAPP_DEFAULT_COUNTRY_CODE` | Country code for 10-digit numbers (default `91`) |
 | `GOOGLE_CLIENT_ID` | Verifying Google ID tokens for Google sign-in |
 | `DATA_DIR` | Where the JSON store and uploads live (default `./data`, `./uploads`) |
 | `ALLOW_RUNTIME_DB_CONFIG` | Set to `true` only to allow changing the database from the app (unsafe on multi-clinic servers) |
