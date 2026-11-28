@@ -318,8 +318,23 @@ function generateToken(
   return `sess_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 10)}_${encodedDoc}.${sig}`;
 }
 
+function hashSessionToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function isTokenRevoked(token: string): boolean {
+  return revokedTokens.has(token) || db.isSessionRevoked(hashSessionToken(token));
+}
+
+// Revocation survives restarts/redeploys (persisted in the DB, synced to the cloud vault)
+function revokeSessionToken(token: string) {
+  activeSessions.delete(token);
+  revokedTokens.add(token);
+  db.revokeSession(hashSessionToken(token), Date.now() + SESSION_TTL_MS);
+}
+
 function verifyAndDecodeSignedToken(token: string): SignedTokenPayload | null {
-  if (!token || !token.startsWith('sess_') || revokedTokens.has(token)) {
+  if (!token || !token.startsWith('sess_') || isTokenRevoked(token)) {
     return null;
   }
   const parts = token.split('_');
@@ -337,6 +352,8 @@ function verifyAndDecodeSignedToken(token: string): SignedTokenPayload | null {
     if (!decodedRaw.startsWith('{')) return null;
     const parsed = JSON.parse(decodedRaw) as SignedTokenPayload;
     if (!parsed || !parsed.id) return null;
+    // Signed tokens expire SESSION_TTL_MS after issue (active clients get re-issued via /api/auth/restore)
+    if (typeof parsed.iat !== 'number' || Date.now() - parsed.iat > SESSION_TTL_MS) return null;
     return parsed;
   } catch {
     return null;
@@ -353,14 +370,17 @@ function resolveAuthenticatedDoctorFromRequest(req: Request): {
     authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1]?.trim() : '';
   const cookies = parseCookies(req);
   const cookieToken = cookies[SESSION_COOKIE_NAME] || '';
-  const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : '';
-  const token = bearerToken || cookieToken || queryToken;
+  const token = bearerToken || cookieToken;
 
-  if (!token || revokedTokens.has(token)) {
+  if (!token || isTokenRevoked(token)) {
     return null;
   }
 
   let session = activeSessions.get(token);
+  if (session && db.isDoctorDeleted(session.doctorId)) {
+    activeSessions.delete(token);
+    session = undefined;
+  }
   if (session && session.expiresAt < Date.now()) {
     activeSessions.delete(token);
     session = undefined;
@@ -435,7 +455,7 @@ app.use(
     const requestedFile = path.basename(req.path);
     const imgRecord = db.getClinicalImageByFilename(requestedFile);
 
-    // 1. Check standard authenticated doctor/staff session (via HttpOnly cookie, Bearer header, or ?token=)
+    // 1. Check standard authenticated doctor/staff session (via HttpOnly cookie or Bearer header)
     const resolvedAuth = resolveAuthenticatedDoctorFromRequest(req);
     if (resolvedAuth) {
       if (imgRecord && imgRecord.patientId) {
@@ -480,7 +500,7 @@ app.get('/api/media/:id', async (req: Request, res: Response) => {
   const imgRecord = db.getClinicalImageById(mediaId);
   const ownerPatientId = entry?.patientId || imgRecord?.patientId;
 
-  // 1. Check authenticated doctor/staff session (cookie, Bearer, or ?token=)
+  // 1. Check authenticated doctor/staff session (cookie or Bearer)
   const resolvedAuth = resolveAuthenticatedDoctorFromRequest(req);
   let authorized = false;
 
@@ -780,7 +800,7 @@ app.post('/api/auth/restore', (req, res) => {
   const bodyToken = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
   const candidateToken = bearerToken || bodyToken || cookieToken;
 
-  if (!candidateToken || revokedTokens.has(candidateToken)) {
+  if (!candidateToken || isTokenRevoked(candidateToken)) {
     return res.status(401).json({ error: 'Unauthorized: Valid signed session token is required to restore session' });
   }
 
@@ -840,7 +860,7 @@ app.post('/api/auth/sso', (req, res) => {
     doctor = db.createDoctor({
       name: orgDoctorName,
       email: orgEmail,
-      password: password ? String(password) : 'Demo@1234_sso_managed',
+      password: password ? String(password) : crypto.randomBytes(24).toString('hex'),
       speciality: orgDept,
       registrationNumber: `SSO-${Math.floor(100000 + Math.random() * 900000)}`,
       clinicName: orgName,
@@ -883,6 +903,10 @@ app.post('/api/auth/google', async (req, res) => {
   let tokenVerifiedByGoogle = false;
 
   if (rawToken && typeof rawToken === 'string') {
+    const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    if (!googleClientId) {
+      return res.status(501).json({ error: 'Google sign-in is not configured on this server (GOOGLE_CLIENT_ID missing).' });
+    }
     try {
       const verifyRes = await fetch(
         `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(rawToken)}`
@@ -891,11 +915,15 @@ app.post('/api/auth/google', async (req, res) => {
         return res.status(401).json({ error: 'Invalid Google OAuth ID token' });
       }
       const tokenInfo = (await verifyRes.json()) as {
+        aud?: string;
         email?: string;
         email_verified?: string | boolean;
         name?: string;
       };
-      if (!tokenInfo.email || String(tokenInfo.email_verified) === 'false') {
+      if (tokenInfo.aud !== googleClientId) {
+        return res.status(401).json({ error: 'Google token was not issued for this application' });
+      }
+      if (!tokenInfo.email || String(tokenInfo.email_verified) !== 'true') {
         return res.status(401).json({ error: 'Google account email is not verified' });
       }
       googleEmail = tokenInfo.email.toLowerCase().trim();
@@ -925,7 +953,7 @@ app.post('/api/auth/google', async (req, res) => {
     doctor = db.createDoctor({
       name: doctorName,
       email: googleEmail,
-      password: password ? String(password) : 'Demo@1234_google_auth',
+      password: password ? String(password) : crypto.randomBytes(24).toString('hex'),
       speciality: 'Dermatologist & Laser Surgeon',
       registrationNumber: `G-MD-${Math.floor(100000 + Math.random() * 900000)}`,
       clinicName: 'Mercer Dermatology Practice',
@@ -962,7 +990,7 @@ app.post('/api/auth/register', (req, res) => {
     return res.status(400).json({ error: 'Name, email, and password are required' });
   }
 
-  if (password.length < 6) {
+  if (typeof password !== 'string' || typeof email !== 'string' || password.length < 6) {
     return res.status(400).json({ error: 'Password must be at least 6 characters' });
   }
 
@@ -1007,8 +1035,7 @@ app.post('/api/auth/logout', (req: AuthenticatedRequest, res) => {
   const cookies = parseCookies(req);
   const cookieToken = cookies[SESSION_COOKIE_NAME] || '';
   for (const tok of [bearerToken, cookieToken].filter(Boolean)) {
-    activeSessions.delete(tok);
-    revokedTokens.add(tok);
+    revokeSessionToken(tok);
   }
   clearSessionCookie(res);
   res.json({ message: 'Logged out successfully' });
@@ -4955,6 +4982,12 @@ const handleWhatsAppWebhookPost = (req: Request & { rawBody?: Buffer }, res: Res
     // 0. Verify X-Hub-Signature-256 HMAC when WHATSAPP_APP_SECRET is configured
     const appSecret = process.env.WHATSAPP_APP_SECRET;
     const hubSignature = req.headers['x-hub-signature-256'];
+    if (!appSecret && isProduction) {
+      return res.status(503).json({ error: 'WhatsApp webhook disabled: set WHATSAPP_APP_SECRET to accept signed Meta webhooks' });
+    }
+    if (appSecret && typeof hubSignature !== 'string') {
+      return res.status(401).json({ error: 'Missing X-Hub-Signature-256 webhook signature' });
+    }
     if (appSecret && typeof hubSignature === 'string') {
       const rawBuffer = req.rawBody || Buffer.from(JSON.stringify(req.body || {}), 'utf8');
       const expectedSig =
@@ -5641,6 +5674,13 @@ app.get('/api/clinic/cloud-status', authMiddleware, async (_req: AuthenticatedRe
 });
 
 app.post('/api/clinic/cloud-connect', authMiddleware, async (req: AuthenticatedRequest, res) => {
+  // The cloud database is server-wide (shared by every clinic), so it can only be set by the
+  // server operator through the DATABASE_URL environment variable, never from inside the app.
+  if (process.env.ALLOW_RUNTIME_DB_CONFIG !== 'true') {
+    return res.status(403).json({
+      error: 'Cloud database is configured by the server administrator (DATABASE_URL environment variable).'
+    });
+  }
   if (req.doctor?.role === 'receptionist') {
     return res.status(403).json({ error: 'Only doctors or clinic administrators can configure cloud storage.' });
   }

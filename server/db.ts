@@ -40,6 +40,8 @@ interface DatabaseSchema {
   inboxThreads?: any[];
   dispatchedWhatsAppMessages?: any[];
   auditLogs: AuditLog[];
+  revokedSessions?: Record<string, number>; // sha256(session token) -> expiry epoch ms
+  deletedDoctorIds?: string[]; // tombstones so removed accounts are never auto-restored
   meta: {
     lastPatientNumber: number;
     version: number;
@@ -777,6 +779,20 @@ class DatabaseService {
       (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
     );
 
+    // Merge session revocations & account tombstones (and drop tombstoned accounts)
+    this.data.revokedSessions = {
+      ...(this.data.revokedSessions || {}),
+      ...(remote.revokedSessions || {})
+    };
+    this.data.deletedDoctorIds = Array.from(
+      new Set([...(this.data.deletedDoctorIds || []), ...(remote.deletedDoctorIds || [])])
+    );
+    if (this.data.deletedDoctorIds.length > 0) {
+      const tombstones = new Set(this.data.deletedDoctorIds);
+      this.data.doctors = this.data.doctors.filter(d => !tombstones.has(d.id));
+      for (const id of tombstones) delete this.data.doctorPasswords[id];
+    }
+
     if (remote.meta?.lastPatientNumber && remote.meta.lastPatientNumber > this.data.meta.lastPatientNumber) {
       this.data.meta.lastPatientNumber = remote.meta.lastPatientNumber;
     }
@@ -1299,6 +1315,9 @@ class DatabaseService {
     role?: 'doctor' | 'receptionist';
     accountType?: 'individual' | 'organisational';
   }): Doctor | undefined {
+    if (payload.id && this.isDoctorDeleted(payload.id)) {
+      return undefined;
+    }
     if (payload.email) {
       const byEmail = this.findDoctorByEmail(payload.email);
       if (byEmail) return byEmail;
@@ -1337,6 +1356,27 @@ class DatabaseService {
     }
     this.persist();
     return restoredDoc;
+  }
+
+  public isDoctorDeleted(doctorId: string): boolean {
+    return (this.data.deletedDoctorIds || []).includes(doctorId);
+  }
+
+  public isSessionRevoked(tokenHash: string): boolean {
+    const expiry = this.data.revokedSessions?.[tokenHash];
+    return typeof expiry === 'number' && expiry > Date.now();
+  }
+
+  public revokeSession(tokenHash: string, expiresAt: number) {
+    const now = Date.now();
+    const current = this.data.revokedSessions || {};
+    const pruned: Record<string, number> = {};
+    for (const [hash, exp] of Object.entries(current)) {
+      if (exp > now) pruned[hash] = exp;
+    }
+    pruned[tokenHash] = expiresAt;
+    this.data.revokedSessions = pruned;
+    this.persist();
   }
 
   public isKnownPresetEmail(email: string): boolean {
@@ -1386,6 +1426,9 @@ class DatabaseService {
     }
 
     const id = params.id || this.getDeterministicDoctorId(cleanEmail);
+    if (this.data.deletedDoctorIds?.includes(id)) {
+      this.data.deletedDoctorIds = this.data.deletedDoctorIds.filter(d => d !== id);
+    }
     const doctor: Doctor = {
       id,
       name: params.name,
@@ -1554,6 +1597,7 @@ class DatabaseService {
     if (idx < 0) return false;
     this.data.doctors.splice(idx, 1);
     delete this.data.doctorPasswords[targetId];
+    this.data.deletedDoctorIds = Array.from(new Set([...(this.data.deletedDoctorIds || []), targetId]));
     this.persist();
     return true;
   }

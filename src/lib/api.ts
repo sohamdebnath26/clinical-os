@@ -1644,10 +1644,8 @@ export function subscribeToClinicRealtimeEvents(
       es.close();
       es = null;
     }
-    const token = authStorage.getToken();
-    const url = token
-      ? `/api/realtime/events?token=${encodeURIComponent(token)}`
-      : '/api/realtime/events';
+    // Authenticated via the HttpOnly session cookie (tokens are never put in URLs)
+    const url = '/api/realtime/events';
 
     try {
       es = new EventSource(url, { withCredentials: true });

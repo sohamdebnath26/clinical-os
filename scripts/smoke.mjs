@@ -169,10 +169,57 @@ async function main() {
     }
   }
 
-  await check('Logout', async () => {
+  // ---- Security regression checks ----
+  await check('Cloud DB cannot be repointed from inside the app', async () => {
+    const r = await call('POST', '/api/clinic/cloud-connect', {
+      token,
+      body: { databaseUrl: 'postgresql://attacker:x@127.0.0.1:1/x' }
+    });
+    expectStatus(r, 403);
+  });
+
+  await check('Session token in URL (?token=) is not accepted', async () => {
+    const r = await call('GET', `/api/patients?token=${encodeURIComponent(token)}`);
+    expectStatus(r, 401);
+  });
+
+  await check('Tampered session token is rejected', async () => {
+    const tampered = token.slice(0, -2) + (token.endsWith('AA') ? 'BB' : 'AA');
+    const r = await call('GET', '/api/auth/me', { token: tampered });
+    expectStatus(r, 401);
+  });
+
+  await check('Unsigned WhatsApp webhook is rejected', async () => {
+    const r = await call('POST', '/api/whatsapp/webhook', {
+      body: { entry: [{ changes: [{ value: { messages: [{ from: '919999999999', text: { body: 'smoke' } }] } }] }] }
+    });
+    expect(r.status === 401 || r.status === 503, `expected 401/503, got ${r.status}`);
+  });
+
+  await check('Google sign-in rejects unverifiable ID tokens', async () => {
+    const r = await call('POST', '/api/auth/google', { body: { idToken: 'not-a-real-token' } });
+    expect(r.status === 401 || r.status === 501, `expected 401/501, got ${r.status}`);
+  });
+
+  await check('Logout revokes the token', async () => {
     const r = await call('POST', '/api/auth/logout', { token });
     expect(r.status < 400, `logout failed with HTTP ${r.status}`);
+    const after = await call('GET', '/api/auth/me', { token });
+    expectStatus(after, 401);
+    const restore = await call('POST', '/api/auth/restore', { token });
+    expectStatus(restore, 401);
   });
+
+  if (process.env.SMOKE_REVOKED_TOKEN) {
+    await check('Token revoked before a restart stays revoked', async () => {
+      const r = await call('GET', '/api/auth/me', { token: process.env.SMOKE_REVOKED_TOKEN });
+      expectStatus(r, 401);
+    });
+  }
+  if (process.env.SMOKE_TOKEN_OUT) {
+    const fs = await import('node:fs');
+    fs.writeFileSync(process.env.SMOKE_TOKEN_OUT, token);
+  }
 }
 
 main()
