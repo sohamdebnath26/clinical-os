@@ -176,6 +176,38 @@ async function main() {
       expect(createdId, 'created patient has no id');
     });
     if (createdId) {
+      const pid = encodeURIComponent(createdId);
+      await check('New patient has no invented vitals', async () => {
+        const r = await call('GET', `/api/patients/${pid}/vitals`, { token });
+        expectStatus(r, 200);
+        expect(Array.isArray(r.json?.vitals) && r.json.vitals.length === 0, 'expected empty vitals');
+      });
+      await check('Vitals are saved on the server (invalid rows dropped)', async () => {
+        const r = await call('PUT', `/api/patients/${pid}/vitals`, {
+          token,
+          body: {
+            vitals: [
+              { id: 'v1', date: '2026-01-10', weightKg: 70.04, heightCm: 175 },
+              { id: 'bad', date: 'not-a-date', weightKg: 70, heightCm: 175 },
+              { id: 'bad2', date: '2026-01-11', weightKg: -5, heightCm: 175 }
+            ]
+          }
+        });
+        expectStatus(r, 200);
+        const back = await call('GET', `/api/patients/${pid}/vitals`, { token });
+        expect(back.json?.vitals?.length === 1 && back.json.vitals[0].weightKg === 70, 'vitals not persisted correctly');
+      });
+      await check('Another clinic cannot see this patient or its vitals', async () => {
+        // A freshly registered (non-demo) clinic must not see another clinic's patients
+        const other = await call('POST', '/api/auth/register', {
+          body: { name: 'Dr. Isolation Test', email: `isolation.${Date.now()}@example.com`, password: 'Isolation#123' }
+        });
+        expectStatus(other, 201);
+        const r = await call('GET', `/api/patients/${pid}/vitals`, { token: other.json.token });
+        expectStatus(r, 404);
+        const list = await call('GET', '/api/patients', { token: other.json.token });
+        expect(!(list.json?.patients || []).some(p => p.id === createdId), 'patient visible to another clinic');
+      });
       await check('DELETE /api/patients/:id (remove test patient)', async () => {
         const r = await call('DELETE', `/api/patients/${encodeURIComponent(createdId)}`, { token });
         expectStatus(r, 200);

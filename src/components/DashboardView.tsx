@@ -9,46 +9,6 @@ import { ScheduleAppointmentModal } from './ScheduleAppointmentModal';
 import { ThemeToggleButton } from '../context/ThemeContext';
 import { Menu, X, ArrowRight, ZoomIn, ZoomOut, RotateCcw, Maximize2 } from 'lucide-react';
 
-const DEFAULT_DAY1_CLINICAL_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-    <defs>
-      <radialGradient id="skinA" cx="50%" cy="50%" r="70%">
-        <stop offset="0%" stop-color="#e8c3a5"/>
-        <stop offset="100%" stop-color="#d4a682"/>
-      </radialGradient>
-      <radialGradient id="lesionA" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#b93829" stop-opacity="0.82"/>
-        <stop offset="55%" stop-color="#d95f4b" stop-opacity="0.65"/>
-        <stop offset="100%" stop-color="#e8c3a5" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <rect width="320" height="200" fill="url(#skinA)"/>
-    <ellipse cx="160" cy="102" rx="76" ry="52" fill="url(#lesionA)"/>
-    <circle cx="142" cy="94" r="6" fill="#8f2419" opacity="0.55"/>
-    <circle cx="176" cy="108" r="8" fill="#8f2419" opacity="0.5"/>
-    <circle cx="158" cy="116" r="5" fill="#a52f22" opacity="0.55"/>
-    <ellipse cx="160" cy="102" rx="64" ry="42" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.7"/>
-  </svg>`
-)}`;
-
-const DEFAULT_RECENT_CLINICAL_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-    <defs>
-      <radialGradient id="skinB" cx="50%" cy="50%" r="70%">
-        <stop offset="0%" stop-color="#eadbcf"/>
-        <stop offset="100%" stop-color="#d8b294"/>
-      </radialGradient>
-      <radialGradient id="lesionB" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#d97b6c" stop-opacity="0.42"/>
-        <stop offset="65%" stop-color="#e39d8d" stop-opacity="0.22"/>
-        <stop offset="100%" stop-color="#eadbcf" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <rect width="320" height="200" fill="url(#skinB)"/>
-    <ellipse cx="160" cy="102" rx="48" ry="32" fill="url(#lesionB)"/>
-    <ellipse cx="160" cy="102" rx="44" ry="28" fill="none" stroke="#10b981" stroke-width="1.4" stroke-dasharray="4,3" opacity="0.85"/>
-  </svg>`
-)}`;
 
 interface DashboardViewProps {
   onOpenWalkIn: () => void;
@@ -238,13 +198,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       return {
         patientId: activeQueueAppointment.patientId,
         name: activeQueueAppointment.patientName,
-        age: activeQueueAppointment.patientAge || matchedPat?.age || 22,
-        gender: activeQueueAppointment.patientGender || matchedPat?.gender || 'Male',
-        code: activeQueueAppointment.patientCode || matchedPat?.patientCode || 'P-24620',
-        diagnosis:
-          matchedPat?.primaryDiagnosis ||
-          activeQueueAppointment.instructions ||
-          'Pigmentation / Dark spots',
+        age: activeQueueAppointment.patientAge || matchedPat?.age || undefined,
+        gender: activeQueueAppointment.patientGender || matchedPat?.gender || '',
+        code: activeQueueAppointment.patientCode || matchedPat?.patientCode || '',
+        diagnosis: matchedPat?.primaryDiagnosis || activeQueueAppointment.instructions || '',
         patientRecord: matchedPat || null
       };
     }
@@ -255,17 +212,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         age: nextQueuePatientObj.age,
         gender: nextQueuePatientObj.gender,
         code: nextQueuePatientObj.patientCode,
-        diagnosis: nextQueuePatientObj.primaryDiagnosis || 'Pigmentation / Dark spots',
+        diagnosis: nextQueuePatientObj.primaryDiagnosis || '',
         patientRecord: nextQueuePatientObj
       };
     }
     return {
       patientId: '',
-      name: 'xyz',
-      age: 22,
-      gender: 'Male',
-      code: 'P-24620',
-      diagnosis: 'Pigmentation / Dark spots',
+      name: 'No patient in queue',
+      age: undefined as number | undefined,
+      gender: '',
+      code: '',
+      diagnosis: '',
       patientRecord: null
     };
   })();
@@ -305,12 +262,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const day1Img = sorted[0];
     const recentImg = sorted.length > 1 ? sorted[sorted.length - 1] : sorted[0];
     return {
-      day1Url: day1Img?.dataUrl || day1Img?.url || DEFAULT_DAY1_CLINICAL_SVG,
-      day1Date: day1Img?.examDate || 'Baseline · Day 1',
-      day1Caption: day1Img?.caption || 'Day 1 Baseline Erythema & Pigmentation',
-      recentUrl: recentImg?.dataUrl || recentImg?.url || DEFAULT_RECENT_CLINICAL_SVG,
-      recentDate: recentImg?.examDate || 'Recent Visit · Follow-up',
-      recentCaption: recentImg?.caption || 'Recent Visit — Marked Clearing & Reduced Redness'
+      day1Url: day1Img?.dataUrl || day1Img?.url || '',
+      day1Date: day1Img?.examDate || 'First photo',
+      day1Caption: day1Img?.caption || 'Clinical photo',
+      recentUrl: recentImg?.dataUrl || recentImg?.url || '',
+      recentDate: recentImg?.examDate || 'Latest photo',
+      recentCaption: recentImg?.caption || 'Clinical photo'
     };
   })();
 
@@ -542,7 +499,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="md:col-span-7 flex flex-col justify-between">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#45615a] block">
-                    NEXT IN QUEUE · AI PRE-VISIT BRIEF
+                    NEXT IN QUEUE · PRE-VISIT BRIEF
                   </span>
 
                   <h2
@@ -553,65 +510,68 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </h2>
 
                   <p className="text-[13.5px] text-[#4e6660] mt-1 font-normal">
-                    {nextQueueDisplay.age}y · {nextQueueDisplay.gender} · {nextQueueDisplay.code} ·{' '}
-                    {nextQueueDisplay.diagnosis && nextQueueDisplay.diagnosis !== 'Pigmentation / Dark spots'
-                      ? nextQueueDisplay.diagnosis
-                      : 'Post-treatment follow-up'}
+                    {[
+                      nextQueueDisplay.age ? `${nextQueueDisplay.age}y` : '',
+                      nextQueueDisplay.gender,
+                      nextQueueDisplay.code,
+                      nextQueueDisplay.diagnosis
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'Add a patient or book a visit to fill the queue.'}
                   </p>
 
-                  {/* AI Pre-Visit Brief Bullet Points */}
-                  <ul className="space-y-2 mt-4 text-[13px] text-[#142e2a]">
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#102a26] mt-2 shrink-0" />
-                      <span>
-                        {(() => {
-                          const patVisits = recentVisits.filter(
-                            v => v.patientId === nextQueueDisplay.patientId
+                  {/* Pre-Visit Brief: only facts recorded in the chart (never invented) */}
+                  {nextQueueDisplay.patientId && (
+                    <ul className="space-y-2 mt-4 text-[13px] text-[#142e2a]">
+                      {(() => {
+                        const patVisits = recentVisits.filter(
+                          v => v.patientId === nextQueueDisplay.patientId
+                        );
+                        const lastVisit = patVisits[0];
+                        const rx = lastVisit?.prescriptions?.[0];
+                        const rawAllergies = nextQueueDisplay.patientRecord?.allergies as unknown;
+                        const allergyText = Array.isArray(rawAllergies)
+                          ? rawAllergies.filter(Boolean).join(', ')
+                          : typeof rawAllergies === 'string'
+                          ? rawAllergies.trim()
+                          : '';
+                        const noAllergies = ['no known allergies', 'none', 'nka', 'nkda'].includes(
+                          allergyText.toLowerCase()
+                        );
+                        const items: string[] = [];
+                        if (lastVisit) {
+                          const visitDate = new Date(lastVisit.consultationDate || lastVisit.createdAt);
+                          const detail = [...(lastVisit.diagnoses || []), ...(lastVisit.symptoms || [])]
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .join(', ');
+                          items.push(
+                            `Last visit ${isNaN(visitDate.getTime()) ? '' : visitDate.toLocaleDateString()}${detail ? `: ${detail}` : ''}.`
                           );
-                          if (patVisits.length > 0 && patVisits[0].prescriptions?.length > 0) {
-                            const rx = patVisits[0].prescriptions[0];
-                            return `${rx.duration || 'Two-week'} course (${rx.medicineName}) started recently.`;
-                          }
-                          return 'Two-week course started 14 days ago.';
-                        })()}
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#102a26] mt-2 shrink-0" />
-                      <span>
-                        {(() => {
-                          const patVisits = recentVisits.filter(
-                            v => v.patientId === nextQueueDisplay.patientId
+                        } else {
+                          items.push('No previous visits recorded.');
+                        }
+                        if (rx) {
+                          items.push(
+                            `Last prescription: ${rx.medicineName}${rx.duration ? ` · ${rx.duration}` : ''}.`
                           );
-                          if (patVisits.length > 0 && patVisits[0].symptoms?.length > 0) {
-                            return `Photo at day 7 shows less redness (${patVisits[0].symptoms[0]}).`;
-                          }
-                          return 'Photo at day 7 shows less redness.';
-                        })()}
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#102a26] mt-2 shrink-0" />
-                      <span>
-                        {(() => {
-                          const rawAllergies = nextQueueDisplay.patientRecord?.allergies as unknown;
-                          const allergyText = Array.isArray(rawAllergies)
-                            ? rawAllergies.filter(Boolean).join(', ')
-                            : typeof rawAllergies === 'string'
-                            ? rawAllergies.trim()
-                            : '';
-                          if (
-                            allergyText &&
-                            allergyText.toLowerCase() !== 'no known allergies' &&
-                            allergyText.toLowerCase() !== 'none'
-                          ) {
-                            return `Allergy flag on file (${allergyText}). Check before prescribing.`;
-                          }
-                          return 'Allergy flag on file. Check before prescribing.';
-                        })()}
-                      </span>
-                    </li>
-                  </ul>
+                        }
+                        if (allergyText && !noAllergies) {
+                          items.push(`Allergy on file: ${allergyText}. Check before prescribing.`);
+                        } else if (noAllergies) {
+                          items.push('No known allergies recorded.');
+                        } else {
+                          items.push('Allergies not recorded. Confirm before prescribing.');
+                        }
+                        return items.map(text => (
+                          <li key={text} className="flex items-start gap-2.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#102a26] mt-2 shrink-0" />
+                            <span>{text}</span>
+                          </li>
+                        ));
+                      })()}
+                    </ul>
+                  )}
                 </div>
 
                 {/* Action Buttons */}
@@ -643,36 +603,44 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="md:col-span-5 flex flex-col justify-between">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#45615a] block mb-2">
-                    PATIENT PULSE · LAST 5 VISITS
+                    RECENT VISITS
                   </span>
 
-                  {/* Trend Chart Container */}
-                  <div className="bg-[#efeadd] rounded-xl p-3.5 border border-[#e4decb]">
-                    <svg
-                      viewBox="0 0 240 76"
-                      className="w-full h-20 overflow-visible"
-                      role="img"
-                      aria-label="Symptom score trend down from 8 to 3"
-                    >
-                      <line
-                        x1="12"
-                        y1="14"
-                        x2="224"
-                        y2="58"
-                        stroke="#0e5a4f"
-                        strokeWidth="3.5"
-                        strokeLinecap="round"
-                      />
-                      <circle cx="224" cy="58" r="6" fill="#df6d46" />
-                    </svg>
+                  <div className="bg-[#efeadd] rounded-xl p-3.5 border border-[#e4decb] min-h-20">
+                    {(() => {
+                      const patVisits = nextQueueDisplay.patientId
+                        ? recentVisits.filter(v => v.patientId === nextQueueDisplay.patientId).slice(0, 5)
+                        : [];
+                      if (patVisits.length === 0) {
+                        return <p className="text-[11.5px] text-[#4e6660]">No visits recorded yet.</p>;
+                      }
+                      return (
+                        <ul className="space-y-1">
+                          {patVisits.map(v => {
+                            const d = new Date(v.consultationDate || v.createdAt);
+                            return (
+                              <li key={v.id} className="text-[11.5px] text-[#142e2a] flex justify-between gap-2">
+                                <span className="text-[#4e6660] shrink-0">
+                                  {isNaN(d.getTime()) ? '—' : d.toLocaleDateString()}
+                                </span>
+                                <span className="truncate">
+                                  {(v.diagnoses || [])[0] || (v.symptoms || [])[0] || 'Consultation'}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      );
+                    })()}
                   </div>
-
-                  <p className="text-[11.5px] text-[#4e6660] mt-2 mb-2.5">
-                    Symptom score down from 8 to 3.
-                  </p>
                 </div>
 
                 {/* Day 1 & Recent Visit Clinical Image Thumbnails with Click-to-Zoom */}
+                {!nextQueueImages.day1Url ? (
+                  <div className="mt-auto rounded-xl h-20 border border-dashed border-[#c9bfa8] flex items-center justify-center text-[11.5px] text-[#4e6660]">
+                    No clinical photos yet
+                  </div>
+                ) : (
                 <div className="grid grid-cols-2 gap-2.5 mt-auto">
                   <button
                     type="button"
@@ -724,6 +692,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                   </button>
                 </div>
+                )}
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { api } from '../lib/api';
 import { Patient, Consultation } from '../types';
 import {
   Activity,
@@ -454,67 +455,62 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
 }) => {
   const storageKey = `clinical_vitals_${patient.id}`;
 
-  // Initialize vitals from localStorage or generate realistic baseline historical points
-  const [records, setRecords] = useState<VitalsRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch {
-      // ignore
-    }
+  // Vitals are loaded from and saved to the server. Nothing is generated: an empty chart means no vitals recorded.
+  const [records, setRecords] = useState<VitalsRecord[]>([]);
+  const [vitalsLoaded, setVitalsLoaded] = useState(false);
+  const [vitalsError, setVitalsError] = useState<string | null>(null);
+  const lastSavedRef = useRef<string>('[]');
 
-    // Generate baseline historical records based on patient age, gender, and consultations
-    const now = new Date();
-    const baseWeight = patient.gender === 'Female' ? 58 : 72;
-    const baseHeight = patient.gender === 'Female' ? 162 : 176;
-
-    // Build timeline dates from past consultations or recent months
-    const dates: string[] = [];
-    if (consultations.length > 0) {
-      consultations.forEach(c => {
-        if (c.consultationDate) {
-          dates.push(c.consultationDate.split('T')[0]);
-        }
-      });
-    }
-
-    if (dates.length < 3) {
-      // Create baseline timestamps across past 9 months
-      for (let i = 3; i >= 0; i--) {
-        const d = new Date(now);
-        d.setMonth(d.getMonth() - i * 2);
-        dates.push(d.toISOString().split('T')[0]);
-      }
-    }
-
-    const uniqueDates = Array.from(new Set(dates)).sort();
-
-    return uniqueDates.map((d, index) => {
-      // subtle natural weight variation (-1.5 to +1.2 kg)
-      const variance = (index % 2 === 0 ? 0.4 : -0.8) * index;
-      const weight = Math.round((baseWeight + variance) * 10) / 10;
-      return {
-        id: `rec-${index + 1}`,
-        patientId: patient.id,
-        date: d,
-        weightKg: weight,
-        heightCm: baseHeight,
-        notes: index === 0 ? 'Baseline clinical intake' : 'Routine clinic follow-up',
-        recordedBy: 'Attending Physician'
-      };
-    });
-  });
-
-  // Save to localStorage whenever records change
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(records));
-    } catch {
-      // ignore
-    }
-  }, [records, storageKey]);
+    let cancelled = false;
+    setVitalsLoaded(false);
+    setVitalsError(null);
+    api.patients
+      .getVitals(patient.id)
+      .then(async res => {
+        let serverVitals = res.vitals || [];
+        // One-time migration of vitals that were previously saved only in this browser.
+        // Only entries a user actually logged are kept (ids "rec-<timestamp>"); auto-generated ones are dropped.
+        try {
+          const legacyRaw = localStorage.getItem(storageKey);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw) as VitalsRecord[];
+            const userLogged = Array.isArray(legacy) ? legacy.filter(r => /^rec-\d{10,}$/.test(String(r?.id))) : [];
+            const known = new Set(serverVitals.map(v => v.id));
+            const toAdd = userLogged.filter(r => !known.has(r.id));
+            if (toAdd.length > 0) {
+              serverVitals = (await api.patients.saveVitals(patient.id, [...serverVitals, ...toAdd])).vitals;
+            }
+            localStorage.removeItem(storageKey);
+          }
+        } catch {
+          // ignore migration problems
+        }
+        if (cancelled) return;
+        lastSavedRef.current = JSON.stringify(serverVitals);
+        setRecords(serverVitals);
+        setVitalsLoaded(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setVitalsError('Could not load vitals. Changes will not be saved until the page reloads.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [patient.id, storageKey]);
+
+  // Save to the server whenever the user adds or removes a record
+  useEffect(() => {
+    if (!vitalsLoaded) return;
+    const serialized = JSON.stringify(records);
+    if (serialized === lastSavedRef.current) return;
+    lastSavedRef.current = serialized;
+    api.patients.saveVitals(patient.id, records).catch(() => {
+      lastSavedRef.current = '';
+      setVitalsError('Saving vitals failed. Please try again.');
+    });
+  }, [records, vitalsLoaded, patient.id]);
 
   // View state
   const [timeRange, setTimeRange] = useState<'all' | '1y' | '6m'>('all');
@@ -542,6 +538,10 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
 
   const handleAddRecord = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!vitalsLoaded) {
+      setVitalsError('Vitals are still loading. Please try again in a moment.');
+      return;
+    }
     const w = parseFloat(newWeight);
     const h = parseFloat(newHeight);
     if (isNaN(w) || isNaN(h) || w <= 0 || h <= 0) return;
@@ -623,6 +623,9 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
 
   return (
     <div className="space-y-6">
+      {vitalsError && (
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl">{vitalsError}</div>
+      )}
       {toastMessage && (
         <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center justify-between animate-in fade-in duration-200">
           <span className="flex items-center gap-2 font-semibold">
@@ -837,8 +840,12 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
         {chartData.length === 0 ? (
           <div className="h-72 flex flex-col items-center justify-center text-slate-400 text-xs">
             <Activity className="w-8 h-8 text-slate-300 mb-2" />
-            <p className="font-semibold text-slate-600">No vitals data points available</p>
-            <p className="text-slate-400 mt-1">Record a measurement to plot the patient&apos;s growth curves.</p>
+            <p className="font-semibold text-slate-600">
+              {vitalsLoaded ? 'No vitals recorded yet' : vitalsError ? 'Vitals unavailable' : 'Loading vitals…'}
+            </p>
+            {vitalsLoaded && (
+              <p className="text-slate-400 mt-1">Record a measurement to plot the patient&apos;s growth curves.</p>
+            )}
           </div>
         ) : (
           <div className="h-80 w-full">

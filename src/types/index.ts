@@ -20,6 +20,16 @@ export interface Doctor {
 
 export type Gender = 'Male' | 'Female' | 'Other' | 'Prefer not to say';
 
+export interface PatientVitalsEntry {
+  id: string;
+  patientId: string;
+  date: string;
+  weightKg: number;
+  heightCm: number;
+  notes?: string;
+  recordedBy?: string;
+}
+
 export interface Patient {
   id: string;
   patientCode: string; // e.g. "P-24618"
@@ -36,6 +46,7 @@ export interface Patient {
   address?: string;
   emergencyContact?: string;
   allergies?: string;
+  vitals?: PatientVitalsEntry[];
   currentMedications?: string;
   medicalHistory?: string;
   createdById?: string;

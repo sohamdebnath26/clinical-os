@@ -19,7 +19,27 @@ const TOKEN_KEY = 'clinical_os_token';
 const DOCTOR_KEY = 'clinical_os_doctor';
 
 let inMemoryToken: string | null = null;
+let inFlightRestore: Promise<boolean> | null = null;
 let inMemoryDoctor: Doctor | null = null;
+
+// Patient data must not outlive the session on shared clinic computers:
+// wipe cached patient lists and cached API responses. (Legacy browser-only vitals are
+// left alone so they can still be migrated to the server, then removed, on next chart open.)
+function clearCachedPatientData() {
+  for (const store of [window.localStorage, window.sessionStorage]) {
+    const doomed: string[] = [];
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i);
+      if (
+        key &&
+        (key.startsWith('clinical_os_doctor_patients_v2_') || key.includes('api_/api/'))
+      ) {
+        doomed.push(key);
+      }
+    }
+    for (const key of doomed) store.removeItem(key);
+  }
+}
 
 export const authStorage = {
   getToken: (): string | null => {
@@ -101,6 +121,7 @@ export const authStorage = {
         window.sessionStorage.removeItem(TOKEN_KEY);
         window.localStorage.removeItem(DOCTOR_KEY);
         window.sessionStorage.removeItem(DOCTOR_KEY);
+        clearCachedPatientData();
         window.dispatchEvent(new Event('clinical_os_auth_token_changed'));
       }
     } catch {
@@ -327,23 +348,34 @@ async function fetchWithAuth<T>(
     // Transparently re-establish session if server restarted or token expired mid-workflow
     if (!isRetry && !isAuthCredentialRoute && storedDoctor && token) {
       try {
-        const restoreRes = await fetch('/api/auth/restore', {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ ...storedDoctor, token }),
-        });
-        if (restoreRes.ok) {
-          const restoredData = (await restoreRes.json()) as { token: string; doctor: Doctor };
-          if (restoredData.token) {
-            authStorage.setToken(restoredData.token);
-          }
-          if (restoredData.doctor) {
-            authStorage.setDoctor(restoredData.doctor);
-          }
+        // Many requests can hit 401 at once: share ONE restore call between them
+        if (!inFlightRestore) {
+          inFlightRestore = (async () => {
+            const restoreRes = await fetch('/api/auth/restore', {
+              method: 'POST',
+              credentials: 'include',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ ...storedDoctor, token }),
+            });
+            if (!restoreRes.ok) return false;
+            const restoredData = (await restoreRes.json()) as { token: string; doctor: Doctor };
+            if (restoredData.token) {
+              authStorage.setToken(restoredData.token);
+            }
+            if (restoredData.doctor) {
+              authStorage.setDoctor(restoredData.doctor);
+            }
+            return Boolean(restoredData.token);
+          })().finally(() => {
+            setTimeout(() => {
+              inFlightRestore = null;
+            }, 2000);
+          });
+        }
+        if (await inFlightRestore) {
           return fetchWithAuth<T>(url, options, true);
         }
       } catch {
@@ -450,6 +482,15 @@ export const api = {
   },
 
   patients: {
+    getVitals: (patientId: string) =>
+      fetchWithAuth<{ vitals: import('../types').PatientVitalsEntry[] }>(
+        `/api/patients/${encodeURIComponent(patientId)}/vitals`
+      ),
+    saveVitals: (patientId: string, vitals: import('../types').PatientVitalsEntry[]) =>
+      fetchWithAuth<{ vitals: import('../types').PatientVitalsEntry[] }>(
+        `/api/patients/${encodeURIComponent(patientId)}/vitals`,
+        { method: 'PUT', body: JSON.stringify({ vitals }) }
+      ),
     getCachedList: (query?: string): Patient[] => {
       const url = `/api/patients${query ? `?q=${encodeURIComponent(query)}` : ''}`;
       const cached = fastCache.get<{ patients: Patient[] }>(`api_${url}`);

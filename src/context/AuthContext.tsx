@@ -30,7 +30,10 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [doctor, setDoctor] = useState<Doctor | null>(() => authStorage.getDoctor());
+  // A stored profile without a session token is not a session: show the login screen
+  const [doctor, setDoctor] = useState<Doctor | null>(() =>
+    authStorage.getToken() ? authStorage.getDoctor() : null
+  );
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -40,9 +43,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setDoctor(null);
     };
 
+    // Token cleared anywhere (expiry, logout in another tab) → return to login
+    const handleTokenChanged = () => {
+      if (!authStorage.getToken()) setDoctor(null);
+    };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === null || (e.key === 'clinical_os_token' && !e.newValue)) setDoctor(null);
+    };
+
     window.addEventListener('clinical_os_unauthorized', handleUnauthorized);
+    window.addEventListener('clinical_os_auth_token_changed', handleTokenChanged);
+    window.addEventListener('storage', handleStorage);
     return () => {
       window.removeEventListener('clinical_os_unauthorized', handleUnauthorized);
+      window.removeEventListener('clinical_os_auth_token_changed', handleTokenChanged);
+      window.removeEventListener('storage', handleStorage);
     };
   }, []);
 

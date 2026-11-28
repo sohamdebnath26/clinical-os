@@ -20,7 +20,8 @@ import {
   PatientTestReport,
   TestReportCategory,
   ClinicSubscriptionState,
-  DoctorFormularyItem
+  DoctorFormularyItem,
+  PatientVitalsEntry
 } from '../src/types/index.js';
 import { UPLOADED_ANTIMICROBIAL_MEDICATIONS } from '../src/data/clinicalCatalogues.js';
 import { mediaStorage } from './mediaStorage.js';
@@ -1624,6 +1625,44 @@ class DatabaseService {
     }
     // Sort by latest created or updated
     return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  public getPatientVitals(patientId: string, doctorId: string): PatientVitalsEntry[] | undefined {
+    const patient = this.findPatientById(patientId, doctorId);
+    if (!patient) return undefined;
+    return Array.isArray(patient.vitals) ? patient.vitals : [];
+  }
+
+  public setPatientVitals(
+    patientId: string,
+    doctorId: string,
+    entries: unknown[]
+  ): PatientVitalsEntry[] | undefined {
+    const patient = this.findPatientById(patientId, doctorId);
+    if (!patient) return undefined;
+    const clean: PatientVitalsEntry[] = [];
+    for (const raw of entries.slice(0, 500)) {
+      const e = raw as Partial<PatientVitalsEntry>;
+      const weightKg = Number(e?.weightKg);
+      const heightCm = Number(e?.heightCm);
+      const date = String(e?.date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+      if (!(weightKg > 0 && weightKg < 500) || !(heightCm > 0 && heightCm < 300)) continue;
+      clean.push({
+        id: String(e?.id || `vit-${Date.now().toString(36)}-${clean.length}`).slice(0, 64),
+        patientId,
+        date,
+        weightKg: Math.round(weightKg * 10) / 10,
+        heightCm: Math.round(heightCm * 10) / 10,
+        notes: e?.notes ? String(e.notes).slice(0, 500) : undefined,
+        recordedBy: e?.recordedBy ? String(e.recordedBy).slice(0, 120) : undefined
+      });
+    }
+    clean.sort((a, b) => a.date.localeCompare(b.date));
+    patient.vitals = clean;
+    patient.updatedAt = new Date().toISOString();
+    this.persist();
+    return clean;
   }
 
   public findPatientById(id: string, doctorId?: string): Patient | undefined {

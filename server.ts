@@ -1437,6 +1437,29 @@ app.get('/api/patients/:id/timeline', authMiddleware, requireDoctorRole, (req: A
 });
 
 // Patient body markers
+// Patient vitals (weight/height history) — stored on the server, never only in the browser
+app.get('/api/patients/:id/vitals', authMiddleware, (req: AuthenticatedRequest, res) => {
+  const vitals = db.getPatientVitals(req.params.id, req.doctor!.id);
+  if (!vitals) return res.status(404).json({ error: 'Patient not found' });
+  res.json({ vitals });
+});
+
+app.put('/api/patients/:id/vitals', authMiddleware, (req: AuthenticatedRequest, res) => {
+  const incoming = Array.isArray(req.body?.vitals) ? req.body.vitals : null;
+  if (!incoming) return res.status(400).json({ error: 'vitals array is required' });
+  const vitals = db.setPatientVitals(req.params.id, req.doctor!.id, incoming);
+  if (!vitals) return res.status(404).json({ error: 'Patient not found' });
+  db.logAudit({
+    actorId: req.doctor!.id,
+    actorName: req.doctor!.name,
+    action: 'update_patient_vitals',
+    resourceType: 'patient',
+    resourceId: req.params.id,
+    metadata: { count: vitals.length }
+  });
+  res.json({ vitals });
+});
+
 app.get('/api/patients/:id/markers', authMiddleware, requireDoctorRole, (req: AuthenticatedRequest, res) => {
   const patient = db.findPatientById(req.params.id, req.doctor?.id);
   if (!patient) return res.status(404).json({ error: 'Patient not found' });
