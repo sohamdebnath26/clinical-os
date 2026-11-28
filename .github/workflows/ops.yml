@@ -1,0 +1,30 @@
+name: Ops (Render + Supabase)
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'status | fix-database | set-autodeploy <commit|checksPass|off> | set-env <KEY> <value> | generate-env <KEY> | deploy'
+        required: true
+        default: status
+
+concurrency:
+  group: ops
+  cancel-in-progress: false
+
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run ops command
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          OPS_COMMAND: ${{ inputs.command }}
+        run: node scripts/ops.mjs $OPS_COMMAND
