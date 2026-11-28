@@ -125,6 +125,12 @@ async function main() {
     await check(`GET ${route}`, async () => {
       const r = await call('GET', route, { token });
       expectStatus(r, 200);
+      if (route === '/api/clinic/cloud-status') {
+        const c = r.json || {};
+        console.log(
+          `      cloud DB configured=${c.configured} connected=${c.connected} storage=${c.supabaseStorageConfigured}`
+        );
+      }
     });
   }
 
