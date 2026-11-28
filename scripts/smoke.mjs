@@ -110,6 +110,12 @@ async function main() {
     patients = r.json.patients;
   });
 
+  await check('No two patients share a patient code', async () => {
+    const codes = patients.map(p => p.patientCode).filter(Boolean);
+    const dups = codes.filter((c, i) => codes.indexOf(c) !== i);
+    expect(dups.length === 0, `duplicate codes: ${[...new Set(dups)].join(', ')}`);
+  });
+
   const readRoutes = [
     '/api/appointments',
     '/api/prescriptions',
