@@ -130,6 +130,14 @@ async function main() {
         console.log(
           `      cloud DB configured=${c.configured} connected=${c.connected} storage=${c.supabaseStorageConfigured}`
         );
+        if (c.error) {
+          // Only print a coarse category: CI logs are public, so never print hosts/users
+          const e = String(c.error);
+          const kinds = ['ENETUNREACH', 'ENOTFOUND', 'ECONNREFUSED', 'ETIMEDOUT', 'timeout', 'password authentication',
+            'SSL', 'self-signed', 'Tenant or user not found', 'does not exist', 'too many', 'Invalid URL', 'EHOSTUNREACH'];
+          const hit = kinds.filter(k => e.toLowerCase().includes(k.toLowerCase()));
+          console.log(`      cloud DB error type: ${hit.length ? hit.join(', ') : 'other (' + e.length + ' chars)'}`);
+        }
       }
     });
   }
