@@ -1,112 +1,67 @@
 # Clinical OS — Medical EMR & Clinic Workspace
 
-Clinical OS is an Electronic Medical Record (EMR) and clinic practice workspace built for physicians and outpatient clinics.
+Clinical OS is an Electronic Medical Record (EMR) and clinic practice workspace for physicians and outpatient clinics, with a focus on dermatology: patients and walk-ins, consultations, prescriptions with a formulary and QR verification, clinical imaging with AI analysis and lesion progression, lab-report parsing, appointments, WhatsApp messaging, a patient reply portal, revenue and a hash-chained audit log.
 
----
+**Live:** https://clinical-os.onrender.com
 
-## 🚀 Live AI Studio Deployment
+## Stack
 
-The application is already built, active, and deployed on Google Cloud Run:
-- **Development App:** [https://ais-dev-sqc5yyppbgycxceo4ydytt-609028959806.asia-southeast1.run.app](https://ais-dev-sqc5yyppbgycxceo4ydytt-609028959806.asia-southeast1.run.app)
-- **Shared App:** [https://ais-pre-sqc5yyppbgycxceo4ydytt-609028959806.asia-southeast1.run.app](https://ais-pre-sqc5yyppbgycxceo4ydytt-609028959806.asia-southeast1.run.app)
+- **Frontend:** React 19 + Vite + Tailwind CSS (`src/`)
+- **Backend:** Express (`server.ts`, `server/`) — serves the REST API and the built SPA
+- **AI:** Google Gemini (`server/ai.ts`), optional Groq / OpenRouter
+- **Data:** JSON store in `data/`, synced to Postgres (Supabase) when `DATABASE_URL` is set; media in Supabase Storage
 
----
-
-## 📦 How to Push this Code to a GitHub Repository
-
-To push this codebase to your own GitHub account:
-
-### Step 1: Create a New Repository on GitHub
-1. Go to [github.com/new](https://github.com/new).
-2. Name your repository (e.g. `clinical-os`).
-3. Leave it empty (do **not** check "Add a README" or ".gitignore").
-4. Click **Create repository**.
-
-### Step 2: Initialize Git & Push
-In your terminal (or from the project directory):
+## Run locally
 
 ```bash
-# 1. Initialize git if not already initialized
-git init
-
-# 2. Stage all files
-git add .
-
-# 3. Create your initial commit
-git commit -m "feat: complete Clinical OS medical EMR application"
-
-# 4. Set default branch to main
-git branch -M main
-
-# 5. Link your GitHub remote (replace with your repo URL)
-git remote add origin https://github.com/<YOUR-USERNAME>/clinical-os.git
-
-# 6. Push to GitHub
-git push -u origin main
-```
-
----
-
-## 🌐 How to Deploy Anywhere
-
-Clinical OS is a full-stack Node.js + Vite application powered by an Express backend (`server.ts`) that serves both REST APIs and the compiled frontend SPA.
-
-### Option 1: Render.com (Auto-Deploy Blueprint)
-This repository includes a `render.yaml` Blueprint specification with `autoDeploy: true`:
-1. Push this repository to GitHub or GitLab.
-2. In [Render Dashboard](https://dashboard.render.com), click **New +** > **Blueprint**.
-3. Select your repository. Render automatically reads `render.yaml`, configures:
-   - **Build Command:** `npm install && npm run build`
-   - **Start Command:** `npm start`
-   - **Auto-Deploy:** Enabled (any push to your default branch automatically triggers a redeploy)
-4. (Optional) Set `GEMINI_API_KEY` under Environment Variables for AI features.
-
----
-
-### Option 2: Docker Container (Any VPS / Cloud Run / AWS / DigitalOcean)
-
-```bash
-# Build the container
-docker build -t clinical-os .
-
-# Run the container
-docker run -d -p 3000:3000 \
-  -v $(pwd)/data:/app/data \
-  -v $(pwd)/uploads:/app/uploads \
-  -e GEMINI_API_KEY="YOUR_KEY_HERE" \
-  clinical-os
-```
-
----
-
-### Option 3: Standard Node.js Server / Ubuntu VPS
-
-```bash
-# Install dependencies
 npm install
-
-# Build frontend
-npm run build
-
-# Start production server
-npm start
+cp .env.example .env   # add your keys
+npm run dev            # http://localhost:3000
 ```
 
----
+Demo login: `demo@clinicalos.med` / `Demo@1234` (receptionist: `receptionist@clinicalos.med` / `Demo@1234`).
 
-## 🩺 Default Login Credentials
-- **Doctor Email:** `demo@clinicalos.med`
-- **Password:** `Demo@1234`
-*(Or click "Sign in as Dr. Demo (One-Click)" on the login screen, or click "Create Doctor Account" to register yourself)*
+## Scripts
 
----
+| Command | What it does |
+| --- | --- |
+| `npm run dev` / `npm start` | Start the server (Vite dev middleware unless `NODE_ENV=production` and `dist/` exists) |
+| `npm run build` | Build the frontend into `dist/` |
+| `npm run lint` | Type-check (`tsc --noEmit`) |
+| `npm run test:smoke` | Smoke-test the running server (see below) |
 
-## 🔬 Further Improvements & Technical Roadmap
+## Testing
 
-Explore the dedicated [`improvements/`](./improvements/README.md) directory for technical specifications, code blueprints, and architecture plans:
+`scripts/smoke.mjs` checks health, auth, role restrictions, the main API routes and security regressions in a few seconds.
 
-- **[01. AI Image Analyzer & Model Upgrades](./improvements/01_ai_image_analyzer_models.md)**: Pro models (`gemini-3.1-pro-preview`), extended thinking (`thinkingConfig`), multi-modal dermoscopy (macro + polarized), dermatoscopic pattern taxonomy, Fitzpatrick phototypes, and ICD-11 mapping.
-- **[02. Advanced Clinical Decision Support](./improvements/02_clinical_decision_support.md)**: Automated drug-drug interaction alerts, allergy contraindications, and clinical calculators (PASI, SCORAD, DLQI).
-- **[03. Telehealth & Automated Messaging](./improvements/03_telehealth_and_messaging.md)**: Meta WhatsApp Cloud API & Twilio webhooks, automated appointment reminders, prescription QR code digital verification, and WebRTC video consultations.
-- **[04. Enterprise Data Layer & HIPAA Compliance](./improvements/04_data_architecture_and_security.md)**: Cloud SQL / PostgreSQL migration schemas, field-level encryption, multi-device WebSockets, and audit compliance.
+```bash
+npm run test:smoke                                          # local server, read-only
+SMOKE_WRITE=1 npm run test:smoke                            # also creates/deletes a test patient
+BASE_URL=https://clinical-os.onrender.com npm run test:smoke  # live site, read-only
+```
 
+GitHub Actions (`.github/workflows/ci.yml`) runs type-check → build → start server → smoke test on every push to `main`. Run it manually from the Actions tab with a `base_url` to smoke-test the live site.
+
+## Deploy (Render)
+
+`render.yaml` defines the web service (`autoDeploy: true`). Set **Auto-Deploy → "After CI Checks Pass"** in Render so failing commits are never deployed.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` (or `GEMINI_API_KEYS`, comma-separated) | Gemini AI features |
+| `GROQ_API_KEY(S)`, `OPENROUTER_API_KEY` | Optional fallback / faster AI providers |
+| `DATABASE_URL` | Postgres (Supabase) — **required in production**, otherwise data lives on Render's ephemeral disk |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` | Object storage for photos/PDFs |
+| `SESSION_SECRET` | Signs login tokens (Render generates it via `render.yaml`) |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Sending WhatsApp messages |
+| `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | Receiving Meta webhooks (signature is required) |
+| `GOOGLE_CLIENT_ID` | Verifying Google ID tokens for Google sign-in |
+| `DATA_DIR` | Where the JSON store and uploads live (default `./data`, `./uploads`) |
+| `ALLOW_RUNTIME_DB_CONFIG` | Set to `true` only to allow changing the database from the app (unsafe on multi-clinic servers) |
+
+## Project docs
+
+- `PRODUCTION_READINESS_AUDIT.md` — production readiness review
+- `improvements/` — roadmap notes (AI imaging models, decision support, telehealth, data architecture)
