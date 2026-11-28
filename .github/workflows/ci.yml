@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Optional: run the read-only smoke test against this live URL instead (e.g. https://clinical-os.onrender.com)'
+        required: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --include=dev
+
+      - name: Type-check
+        if: ${{ !inputs.base_url }}
+        run: npm run lint
+
+      - name: Build
+        if: ${{ !inputs.base_url }}
+        run: npm run build
+
+      - name: Start server
+        if: ${{ !inputs.base_url }}
+        env:
+          NODE_ENV: production
+          PORT: 3000
+        run: |
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3000/api/health && exit 0
+            sleep 1
+          done
+          echo "Server did not start"; cat server.log; exit 1
+
+      - name: Smoke test (local, with writes)
+        if: ${{ !inputs.base_url }}
+        env:
+          SMOKE_WRITE: '1'
+        run: npm run test:smoke
+
+      - name: Smoke test (live, read-only)
+        if: ${{ inputs.base_url }}
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: npm run test:smoke
+
+      - name: Server log on failure
+        if: ${{ failure() && !inputs.base_url }}
+        run: cat server.log || true
