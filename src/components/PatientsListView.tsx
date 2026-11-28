@@ -163,7 +163,50 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
             {t('noPatientsYet')}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Phones: one card per patient instead of a wide table */}
+          <ul className="md:hidden divide-y divide-slate-100">
+            {filteredPatients.map((p, idx) => (
+              <li
+                key={p.id}
+                onClick={() => onSelectPatient(p.id)}
+                className="px-4 py-3 flex items-center gap-3 active:bg-slate-50 cursor-pointer"
+              >
+                <div className={`w-9 h-9 rounded-full ${avatarColors[idx % avatarColors.length]} text-white text-xs font-bold flex items-center justify-center shrink-0`}>
+                  {p.fullName.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-sm text-slate-800 truncate">{p.fullName}</span>
+                    <span className="font-mono text-[11px] font-semibold text-teal-800 shrink-0">{p.patientCode}</span>
+                  </div>
+                  <p className="text-[11.5px] text-slate-500 truncate">
+                    {[`${p.age}y`, p.gender, p.mobile].filter(Boolean).join(' • ')}
+                  </p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    {p.lastVisitAt
+                      ? `Last visit ${new Date(p.lastVisitAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                      : 'No visits yet'}
+                    {!isReceptionist && p.primaryDiagnosis ? ` · ${p.primaryDiagnosis}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isReceptionist) onSelectPatient(p.id);
+                    else onStartConsultationForPatient(p);
+                  }}
+                  className="px-2.5 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg text-xs font-semibold flex items-center gap-1 shrink-0"
+                  aria-label={isReceptionist ? `Book or view ${p.fullName}` : `Start consultation for ${p.fullName}`}
+                >
+                  {isReceptionist ? <UserCheck className="w-3.5 h-3.5" /> : <Stethoscope className="w-3.5 h-3.5" />}
+                  {isReceptionist ? 'Book' : 'Consult'}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/80 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 <tr>
@@ -256,6 +299,7 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

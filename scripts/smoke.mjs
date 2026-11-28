@@ -208,6 +208,19 @@ async function main() {
         const list = await call('GET', '/api/patients', { token: other.json.token });
         expect(!(list.json?.patients || []).some(p => p.id === createdId), 'patient visible to another clinic');
       });
+      await check('Patient codes stay unique (duplicate code is replaced)', async () => {
+        const first = await call('GET', `/api/patients/${pid}`, { token });
+        const code = first.json?.patient?.patientCode;
+        const dup = await call('POST', '/api/patients', {
+          token,
+          body: { fullName: `Smoke Dup ${Date.now()}`, age: 31, gender: 'Other', mobile: `8${String(Date.now()).slice(-9)}`, patientCode: code, forceCreate: true }
+        });
+        expectStatus(dup, 201);
+        const dupId = dup.json?.patient?.id;
+        const dupCode = dup.json?.patient?.patientCode;
+        if (dupId) await call('DELETE', `/api/patients/${encodeURIComponent(dupId)}`, { token });
+        expect(code && dupCode && dupCode !== code, `duplicate code ${dupCode} was accepted`);
+      });
       await check('DELETE /api/patients/:id (remove test patient)', async () => {
         const r = await call('DELETE', `/api/patients/${encodeURIComponent(createdId)}`, { token });
         expectStatus(r, 200);

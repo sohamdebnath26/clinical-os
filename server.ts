@@ -5734,6 +5734,11 @@ async function startServer() {
     console.warn('[Startup] Cloud DB init skipped or failed:', err);
   });
 
+  const repairedCodes = db.repairDuplicatePatientCodes();
+  if (repairedCodes > 0) {
+    console.log(`[Startup] Assigned new unique codes to ${repairedCodes} patients that shared a code.`);
+  }
+
   const distPath = path.resolve(process.cwd(), 'dist');
   const hasBuiltDist = fs.existsSync(path.join(distPath, 'index.html'));
 

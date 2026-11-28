@@ -1604,10 +1604,70 @@ class DatabaseService {
   }
 
   // --- Patients methods ---
+  private highestPatientNumber(): number {
+    let max = this.data.meta.lastPatientNumber || 0;
+    for (const p of this.data.patients) {
+      const m = /^P-(\d+)$/.exec(p.patientCode || '');
+      if (m) max = Math.max(max, Number(m[1]));
+    }
+    return max;
+  }
+
+  // Always unique: never below any code already in use (the counter used to reset on restarts)
   public generatePatientCode(): string {
-    this.data.meta.lastPatientNumber += 1;
+    this.data.meta.lastPatientNumber = this.highestPatientNumber() + 1;
     this.persist();
     return `P-${this.data.meta.lastPatientNumber}`;
+  }
+
+  private isPatientCodeTaken(code: string, exceptPatientId?: string): boolean {
+    return this.data.patients.some(p => p.patientCode === code && p.id !== exceptPatientId);
+  }
+
+  /**
+   * Repairs duplicate patient codes: the oldest patient keeps the code, later ones get new codes
+   * (copied onto their consultations, appointments and prescriptions). Returns the number fixed.
+   */
+  public repairDuplicatePatientCodes(): number {
+    const byCode = new Map<string, Patient[]>();
+    for (const p of this.data.patients) {
+      if (!p.patientCode) continue;
+      const list = byCode.get(p.patientCode) || [];
+      list.push(p);
+      byCode.set(p.patientCode, list);
+    }
+    let fixed = 0;
+    for (const [code, list] of byCode) {
+      if (list.length < 2) continue;
+      list.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+      for (const patient of list.slice(1)) {
+        const newCode = this.generatePatientCode();
+        patient.patientCode = newCode;
+        patient.updatedAt = new Date().toISOString();
+        for (const c of this.data.consultations) if (c.patientId === patient.id) c.patientCode = newCode;
+        for (const a of this.data.appointments || []) {
+          if (a.patientId === patient.id && (a as { patientCode?: string }).patientCode) {
+            (a as { patientCode?: string }).patientCode = newCode;
+          }
+        }
+        for (const rx of this.data.prescriptions) {
+          if (rx.patientId === patient.id && (rx as { patientCode?: string }).patientCode) {
+            (rx as { patientCode?: string }).patientCode = newCode;
+          }
+        }
+        this.logAudit({
+          actorId: 'system',
+          actorName: 'System',
+          action: 'repair_duplicate_patient_code',
+          resourceType: 'patient',
+          resourceId: patient.id,
+          metadata: { previousCode: code, newCode }
+        });
+        fixed++;
+      }
+    }
+    if (fixed > 0) this.persist();
+    return fixed;
   }
 
   public getPatients(query?: string, doctorId?: string): Patient[] {
@@ -1741,7 +1801,10 @@ class DatabaseService {
       existingIdx = -1;
     }
 
-    const patientCode = patientData.patientCode || this.generatePatientCode();
+    const patientCode =
+      patientData.patientCode && !this.isPatientCodeTaken(patientData.patientCode)
+        ? patientData.patientCode
+        : this.generatePatientCode();
     const now = new Date().toISOString();
 
     const newPatient: Patient = {
@@ -1810,7 +1873,10 @@ class DatabaseService {
       const id =
         raw.id ||
         `pat-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
-      const patientCode = raw.patientCode || this.generatePatientCode();
+      const patientCode =
+        raw.patientCode && !this.isPatientCodeTaken(raw.patientCode)
+          ? raw.patientCode
+          : this.generatePatientCode();
 
       const syncedPatient: Patient = {
         id,
