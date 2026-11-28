@@ -390,17 +390,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Row 1: 4 Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* TOTAL PATIENTS */}
         <div
           onClick={() => onNavigateToPatients && onNavigateToPatients()}
-          className="bg-white rounded-2xl border border-[#e4ecea] p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
+          className="bg-white rounded-2xl border border-[#e4ecea] p-4 sm:p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
         >
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#5c7c77] block">
             TOTAL PATIENTS
           </span>
           <div className="text-3xl font-extrabold text-[#115e56] tracking-tight tabular-nums mt-2 mb-0.5">
-            {stats ? stats.totalPatients : 2}
+            {stats ? stats.totalPatients : '—'}
           </div>
           <span className="text-xs text-[#5c7c77] block">active in clinic</span>
         </div>
@@ -411,23 +411,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             TODAY VISITS
           </span>
           <div className="text-3xl font-extrabold text-[#115e56] tracking-tight tabular-nums mt-2 mb-0.5">
-            {stats ? stats.visitsToday : 0}
+            {stats ? stats.visitsToday : '—'}
           </div>
           <span className="text-xs text-[#5c7c77] block">
-            {stats ? `${stats.visitsLast7Days} in last 7 days` : '1 in last 7 days'}
+            {stats ? `${stats.visitsLast7Days} in last 7 days` : 'Loading…'}
           </span>
         </div>
 
         {/* WAITING QUEUE */}
         <div
           onClick={() => onNavigateToAppointments && onNavigateToAppointments()}
-          className="bg-white rounded-2xl border border-[#e4ecea] p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
+          className="bg-white rounded-2xl border border-[#e4ecea] p-4 sm:p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
         >
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#5c7c77] block">
             WAITING QUEUE
           </span>
           <div className="text-3xl font-extrabold text-[#c86d18] tracking-tight tabular-nums mt-2 mb-0.5">
-            {stats ? Math.max(1, stats.followUpsDue) : 1}
+            {stats ? stats.followUpsDue : '—'}
           </div>
           <span className="text-xs text-[#5c7c77] block">needs attention</span>
         </div>
@@ -441,13 +441,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onNavigateToPrescriptions();
             }
           }}
-          className="bg-white rounded-2xl border border-[#e4ecea] p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
+          className="bg-white rounded-2xl border border-[#e4ecea] p-4 sm:p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
         >
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#5c7c77] block">
             {isReceptionist ? 'SCHEDULED APPOINTMENTS' : 'ACTIVE RX'}
           </span>
           <div className="text-3xl font-extrabold text-[#115e56] tracking-tight tabular-nums mt-2 mb-0.5">
-            {isReceptionist ? appointments.length : stats ? stats.activePrescriptions : 0}
+            {isReceptionist ? appointments.length : stats ? stats.activePrescriptions : '—'}
           </div>
           <span className="text-xs text-[#5c7c77] block">
             {isReceptionist ? 'front-desk check-in queue' : 'prescribed regimens'}

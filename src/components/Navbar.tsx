@@ -147,8 +147,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
-      <div className="flex items-center gap-3">
+    <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         {onToggleMobileMenu && (
           <button
             type="button"
@@ -174,7 +174,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         )}
 
         {/* Global Search Bar */}
-        <div ref={searchRef} className="relative w-72 sm:w-96">
+        <div ref={searchRef} className="relative min-w-0 flex-1 sm:flex-none sm:w-96">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             ref={inputRef}
@@ -270,7 +270,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         {!isOnline && (
           <div
             className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200"
@@ -284,8 +284,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Dark / Light Mode Toggle */}
         <ThemeToggleButton variant="navbar" />
 
-        {/* Language selector dropdown */}
-        <LanguageSelector variant="compact" />
+        {/* Language selector dropdown (on phones it lives in Settings to save space) */}
+        <div className="hidden sm:block">
+          <LanguageSelector variant="compact" />
+        </div>
 
         {/* PWA In-App Install Button */}
         {installPrompt && !isInstalled && (
@@ -304,17 +306,21 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           type="button"
           onClick={onOpenWalkIn}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer"
+          title={t('walkIn')}
+          aria-label={t('walkIn')}
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer"
         >
           <Users className="w-3.5 h-3.5 text-slate-500" />
-          <span>{t('walkIn')}</span>
+          <span className="hidden sm:inline">{t('walkIn')}</span>
         </button>
 
         {!isReceptionist && (
           <button
             type="button"
             onClick={onOpenAIAssistant}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            title={t('aiAssistant')}
+            aria-label={t('aiAssistant')}
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t('aiAssistant')}</span>
