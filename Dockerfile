@@ -1,5 +1,5 @@
 # Dockerfile for Clinical OS
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -9,7 +9,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 
 WORKDIR /app
 
@@ -17,20 +17,15 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
-COPY --from=builder /app/server.ts ./server.ts
-COPY --from=builder /app/src/types ./src/types
-COPY --from=builder /app/src/data ./src/data
-COPY --from=builder /app/src/utils ./src/utils
+COPY --from=builder /app/dist-server ./dist-server
 COPY --from=builder /app/data ./data
-COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
 # Create persistent storage directories
 RUN mkdir -p /app/data /app/uploads
 
 EXPOSE 3000
 
-CMD ["npx", "tsx", "server.ts"]
+CMD ["node", "dist-server/server.mjs"]

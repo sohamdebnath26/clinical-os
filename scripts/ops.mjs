@@ -133,6 +133,9 @@ async function cmdStatus() {
   const svc = await getService();
   console.log(`Render service: ${svc.name} (${svc.id})`);
   console.log(`  branch=${svc.branch} autoDeploy=${svc.autoDeploy} autoDeployTrigger=${svc.autoDeployTrigger ?? 'n/a'} suspended=${svc.suspended}`);
+  const esd = svc.serviceDetails?.envSpecificDetails || {};
+  console.log(`  plan=${svc.serviceDetails?.plan} runtime=${svc.serviceDetails?.runtime ?? svc.serviceDetails?.env}`);
+  console.log(`  buildCommand="${esd.buildCommand ?? ''}" startCommand="${esd.startCommand ?? ''}"`);
   const deploys = await render('GET', `/services/${svc.id}/deploys?limit=3`);
   for (const row of deploys || []) {
     const d = row.deploy || row;
