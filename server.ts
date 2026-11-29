@@ -2011,7 +2011,7 @@ app.post('/api/prescriptions/sign-token', authMiddleware, requireDoctorRole, (re
     dn: doctor.name,
     ds: doctor.speciality || 'Dermatology & Clinical Medicine',
     dr: doctor.registrationNumber || 'MCI-VERIFIED',
-    cn: doctor.clinicName || 'Cliniq Clinical OS',
+    cn: doctor.clinicName || 'MiuHealth',
     cp: doctor.phone || '',
     c: consultationId || undefined,
     rx: rxBatch,
@@ -2100,7 +2100,7 @@ app.get('/api/prescriptions/verify/:token', (req, res) => {
       verificationCode: `RX-${sig.slice(0, 8).toUpperCase()}`,
       signedAt: decoded.iat || new Date().toISOString(),
       clinic: {
-        name: liveDoctor?.clinicName || decoded.cn || 'Cliniq Clinical OS',
+        name: liveDoctor?.clinicName || decoded.cn || 'MiuHealth',
         doctorName: liveDoctor?.name || decoded.dn || 'Attending Physician',
         speciality: liveDoctor?.speciality || decoded.ds || 'Dermatology & Clinical Practice',
         registrationNumber: liveDoctor?.registrationNumber || decoded.dr || 'Verified Practitioner',
@@ -3293,7 +3293,7 @@ function getOrRestorePatientPortalSession(token: string): PatientPortalSession |
         patientPhone: decoded.ph || '',
         doctorId: decoded.d,
         doctorName: decoded.dn || 'Attending Physician',
-        clinicName: decoded.cn || 'Clinical OS Practice',
+        clinicName: decoded.cn || 'MiuHealth Practice',
         clinicPhone: decoded.cp || '+91 98765 00001',
         latestDoctorMessage: decoded.m,
         createdAt: Date.now(),
@@ -4482,7 +4482,7 @@ function buildSmartSuggestedRepliesForIncoming(
         id: `sug-rt-2-${Date.now()}`,
         label: 'Confirm Slot / Follow-Up Plan',
         intent: 'Scheduling & next steps',
-        text: `Hi ${patientName}, we have noted your message in your Clinical OS chart. We have reserved your requested follow-up slot—see you at the clinic.`
+        text: `Hi ${patientName}, we have noted your message in your MiuHealth chart. We have reserved your requested follow-up slot—see you at the clinic.`
       },
       {
         id: `sug-rt-3-${Date.now()}`,
@@ -4538,15 +4538,15 @@ function findOrCreateInboxThread(params: {
       channel: 'WhatsApp',
       priority: 'routine',
       stage: 'draft_ready',
-      preview: 'New conversation linked to Clinical OS Inbox',
+      preview: 'New conversation linked to MiuHealth Inbox',
       timestamp: 'Just now',
       unread: true,
-      statusLabel: 'Linked to Clinical OS Inbox',
+      statusLabel: 'Linked to MiuHealth Inbox',
       phone: displayPhone,
       patientId: matchedPatient?.id || params.patientId,
       aiSummary: matchedPatient
         ? `EHR Profile: ${matchedPatient.age}y ${matchedPatient.gender}. Allergies: ${matchedPatient.allergies || 'None'}.`
-        : 'Direct patient conversation routed into Clinical OS.',
+        : 'Direct patient conversation routed into MiuHealth.',
       messages: [],
       draftReply: defaultDraft,
       suggestedReplies: [
@@ -4683,7 +4683,7 @@ function routeIncomingPatientMessageToInbox(params: {
     sender: 'patient',
     text: rawText || mediaLabel || (params.imageUrl ? '📷 [Attached clinical photo]' : ''),
     time: nowTime,
-    status: params.waMessageId ? 'Received on WhatsApp' : `Routed to Clinical OS (${params.channel || thread.channel})`,
+    status: params.waMessageId ? 'Received on WhatsApp' : `Routed to MiuHealth (${params.channel || thread.channel})`,
     imageUrl: params.imageUrl || (params.media?.kind === 'image' ? params.media.url : undefined),
     media: params.media,
     waMessageId: params.waMessageId,
@@ -4870,7 +4870,7 @@ function updateInboxMessageDeliveryStatus(params: {
   return false;
 }
 
-// Get all native Clinical OS Inbox threads
+// Get all native MiuHealth Inbox threads
 app.get('/api/whatsapp/threads', authMiddleware, requireDoctorRole, (req: AuthenticatedRequest, res) => {
   res.json({
     threads: db.getStoredInboxThreads(defaultInboxThreads, req.doctor?.id),
@@ -4878,7 +4878,7 @@ app.get('/api/whatsapp/threads', authMiddleware, requireDoctorRole, (req: Authen
   });
 });
 
-// Receive an incoming patient reply directly into the native Clinical OS Inbox UI
+// Receive an incoming patient reply directly into the native MiuHealth Inbox UI
 app.post('/api/whatsapp/incoming', authMiddleware, requireDoctorRole, (req: AuthenticatedRequest, res) => {
   const { threadId, patientId, patientName, senderPhone, messageText, channel, imageDataUrl, imageCaption } = req.body || {};
   const trimmedText = typeof messageText === 'string' ? messageText.trim() : '';
@@ -5092,7 +5092,7 @@ app.post('/api/portal/generate-token', authMiddleware, requireDoctorRole, (req: 
     patientPhone: patientPhone || '',
     doctorId: doctor.id,
     doctorName: doctor.name,
-    clinicName: doctor.clinicName || 'Clinical OS Practice',
+    clinicName: doctor.clinicName || 'MiuHealth Practice',
     clinicPhone: doctor.phone || '+91 98765 00001',
     latestDoctorMessage
   });
@@ -5377,7 +5377,7 @@ const handleWhatsAppSend = async (req: AuthenticatedRequest, res: Response) => {
     patientPhone: normalizedRecipient,
     doctorId: doctor.id,
     doctorName: doctor.name,
-    clinicName: doctor.clinicName || 'Clinical OS Practice',
+    clinicName: doctor.clinicName || 'MiuHealth Practice',
     clinicPhone: resolvedClinicPhone,
     latestDoctorMessage: bodyText
   });
@@ -5645,7 +5645,7 @@ async function sendAppointmentReminder(
   appt: ReturnType<typeof db.getAppointments>[number],
   origin: string
 ): Promise<DispatchedReminder | null> {
-  const clinicName = doctor.clinicName || 'Cliniq Clinical OS';
+  const clinicName = doctor.clinicName || 'MiuHealth';
   const clinicPhone = doctor.phone || '+91 98765 00001';
   const waConfig = db.getWhatsAppConfig(doctor.id);
   const useCloudApi = Boolean(waConfig && waConfig.status === 'connected' && wa.accessTokenFor(waConfig));
@@ -5878,7 +5878,7 @@ app.post('/api/appointments/send-reminders', authMiddleware, async (req: Authent
     });
   }
 
-  const clinicName = doctor.clinicName || 'Cliniq Clinical OS';
+  const clinicName = doctor.clinicName || 'MiuHealth';
   const clinicPhone = doctor.phone || '+91 98765 00001';
   const origin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
   const dispatchedReminders: DispatchedReminder[] = [];
@@ -6139,7 +6139,7 @@ async function startServer() {
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Clinical OS running on http://0.0.0.0:${PORT}`);
+    console.log(`MiuHealth running on http://0.0.0.0:${PORT}`);
     if (isProduction) startDailyBackups();
     startAutoReminders();
 

@@ -295,7 +295,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             onClick={handleInstallApp}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-            title="Install Clinical OS on this device"
+            title="Install MiuHealth on this device"
           >
             <Download className="w-3.5 h-3.5 text-emerald-700" />
             <span className="hidden md:inline">Install App</span>

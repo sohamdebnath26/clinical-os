@@ -84,7 +84,7 @@ export const PrescriptionVerifyView: React.FC<PrescriptionVerifyViewProps> = ({ 
             </div>
             <div>
               <h1 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                Cliniq Clinical OS · Digital Rx Verification
+                MiuHealth · Digital Rx Verification
               </h1>
               <p className="text-xs text-slate-400">
                 Cryptographic HMAC-SHA256 Pharmacy & Patient Verification Portal

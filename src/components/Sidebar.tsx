@@ -109,7 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {t('appName')}
                 </span>
                 <span className="text-[10px] text-[#8abcb5] block truncate">
-                  {isReceptionist ? 'Front-Desk Mode' : 'Clinical OS'}
+                  {isReceptionist ? 'Front-Desk Mode' : 'Medical EMR'}
                 </span>
               </div>
             )}

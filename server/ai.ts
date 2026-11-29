@@ -570,7 +570,7 @@ ${
 
     if (ai) {
       try {
-        const systemInstruction = `You are Clinical OS AI, a fast, board-certified clinical dermatology & EMR assistant.
+        const systemInstruction = `You are MiuHealth AI, a fast, board-certified clinical dermatology & EMR assistant.
 Format your response with clear Markdown: use ### headings, **bold** for key clinical terms and drug names, *italics* for scientific names and nuances, and bulleted lists. Keep responses concise, structured, and clinically actionable.`;
         const prompt = `Clinic Patient Registry:\n${directoryOverview}\n\nPhysician Query: ${qRaw}`;
 
@@ -772,7 +772,7 @@ Visit #${history.length - i} on ${h.consultationDate.split('T')[0]}:
 
   if (ai) {
     try {
-      const systemInstruction = `You are Clinical OS AI, a fast, board-certified clinical dermatology assistant.
+      const systemInstruction = `You are MiuHealth AI, a fast, board-certified clinical dermatology assistant.
 The physician is reviewing patient ${patient.fullName}.
 Answer accurately, concisely, and format with clean Markdown: use ### headings, **bold** for key clinical findings and drug names, *italics* for scientific terms and caveats, and bulleted lists.
 STRICT RULE: Ground all patient facts strictly in the DOCUMENTED PATIENT RECORD.`;
@@ -1912,7 +1912,7 @@ async function callOpenRouterVision(
           'Authorization': `Bearer ${openRouterKey}`,
           'Content-Type': 'application/json',
           'HTTP-Referer': 'https://clinical-os.onrender.com',
-          'X-Title': 'Clinical OS Multimodal Diagnostics'
+          'X-Title': 'MiuHealth Multimodal Diagnostics'
         },
         body: JSON.stringify({
           model,
@@ -4008,7 +4008,7 @@ Return ONLY a valid raw JSON object (no markdown fences) with these keys:
           'Authorization': `Bearer ${openRouterKey}`,
           'Content-Type': 'application/json',
           'HTTP-Referer': 'https://clinical-os.onrender.com',
-          'X-Title': 'Clinical OS Voice-to-Summary AutoFill'
+          'X-Title': 'MiuHealth Voice-to-Summary AutoFill'
         },
         body: JSON.stringify({
           model: process.env.OPENROUTER_VISION_MODEL || 'google/gemini-2.5-flash',
@@ -4377,7 +4377,7 @@ NO IMAGE REPORT GENERATED YET (Pre-Analysis / General Dermatology Consultation M
 - Linked Patient Context: ${patientSummary}
 `.trim();
 
-  const systemInstruction = `You are a highly intelligent, interactive, conversational Dermatology & Clinical Decision Support GPT (like ChatGPT for physicians) embedded inside the AI Clinical Image Analyzer of Clinical OS.
+  const systemInstruction = `You are a highly intelligent, interactive, conversational Dermatology & Clinical Decision Support GPT (like ChatGPT for physicians) embedded inside the AI Clinical Image Analyzer of MiuHealth.
 
 ${reportContextBlock}
 
@@ -4430,7 +4430,7 @@ HOW TO RESPOND (CRITICAL):
           'Authorization': `Bearer ${openRouterKey}`,
           'Content-Type': 'application/json',
           'HTTP-Referer': 'https://clinical-os.onrender.com',
-          'X-Title': 'Clinical OS AI Image Report Chatbot'
+          'X-Title': 'MiuHealth AI Image Report Chatbot'
         },
         body: JSON.stringify({
           model: process.env.OPENROUTER_VISION_MODEL || 'google/gemini-2.5-flash',

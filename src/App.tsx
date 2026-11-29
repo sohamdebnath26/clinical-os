@@ -665,7 +665,7 @@ function MainApp() {
                   {doctor?.name}
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  {doctor?.clinicName || 'Clinical OS Practice'} · {doctor?.email}
+                  {doctor?.clinicName || 'MiuHealth Practice'} · {doctor?.email}
                 </div>
               </div>
             </div>
@@ -816,7 +816,7 @@ export default function App() {
   }
 
   return (
-    <ErrorBoundary fallbackTitle="Clinical OS Application Error">
+    <ErrorBoundary fallbackTitle="MiuHealth Application Error">
       <ThemeProvider>
         <LanguageProvider>
           <AuthProvider>

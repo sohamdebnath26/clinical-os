@@ -1,5 +1,5 @@
 /**
- * Utility functions for date calculations in Clinical OS
+ * Utility functions for date calculations in MiuHealth
  */
 
 /**

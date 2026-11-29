@@ -507,7 +507,7 @@ export const MessagesView: React.FC = () => {
     }
   ]);
 
-  // Load registered patients, native Clinical OS Inbox threads & background polling for incoming patient replies
+  // Load registered patients, native MiuHealth Inbox threads & background polling for incoming patient replies
   useEffect(() => {
     setIsLoadingPatients(true);
     api.patients
@@ -886,7 +886,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
     // Launch WhatsApp via selected channel:
     // - 'native': calls whatsapp:// protocol, opening WhatsApp Desktop with 0 browser tabs!
     // - 'web': reuses dedicated single 'whatsapp_web_window' tab without creating extra tabs!
-    // - 'background': logs directly into Clinical OS Inbox without opening any window!
+    // - 'background': logs directly into MiuHealth Inbox without opening any window!
     const whatsappUrl = waConnected
       ? ''
       : launchWhatsAppSynchronously(cleanPhone, outboundWhatsAppText, effectiveMode);

@@ -102,7 +102,7 @@ export const AuthView: React.FC = () => {
             <Stethoscope className="w-6 h-6 text-white" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white">
-            Cliniq Clinical OS
+            MiuHealth
           </h1>
           <p className="text-xs text-slate-400 mt-1">
             {mode === 'signin'

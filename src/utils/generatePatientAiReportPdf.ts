@@ -50,7 +50,7 @@ export function generatePatientAiReportPdf(
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   const doctorDisplay = input.doctorName.replace(/^Dr\.\s*/i, '');
-  const clinicDisplay = input.clinicName || 'Dermacare & Clinical OS Medical Center';
+  const clinicDisplay = input.clinicName || 'Dermacare & MiuHealth Medical Center';
   const qualificationDisplay =
     input.doctorQualification || 'MD (Dermatology & Clinical Medicine)';
 
@@ -236,7 +236,7 @@ export function generatePatientAiReportPdf(
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    `Generated via Clinical OS AI Diagnostic Engine  |  Report ID: #${reportId}  |  ${dateStr} ${timeStr}`,
+    `Generated via MiuHealth AI Diagnostic Engine  |  Report ID: #${reportId}  |  ${dateStr} ${timeStr}`,
     margin,
     sigY + 12.5
   );
@@ -351,7 +351,7 @@ export function generatePatientMedicalReportPdf(
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   const doctorDisplay = (input.doctor?.name || 'Attending Physician').replace(/^Dr\.\s*/i, '');
-  const clinicDisplay = input.doctor?.clinicName || 'Dermacare & Clinical OS Medical Center';
+  const clinicDisplay = input.doctor?.clinicName || 'Dermacare & MiuHealth Medical Center';
   const specialityDisplay = input.doctor?.speciality || 'MD (Dermatology & Clinical Medicine)';
   const regNoDisplay = input.doctor?.registrationNumber ? `Reg No: ${input.doctor.registrationNumber}` : '';
   const clinicPhone = input.doctor?.phone || '+91 98765 00001';

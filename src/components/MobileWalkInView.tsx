@@ -257,7 +257,7 @@ export const MobileWalkInView: React.FC<MobileWalkInViewProps> = ({ token }) => 
         </div>
 
         <p className="text-center text-[11px] text-slate-400 mt-6">
-          {session?.clinicName || 'Clinical OS'} • Secure Patient Self-Registration
+          {session?.clinicName || 'MiuHealth'} • Secure Patient Self-Registration
         </p>
       </div>
     );

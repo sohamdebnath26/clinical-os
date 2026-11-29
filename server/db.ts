@@ -1500,7 +1500,7 @@ class DatabaseService {
       email: cleanEmail,
       speciality: params.speciality || (params.role === 'receptionist' ? 'Front Desk & Patient Access' : 'General Practitioner'),
       registrationNumber: params.registrationNumber || (params.role === 'receptionist' ? `REC-${Math.floor(1000 + Math.random() * 9000)}` : `REG-${Math.floor(100000 + Math.random() * 900000)}`),
-      clinicName: params.clinicName || 'Clinical OS Medical Practice',
+      clinicName: params.clinicName || 'MiuHealth Medical Practice',
       phone: params.phone || '',
       defaultConsultationFee: params.role === 'receptionist' ? 0 : 500,
       role: params.role || 'doctor',

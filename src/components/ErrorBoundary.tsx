@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Clinical OS ErrorBoundary caught an error:', error, errorInfo);
+    console.error('MiuHealth ErrorBoundary caught an error:', error, errorInfo);
     this.setState({ error, errorInfo });
   }
 

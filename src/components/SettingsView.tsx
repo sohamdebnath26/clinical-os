@@ -493,7 +493,7 @@ export const SettingsView: React.FC = () => {
 
           <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
             <span className="text-[11px] text-slate-500">
-              When this user signs in with their email on the login screen, Clinical OS automatically loads their assigned role and links them to <strong>{doctor?.clinicName || 'your clinic'}</strong>.
+              When this user signs in with their email on the login screen, MiuHealth automatically loads their assigned role and links them to <strong>{doctor?.clinicName || 'your clinic'}</strong>.
             </span>
             <button
               type="submit"

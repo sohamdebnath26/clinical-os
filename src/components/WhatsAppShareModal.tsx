@@ -345,7 +345,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
 
   /**
    * Dispatches WhatsApp report (and optional Medical Report PDF) in the background via Clinic Gateway & logs it directly into the
-   * native Clinical OS Inbox thread so the doctor never leaves the Clinical OS application.
+   * native MiuHealth Inbox thread so the doctor never leaves the MiuHealth application.
    */
   const handleSendWhatsApp = async (
     targetChannel?: WhatsAppPreferredChannel,
@@ -379,7 +379,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
     // Launch WhatsApp via selected channel:
     // - 'native': calls whatsapp:// protocol, opening WhatsApp Desktop with 0 browser tabs!
     // - 'web': reuses dedicated single 'whatsapp_web_window' tab without creating extra tabs!
-    // - 'background': logs directly into Clinical OS Inbox without opening any window!
+    // - 'background': logs directly into MiuHealth Inbox without opening any window!
     const targetWhatsAppUrl = launchWhatsAppSynchronously(
       cleanedRecipient,
       messageText,
@@ -398,7 +398,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
         }
       }
 
-      // 2. Dispatch & persist via backend WhatsApp gateway + native Clinical OS Inbox thread
+      // 2. Dispatch & persist via backend WhatsApp gateway + native MiuHealth Inbox thread
       let receiptId = `WA-${Date.now().toString(36).toUpperCase()}`;
       try {
         const sendRes = await api.whatsapp.send({
@@ -439,8 +439,8 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
       setShowAppLaunchPrompt(false);
       setStatusMessage(
         includePdf && generatedPdfReport
-          ? `Medical Report PDF (${generatedPdfReport.filename}) & Summary dispatched to +${cleanedRecipient} & routed to Clinical OS Inbox (${receiptId}).`
-          : `Dispatched in background to +${cleanedRecipient} & routed to Clinical OS Inbox (${receiptId}).`
+          ? `Medical Report PDF (${generatedPdfReport.filename}) & Summary dispatched to +${cleanedRecipient} & routed to MiuHealth Inbox (${receiptId}).`
+          : `Dispatched in background to +${cleanedRecipient} & routed to MiuHealth Inbox (${receiptId}).`
       );
 
       if (onSentSuccess) {
@@ -662,7 +662,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
                     <span>Also download PDF file to device when sending</span>
                   </label>
                   <span className="font-mono text-[10.5px] text-teal-800 font-semibold">
-                    ✓ Attached to Clinical OS WhatsApp Dispatch
+                    ✓ Attached to MiuHealth WhatsApp Dispatch
                   </span>
                 </div>
               )}

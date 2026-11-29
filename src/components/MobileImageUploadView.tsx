@@ -179,7 +179,7 @@ export const MobileImageUploadView: React.FC<MobileImageUploadViewProps> = ({ to
             </div>
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-teal-300 block">
-                {session?.clinicName || 'Clinical OS'}
+                {session?.clinicName || 'MiuHealth'}
               </span>
               <h1 className="text-sm font-bold leading-tight">Mobile Clinical Image Upload</h1>
             </div>

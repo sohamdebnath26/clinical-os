@@ -310,7 +310,7 @@ export const PatientReplyPortalView: React.FC<PatientReplyPortalViewProps> = ({ 
                   </span>
                 </div>
                 <p className="text-[11px] text-teal-200/90 truncate">
-                  {session?.clinicName || 'Clinical OS Practice'}
+                  {session?.clinicName || 'MiuHealth Practice'}
                 </p>
               </div>
             </div>
@@ -365,7 +365,7 @@ export const PatientReplyPortalView: React.FC<PatientReplyPortalViewProps> = ({ 
           {/* Security Notice Bubble */}
           <div className="flex justify-center my-1">
             <div className="bg-slate-200/80 border border-slate-300/80 rounded-xl px-3 py-1.5 text-[10.5px] text-slate-600 max-w-xs text-center leading-relaxed">
-              🔒 Messages and photos sent here reach your doctor&apos;s official Clinical OS Inbox in real time.
+              🔒 Messages and photos sent here reach your doctor&apos;s official MiuHealth Inbox in real time.
             </div>
           </div>
 

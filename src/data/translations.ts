@@ -16,7 +16,7 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
 export const translations = {
   en: {
     // Navigation & Workspace
-    appName: 'Clinical OS',
+    appName: 'MiuHealth',
     workspace: 'WORKSPACE',
     intelligence: 'INTELLIGENCE',
     account: 'ACCOUNT',
@@ -146,12 +146,12 @@ export const translations = {
     consultationFee: 'Default Consultation Fee (₹)',
     auditTrail: 'Security & Clinical Audit Trail',
     languagePreferences: 'Language & Regional Preferences',
-    languageDescription: 'Choose your preferred display language for Clinical OS interface and prescriptions.',
+    languageDescription: 'Choose your preferred display language for MiuHealth interface and prescriptions.',
     saveSettings: 'Save Settings',
 
     // Auth
     doctorSignIn: 'Doctor Sign In',
-    welcomeBack: 'Welcome back to Clinical OS',
+    welcomeBack: 'Welcome back to MiuHealth',
     email: 'Email address',
     password: 'Password',
     oneClickDemo: 'Sign in as Dr. Demo (One-Click)',
@@ -160,7 +160,7 @@ export const translations = {
 
   hi: {
     // Navigation & Workspace
-    appName: 'क्लिनिकल ओएस',
+    appName: 'MiuHealth',
     workspace: 'कार्यक्षेत्र',
     intelligence: 'इंटेलिजेंस',
     account: 'खाता',
@@ -304,7 +304,7 @@ export const translations = {
 
   pa: {
     // Navigation & Workspace
-    appName: 'ਕਲੀਨਿਕਲ ਓ.ਐਸ.',
+    appName: 'MiuHealth',
     workspace: 'ਵਰਕਸਪੇਸ',
     intelligence: 'ਇੰਟੈਲੀਜੈਂਸ',
     account: 'ਖਾਤਾ',

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Clinical OS - Medical EMR",
-  "short_name": "Clinical OS",
+  "name": "MiuHealth - Medical EMR",
+  "short_name": "MiuHealth",
   "description": "Production-grade Clinical EMR & Practice Workspace for Physicians and Medical Clinics.",
   "start_url": "/",
   "scope": "/",
