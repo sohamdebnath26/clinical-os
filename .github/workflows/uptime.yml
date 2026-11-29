@@ -1,0 +1,37 @@
+name: Uptime
+
+# Free uptime + keep-awake check. Pings the live site every 15 min.
+# If it is down (or the daily backup is >2 days old) this run fails and GitHub emails the repo owner.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+    - cron: '30 4 * * *' # daily 10:00 IST backup-age check
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check live site
+        env:
+          URL: https://clinical-os.onrender.com
+          SCHEDULE: ${{ github.event.schedule }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          ok=""
+          for i in 1 2 3 4 5 6; do
+            body=$(curl -fsS --max-time 60 "$URL/api/health") && ok=1 && break
+            echo "Attempt $i failed, retrying in 20s"; sleep 20
+          done
+          [ -n "$ok" ] || { echo "::error::$URL/api/health is DOWN"; exit 1; }
+          echo "Health: $body"
+          curl -fsS --max-time 60 -o /dev/null "$URL/" || { echo "::error::Home page failed"; exit 1; }
+
+          last=$(echo "$body" | jq -r '.lastBackup // empty')
+          # Backup-age check runs once a day (separate schedule) to avoid spam.
+          if [ "$SCHEDULE" = "30 4 * * *" ] || [ "$EVENT" = "workflow_dispatch" ]; then
+            [ -n "$last" ] || { echo "::error::No daily backup recorded"; exit 1; }
+            age=$(( ( $(date +%s) - $(date -d "$last" +%s) ) / 86400 ))
+            [ "$age" -le 2 ] || { echo "::error::Last backup $last is $age days old"; exit 1; }
+          fi

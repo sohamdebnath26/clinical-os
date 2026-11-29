@@ -30,7 +30,11 @@ Clinical OS ("Cliniq") is a cloud EMR + clinic-management web app, mainly for de
   manual run with `base_url` input smoke-tests the live site.
 - Ops workflow (.github/workflows/ops.yml + scripts/ops.mjs) using repo secrets RENDER_API_KEY and SUPABASE_ACCESS_TOKEN:
   `status`, `fix-database`, `set-autodeploy <commit|checksPass|off>`, `set-env KEY value`, `generate-env KEY`, `deploy`.
-  Render service name: clinical-os. Build: `npm install && npm run build`; start: `npm start`.
+  Render service name: clinical-os.
+- Daily backups (server/backup.ts): full DB snapshot gzipped to PRIVATE Supabase bucket `clinical-backups/daily/`
+  (IST date), keeps 14 days; runs 2 min after boot then hourly check. Restore = gunzip, write payload to vault row.
+- Uptime workflow (.github/workflows/uptime.yml): pings live site every 15 min (keep-awake + alert email on failure);
+  daily 10:00 IST check fails if last backup >2 days old (`lastBackup` in /api/health). Build: `npm install && npm run build`; start: `npm start`.
 
 ## Done in the first session (all live)
 Security: cloud-connect DB takeover blocked; login tokens expire (30 days); logout persists across restarts;
@@ -50,8 +54,8 @@ clinic-scoped threads, retries de-duplicated, media downloaded, delivery ticks, 
 "auto-simulate reply" and demo threads for real clinics. No clinic has connected a real number yet.
 
 ## Open to-do list (suggested order)
-1. Daily automatic database backups (before any DB changes).
-2. Error alerts (Sentry or similar) + uptime alert; Supabase keep-awake daily check.
+1. ~~Daily automatic database backups~~ (done).
+2. Error alerts (Sentry or similar); ~~uptime alert~~ (done); Supabase keep-awake (daily backup = daily activity).
 3. Automatic WhatsApp reminders the day before / 2 h before appointments.
 4. Meta Embedded Signup ("Connect WhatsApp" in one click) — needs Meta Tech Provider approval.
 5. Move from single JSON blob to real Postgres tables (step by step, backup first).

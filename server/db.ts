@@ -888,6 +888,11 @@ class DatabaseService {
     }
   }
 
+  /** Full raw snapshot (all clinics) for off-site disaster-recovery backups. */
+  public getFullSnapshotJson(): string {
+    return JSON.stringify(this.data);
+  }
+
   public getAllClinicalImagesForHydration(): ClinicalImage[] {
     return this.data.clinicalImages || [];
   }

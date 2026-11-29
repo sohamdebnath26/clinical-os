@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import { db } from './server/db.js';
 import { mediaStorage } from './server/mediaStorage.js';
 import * as wa from './server/whatsapp.js';
+import { startDailyBackups, backupStatus } from './server/backup.js';
 import { summarizeConsultationWithAI, askAIAssistant, analyzeClinicalImage, compareClinicalImages, assessABCDEAnalysis, comparePatientVisits, parseClinicalNoteWithAI, askImageReportAssistant, extractBufferVisualMetrics, parseLabOrBiopsyReportWithAI } from './server/ai.js';
 import { evaluatePrescriptionSafety } from './src/data/clinicalCatalogues.js';
 import dotenv from 'dotenv';
@@ -133,7 +134,7 @@ hydrateDiskFilesFromDb();
 
 // Public health check endpoint for Render uptime monitors (prevents spin-down)
 app.get('/api/health', (_req, res) => {
-  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString(), lastBackup: backupStatus.lastBackupDate });
 });
 
 // Session store (token -> doctorId) with HMAC-signed stateless token verification
@@ -5965,6 +5966,7 @@ async function startServer() {
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Clinical OS running on http://0.0.0.0:${PORT}`);
+    if (isProduction) startDailyBackups();
 
     // Prevent Render Free Tier 15-minute inactivity spin-down (cold start)
     // Render automatically sets RENDER_EXTERNAL_URL (e.g., https://clinical-os.onrender.com)
