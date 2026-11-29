@@ -46,13 +46,13 @@ jobs:
           done
           echo "Server did not start"; cat server.log; exit 1
 
-      - name: Install browser for e2e test
-        if: ${{ !inputs.base_url }}
-        run: npx playwright install --with-deps chromium
-
       - name: Browser e2e test (login -> patient -> consultation -> sign)
         if: ${{ !inputs.base_url }}
-        run: npm run test:e2e
+        # Uses the runner's preinstalled Google Chrome (Playwright's own Chromium doesn't support every runner OS).
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          [ -n "$CHROME_PATH" ] || npx playwright install --with-deps chromium
+          npm run test:e2e
 
       - name: Smoke test (local, with writes)
         if: ${{ !inputs.base_url }}
