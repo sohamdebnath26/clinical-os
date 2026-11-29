@@ -1,0 +1,60 @@
+# Clinical OS — notes for Claude (read first)
+
+## The product
+Clinical OS ("Cliniq") is a cloud EMR + clinic-management web app, mainly for dermatology/cosmetology clinics in India.
+- Users: doctors (full access), receptionists (no clinical features), patients (no login: QR/portal links).
+- Multi-clinic: one server hosts many clinics; each clinic must only see its own data. Demo accounts share demo data.
+- Features: patients & walk-ins, consultations (AI note parsing), prescriptions (formulary, QR verification),
+  clinical imaging (body map, AI analysis, ABCDE, lesion progression), lab-report parsing, appointments,
+  WhatsApp inbox, patient reply portal, revenue, hash-chained audit log, backups.
+
+## Where things are
+- GitHub: https://github.com/sohamdebnath26/clinical-os (branch `main`; Soham wants changes pushed directly to main)
+- Live: https://clinical-os.onrender.com (Render, free plan, Auto-Deploy = "After CI checks pass")
+- Database: Supabase Postgres (session pooler) + Supabase Storage for photos/PDFs. Free Supabase projects pause
+  after ~1 week idle → app loses DB (ENOTFOUND). Fix = restore project (Ops `fix-database` does it).
+- Stack: React 19 + Vite + Tailwind (src/), Express server (server.ts, server/), Gemini AI (server/ai.ts).
+  Data = one JSON document in memory, mirrored to Postgres as a single blob (planned migration to real tables).
+- Demo logins: demo@clinicalos.med / Demo@1234, receptionist@clinicalos.med / Demo@1234.
+
+## How Claude works on it (Soham's preferences)
+- Automate everything possible; don't ask for permission for routine work; push straight to `main`.
+- Very short, precise answers; define technical terms in brackets; minimal changes to existing code structure.
+- Never type secret keys anywhere; Soham adds secrets to GitHub himself.
+- Verify every change: `npm run lint`, `npm run build`, `npm run test:smoke`, `npm run test:whatsapp`,
+  then CI on push, then a live smoke test after Render deploys.
+
+## Automation built
+- `npm run test:smoke` (scripts/smoke.mjs): ~36 checks; `BASE_URL=https://clinical-os.onrender.com` for live (read-only).
+- GitHub Actions CI (.github/workflows/ci.yml): type-check, build, start server, smoke test, WhatsApp test on each push;
+  manual run with `base_url` input smoke-tests the live site.
+- Ops workflow (.github/workflows/ops.yml + scripts/ops.mjs) using repo secrets RENDER_API_KEY and SUPABASE_ACCESS_TOKEN:
+  `status`, `fix-database`, `set-autodeploy <commit|checksPass|off>`, `set-env KEY value`, `generate-env KEY`, `deploy`.
+  Render service name: clinical-os. Build: `npm install && npm run build`; start: `npm start`.
+
+## Done in the first session (all live)
+Security: cloud-connect DB takeover blocked; login tokens expire (30 days); logout persists across restarts;
+deleted staff can't be restored; no tokens in URLs; WhatsApp webhook signature required; Google sign-in audience check;
+random passwords for SSO/Google accounts; SESSION_SECRET set on Render.
+Cleanup: removed AI Studio leftovers (public/assets/aistudio, metadata.json, bun.lock, unused components), README rewritten,
+package-lock fixed.
+Patient safety / data: dashboard no longer shows invented clinical facts or fake stats; vitals chart no longer invents
+history and vitals are stored on the server (GET/PUT /api/patients/:id/vitals); patient caches cleared from the browser
+on logout; single session restore; unique patient codes (duplicates P-24620 repaired at startup).
+Performance/UI: server pre-compiled with esbuild (dist-server/server.mjs, ~2.5x faster start); phone layout fixed
+(header buttons, 2x2 stats, patient cards).
+WhatsApp (one number per clinic, Meta Cloud API): Settings → WhatsApp connects a clinic's number (phone number ID, WABA ID,
+encrypted access token + app secret, per-clinic webhook verify token). Sends replies/PDFs/reminders from the clinic number;
+24h rule with approved templates (clinic_message, appointment_reminder, report_ready); webhook routed by phone_number_id,
+clinic-scoped threads, retries de-duplicated, media downloaded, delivery ticks, STOP/START opt-out. Removed fake
+"auto-simulate reply" and demo threads for real clinics. No clinic has connected a real number yet.
+
+## Open to-do list (suggested order)
+1. Daily automatic database backups (before any DB changes).
+2. Error alerts (Sentry or similar) + uptime alert; Supabase keep-awake daily check.
+3. Automatic WhatsApp reminders the day before / 2 h before appointments.
+4. Meta Embedded Signup ("Connect WhatsApp" in one click) — needs Meta Tech Provider approval.
+5. Move from single JSON blob to real Postgres tables (step by step, backup first).
+6. Staging site (second Render service from a `staging` branch).
+7. More tests: browser test (login → patient → consultation); Dependabot.
+8. Split very large files (ConsultationModal 5.3k lines, MessagesView 2.6k, server.ts ~6k).
