@@ -149,6 +149,12 @@ export interface Appointment {
   consultationId?: string; // Linked consultation if created from follow-up
   instructions?: string;
   notes?: string;
+  // WhatsApp reminders (automatic + manual) and the patient's reply to them
+  reminderSentAt?: string;
+  reminderDayBeforeSentAt?: string;
+  reminder2hSentAt?: string;
+  patientResponse?: 'confirmed' | 'reschedule_requested' | 'cancelled';
+  patientRespondedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

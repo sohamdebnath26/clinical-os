@@ -2827,7 +2827,14 @@ app.put('/api/appointments/:id', authMiddleware, (req: AuthenticatedRequest, res
   if (!existing || !db.findPatientById(existing.patientId, doctor.id)) {
     return res.status(404).json({ error: 'Appointment not found' });
   }
-  const updated = db.updateAppointment(req.params.id, req.body, { id: doctor.id, name: doctor.name });
+  const moved =
+    (req.body?.date !== undefined && req.body.date !== existing.date) ||
+    (req.body?.time !== undefined && req.body.time !== existing.time);
+  // New date/time → send fresh reminders and wait for a fresh patient reply
+  const resetReminders = moved
+    ? { reminderSentAt: undefined, reminderDayBeforeSentAt: undefined, reminder2hSentAt: undefined, patientResponse: undefined, patientRespondedAt: undefined }
+    : {};
+  const updated = db.updateAppointment(req.params.id, { ...req.body, ...resetReminders }, { id: doctor.id, name: doctor.name });
   if (!updated) return res.status(404).json({ error: 'Appointment not found' });
   broadcastClinicEvent(
     'appointment:updated',
@@ -4599,6 +4606,42 @@ function broadcastPortalThreadEvent(
   }
 }
 
+// Sends an automatic WhatsApp text from the clinic number (patient just messaged, so the 24h window is open)
+// and records it in the inbox thread.
+async function sendAutoReplyInThread(threadId: string, clinicDoctorId: string, text: string): Promise<void> {
+  try {
+    const waConfig = db.getWhatsAppConfig(clinicDoctorId);
+    if (!waConfig || waConfig.status !== 'connected' || !wa.accessTokenFor(waConfig)) return;
+    const pre = db.getAllRawInboxThreads(defaultInboxThreads).find(t => t.id === threadId);
+    if (!pre || pre.optedOut) return;
+    const to = pre.phoneDigits || wa.normalizePhone(pre.phone);
+    const r = await wa.sendMessage(waConfig, to, { type: 'text', text });
+    const allThreads = db.getAllRawInboxThreads(defaultInboxThreads);
+    const thread = allThreads.find(t => t.id === threadId);
+    if (!thread) return;
+    const sentIso = new Date().toISOString();
+    const msgId = r.ok && r.messageId ? r.messageId : `wa-auto-${Date.now().toString(36)}`;
+    thread.messages.push({
+      id: msgId,
+      sender: 'doctor',
+      text,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status: r.ok ? 'Automatic reply sent' : `Automatic reply not sent: ${wa.explainGraphError(r.error)}`,
+      receiptId: msgId,
+      waMessageId: r.ok ? r.messageId : undefined,
+      deliveryStatus: r.ok ? 'sent' : 'failed',
+      errorText: r.ok ? undefined : wa.explainGraphError(r.error),
+      recipientPhone: thread.phone,
+      createdAt: sentIso
+    });
+    thread.updatedAt = sentIso;
+    db.saveStoredInboxThreads(allThreads);
+    broadcastClinicEvent('inbox:status_updated', { threadId: thread.id, status: r.ok ? 'sent' : 'failed', thread }, clinicDoctorId);
+  } catch (err) {
+    console.error('[AutoReply]', err instanceof Error ? err.message : err);
+  }
+}
+
 function routeIncomingPatientMessageToInbox(params: {
   threadId?: string;
   patientId?: string;
@@ -4693,40 +4736,64 @@ function routeIncomingPatientMessageToInbox(params: {
     (last10.length === 10 ? db.findPatientByMobile(last10, params.doctorId) : undefined);
 
   if (matchedPatient) {
-    const patientAppts = db.getAppointments({ patientId: matchedPatient.id }, params.doctorId || matchedPatient.createdById);
-    const activeScheduled = patientAppts.find(a => a.status === 'scheduled');
+    const clinicDoctorId = params.doctorId || matchedPatient.createdById;
+    const nowMs = Date.now();
+    // Next upcoming scheduled appointment (ignore stale past ones)
+    const activeScheduled = db
+      .getAppointments({ patientId: matchedPatient.id, status: 'scheduled' }, clinicDoctorId)
+      .filter(a => a.date >= istNow().date)
+      .sort((x, y) => (appointmentEpochMs(x.date, x.time) ?? Date.parse(x.date)) - (appointmentEpochMs(y.date, y.time) ?? Date.parse(y.date)))
+      .find(a => (appointmentEpochMs(a.date, a.time) ?? Infinity) > nowMs - 60 * 60 * 1000);
     if (activeScheduled) {
-      if (/^(CONFIRM|CONFIRMED|YES|1|OK)\b/.test(cleanUpper)) {
+      const word = cleanUpper.replace(/[^A-Z0-9 ]/g, '').trim();
+      const viaReminder = Boolean(activeScheduled.reminderSentAt);
+      // Short replies (YES/OK/1/2) only count right after a reminder, so casual chat doesn't change bookings
+      const action: 'confirmed' | 'cancelled' | 'reschedule_requested' | null =
+        /^(CONFIRM|CONFIRMED)\b/.test(word) || (viaReminder && /^(YES|OK|1)$/.test(word))
+          ? 'confirmed'
+          : /^(CANCEL|CANCELLED)\b/.test(word)
+          ? 'cancelled'
+          : /^(RESCHEDULE|CHANGE)\b/.test(word) || (viaReminder && word === '2')
+          ? 'reschedule_requested'
+          : null;
+      if (action) {
+        const channel = params.channel || 'WhatsApp';
+        const note =
+          action === 'confirmed'
+            ? `Confirmed by patient via ${channel}`
+            : action === 'cancelled'
+            ? `Cancelled by patient via ${channel}`
+            : `Patient asked to reschedule via ${channel}`;
         const updatedAppt = db.updateAppointment(
           activeScheduled.id,
           {
-            notes: `${activeScheduled.notes ? activeScheduled.notes + ' · ' : ''}Confirmed by patient via ${params.channel || 'WhatsApp'}`
+            ...(action === 'cancelled' ? { status: 'cancelled' as const } : {}),
+            patientResponse: action,
+            patientRespondedAt: new Date().toISOString(),
+            notes: `${activeScheduled.notes ? activeScheduled.notes + ' · ' : ''}${note}`
           },
           { id: matchedPatient.id, name: matchedPatient.fullName }
         );
-        thread.statusLabel = 'Appointment confirmed by patient';
+        thread.statusLabel =
+          action === 'confirmed'
+            ? 'Appointment confirmed by patient'
+            : action === 'cancelled'
+            ? 'Appointment cancelled by patient'
+            : 'Patient wants to reschedule · offer a new slot';
+        if (action === 'reschedule_requested') thread.stage = 'needs_review';
         db.saveStoredInboxThreads(allThreads);
-        broadcastClinicEvent(
-          'appointment:status_updated',
-          { appointment: updatedAppt, patientAction: 'confirmed' },
-          params.doctorId || matchedPatient.createdById
-        );
-      } else if (/^(CANCEL|CANCELLED)\b/.test(cleanUpper)) {
-        const updatedAppt = db.updateAppointment(
-          activeScheduled.id,
-          {
-            status: 'cancelled',
-            notes: `${activeScheduled.notes ? activeScheduled.notes + ' · ' : ''}Cancelled by patient via ${params.channel || 'WhatsApp'}`
-          },
-          { id: matchedPatient.id, name: matchedPatient.fullName }
-        );
-        thread.statusLabel = 'Appointment cancelled by patient';
-        db.saveStoredInboxThreads(allThreads);
-        broadcastClinicEvent(
-          'appointment:status_updated',
-          { appointment: updatedAppt, patientAction: 'cancelled' },
-          params.doctorId || matchedPatient.createdById
-        );
+        broadcastClinicEvent('appointment:status_updated', { appointment: updatedAppt, patientAction: action }, clinicDoctorId);
+
+        if (params.waMessageId && clinicDoctorId) {
+          const when = `${activeScheduled.date}${activeScheduled.time ? ` at ${activeScheduled.time}` : ''}`;
+          const ack =
+            action === 'confirmed'
+              ? `Thank you, ${activeScheduled.patientName}. Your appointment on ${when} is confirmed. See you then!`
+              : action === 'cancelled'
+              ? `Your appointment on ${when} has been cancelled. Message us any time to book a new slot.`
+              : `Thanks, ${activeScheduled.patientName}. We'll message you shortly with a new slot for your appointment (currently ${when}).`;
+          void sendAutoReplyInThread(thread.id, clinicDoctorId, ack);
+        }
       }
     }
   }
@@ -5560,6 +5627,239 @@ app.post('/api/whatsapp/send', authMiddleware, requireDoctorOrFrontDeskLinkRole,
 app.post('/api/inbox/send-message', authMiddleware, requireDoctorOrFrontDeskLinkRole, handleWhatsAppSend);
 
 // Automated & On-Demand Appointment Reminder Dispatch (WhatsApp Cloud API / Gateway + Inbox Log + 1-Tap Reply Link)
+type DispatchedReminder = {
+  appointmentId: string;
+  patientName: string;
+  mobile: string;
+  date: string;
+  time: string;
+  deliveryMode: string;
+  whatsappUrl?: string;
+  portalUrl?: string;
+  error?: string;
+};
+
+// Sends one appointment reminder (clinic WhatsApp number via Cloud API, else a wa.me link) and logs it in the inbox.
+async function sendAppointmentReminder(
+  doctor: NonNullable<AuthenticatedRequest['doctor']>,
+  appt: ReturnType<typeof db.getAppointments>[number],
+  origin: string
+): Promise<DispatchedReminder | null> {
+  const clinicName = doctor.clinicName || 'Cliniq Clinical OS';
+  const clinicPhone = doctor.phone || '+91 98765 00001';
+  const waConfig = db.getWhatsAppConfig(doctor.id);
+  const useCloudApi = Boolean(waConfig && waConfig.status === 'connected' && wa.accessTokenFor(waConfig));
+
+  const normalizedRecipient = wa.normalizePhone(String(appt.patientMobile || ''));
+  if (normalizedRecipient.length < 11) return null;
+
+  const thread = findOrCreateInboxThread({
+    patientId: appt.patientId,
+    patientName: appt.patientName,
+    phoneDigits: normalizedRecipient,
+    doctorId: doctor.id
+  });
+
+  const baseReminderText = `Hello ${appt.patientName}, this is a reminder from ${clinicName} (${doctor.name}) for your appointment on ${appt.date} at ${appt.time}. Reply CONFIRM to confirm or RESCHEDULE if you need a different slot.`;
+  const portalToken = generatePatientPortalToken({
+    threadId: thread.id,
+    patientId: appt.patientId,
+    patientName: appt.patientName,
+    patientPhone: normalizedRecipient,
+    doctorId: doctor.id,
+    doctorName: doctor.name,
+    clinicName,
+    clinicPhone,
+    latestDoctorMessage: baseReminderText
+  });
+  const portalUrl = `${origin}?replyToken=${encodeURIComponent(portalToken)}`;
+  const reminderText = useCloudApi ? baseReminderText : `${baseReminderText}\n\n💬 Confirm or reply in 1 tap:\n${portalUrl}`;
+  const whatsappUrl = `https://wa.me/${normalizedRecipient}?text=${encodeURIComponent(reminderText)}`;
+
+  // Send from the clinic's WhatsApp number: approved template (works any time), or free text inside the 24h window
+  let deliveryMode: 'cloud_api' | 'whatsapp_gateway' = 'whatsapp_gateway';
+  let waMessageId: string | undefined;
+  let sendError: string | undefined;
+  if (useCloudApi && waConfig) {
+    if (thread.optedOut) {
+      sendError = 'Patient replied STOP to WhatsApp messages';
+    } else {
+      let r = await wa.sendMessage(waConfig, normalizedRecipient, {
+        type: 'template',
+        name: 'appointment_reminder',
+        language: 'en',
+        bodyParams: [appt.patientName, clinicName, `${appt.date} at ${appt.time || ''}`.trim()]
+      });
+      const windowOpen =
+        Boolean(thread.lastInboundAt) && Date.now() - new Date(thread.lastInboundAt as string).getTime() < wa.WINDOW_MS;
+      if (!r.ok && windowOpen) r = await wa.sendMessage(waConfig, normalizedRecipient, { type: 'text', text: reminderText });
+      if (r.ok) {
+        deliveryMode = 'cloud_api';
+        waMessageId = r.messageId;
+      } else {
+        sendError = wa.explainGraphError(r.error);
+      }
+    }
+  }
+
+  const msgId = waMessageId || `wa-rem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+  const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const sentIso = new Date().toISOString();
+
+  thread.messages.push({
+    id: msgId,
+    sender: 'doctor',
+    text: reminderText,
+    time: nowTime,
+    status: sendError
+      ? `Reminder not sent: ${sendError}`
+      : deliveryMode === 'cloud_api'
+      ? `WhatsApp reminder sent (${appt.date} · ${appt.time})`
+      : `Reminder opened in WhatsApp for manual sending (${appt.date} · ${appt.time})`,
+    receiptId: msgId,
+    waMessageId,
+    deliveryStatus: sendError ? 'failed' : deliveryMode === 'cloud_api' ? 'sent' : 'manual',
+    errorText: sendError,
+    whatsappUrl,
+    recipientPhone: thread.phone,
+    createdAt: sentIso
+  });
+  thread.preview = `Reminder sent for ${appt.date} at ${appt.time}`;
+  thread.timestamp = 'Just now';
+  thread.statusLabel = sendError ? 'Reminder failed · check WhatsApp' : 'Reminder dispatched · Awaiting CONFIRM';
+  thread.updatedAt = sentIso;
+
+  db.addStoredWhatsAppMessage({
+    id: msgId,
+    patientId: appt.patientId,
+    patientName: appt.patientName,
+    recipientMobile: normalizedRecipient,
+    clinicPhone,
+    reportType: 'appointment_reminder',
+    messageText: reminderText,
+    deliveryMode,
+    status: deliveryMode === 'cloud_api' ? 'sent' : 'delivered',
+    whatsappUrl,
+    sentAt: sentIso,
+    doctorId: doctor.id,
+    doctorName: doctor.name
+  });
+
+  broadcastPortalThreadEvent(thread.id, normalizedRecipient, 'portal:message_sent', {
+    message: {
+      id: msgId,
+      sender: 'doctor',
+      text: reminderText,
+      time: nowTime,
+      createdAt: sentIso
+    }
+  });
+
+  if (!sendError) db.updateAppointment(appt.id, { reminderSentAt: sentIso });
+
+  return {
+    appointmentId: appt.id,
+    patientName: appt.patientName,
+    mobile: thread.phone,
+    date: appt.date,
+    time: appt.time || '10:00 AM',
+    deliveryMode,
+    whatsappUrl,
+    portalUrl,
+    error: sendError
+  };
+}
+
+// ---- Automatic WhatsApp appointment reminders (day before + 2 h before) ----
+// Runs every REMINDER_INTERVAL_MS (default 10 min) for clinics whose own WhatsApp number is connected.
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const AUTO_REMINDER_ORIGIN = process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || 'https://clinical-os.onrender.com';
+
+function istNow(): { date: string; hour: number } {
+  const d = new Date(Date.now() + IST_OFFSET_MS);
+  return { date: d.toISOString().slice(0, 10), hour: d.getUTCHours() };
+}
+
+function addDaysToDate(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// "2026-12-01" + "10:30 AM" | "14:30" (clinic time, IST) → epoch ms; null if unparseable
+function appointmentEpochMs(date: string, time?: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return null;
+  const m = String(time || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!m) return null;
+  let hour = Number(m[1]);
+  const minute = Number(m[2]);
+  const ampm = m[3]?.toUpperCase();
+  if (ampm) {
+    if (hour === 12) hour = 0;
+    if (ampm === 'PM') hour += 12;
+  }
+  if (hour > 23 || minute > 59) return null;
+  return Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)), hour, minute) - IST_OFFSET_MS;
+}
+
+let autoRemindersRunning = false;
+async function runAutoReminders(): Promise<number> {
+  if (autoRemindersRunning) return 0;
+  autoRemindersRunning = true;
+  let totalSent = 0;
+  try {
+    const now = Date.now();
+    const { date: today, hour } = istNow();
+    const tomorrow = addDaysToDate(today, 1);
+    for (const cfg of db.getAllWhatsAppConfigs()) {
+      if (cfg.status !== 'connected' || !wa.accessTokenFor(cfg)) continue;
+      const doctor = db.findDoctorById(cfg.clinicId);
+      if (!doctor) continue;
+      const appts = db
+        .getAppointments({ status: 'scheduled' }, doctor.id)
+        .filter(a => (a.date === today || a.date === tomorrow) && a.patientResponse !== 'reschedule_requested');
+      let clinicSent = 0;
+      for (const appt of appts) {
+        if (clinicSent >= 50) break;
+        const at = appointmentEpochMs(appt.date, appt.time);
+        const minutesLeft = at === null ? null : (at - now) / 60000;
+        let kind: 'day_before' | 'two_hours' | null = null;
+        if (appt.date === tomorrow && !appt.reminderDayBeforeSentAt && hour >= 9 && hour < 20) kind = 'day_before';
+        else if (minutesLeft !== null && minutesLeft > 15 && minutesLeft <= 120 && !appt.reminder2hSentAt) kind = 'two_hours';
+        if (!kind) continue;
+        // Mark before sending so a failed send is never retried every cycle (failures show in the inbox thread)
+        const stamp = new Date().toISOString();
+        db.updateAppointment(appt.id, kind === 'day_before' ? { reminderDayBeforeSentAt: stamp } : { reminder2hSentAt: stamp });
+        if (await sendAppointmentReminder(doctor, appt, AUTO_REMINDER_ORIGIN)) clinicSent++;
+      }
+      if (clinicSent) {
+        totalSent += clinicSent;
+        db.logAudit({
+          actorId: doctor.id,
+          actorName: 'Automatic reminders',
+          action: 'appointment_reminders_dispatched',
+          resourceType: 'appointment',
+          resourceId: 'auto',
+          metadata: { dispatchedCount: clinicSent, automatic: true }
+        });
+        broadcastClinicEvent('appointment:reminder_dispatched', { dispatchedCount: clinicSent, automatic: true }, doctor.id);
+      }
+    }
+    if (totalSent) db.saveStoredInboxThreads(db.getAllRawInboxThreads(defaultInboxThreads));
+  } catch (err) {
+    console.error('[AutoReminders]', err instanceof Error ? err.message : err);
+  } finally {
+    autoRemindersRunning = false;
+  }
+  return totalSent;
+}
+
+function startAutoReminders(): void {
+  const interval = Math.max(1000, Number(process.env.REMINDER_INTERVAL_MS) || 10 * 60 * 1000);
+  setInterval(() => void runAutoReminders(), interval);
+  console.log(`[AutoReminders] Checking every ${Math.round(interval / 1000)}s (day before 9am-8pm IST, and 2h before).`);
+}
+
 app.post('/api/appointments/send-reminders', authMiddleware, async (req: AuthenticatedRequest, res) => {
   const doctor = req.doctor!;
   const { date, appointmentIds } = req.body || {};
@@ -5581,137 +5881,11 @@ app.post('/api/appointments/send-reminders', authMiddleware, async (req: Authent
   const clinicName = doctor.clinicName || 'Cliniq Clinical OS';
   const clinicPhone = doctor.phone || '+91 98765 00001';
   const origin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
-  const dispatchedReminders: Array<{
-    appointmentId: string;
-    patientName: string;
-    mobile: string;
-    date: string;
-    time: string;
-    deliveryMode: string;
-    whatsappUrl?: string;
-    portalUrl?: string;
-    error?: string;
-  }> = [];
-  const waConfig = db.getWhatsAppConfig(doctor.id);
-  const useCloudApi = Boolean(waConfig && waConfig.status === 'connected' && wa.accessTokenFor(waConfig));
+  const dispatchedReminders: DispatchedReminder[] = [];
 
   for (const appt of targetAppts) {
-    const normalizedRecipient = wa.normalizePhone(String(appt.patientMobile || ''));
-    if (normalizedRecipient.length < 11) continue;
-
-    const thread = findOrCreateInboxThread({
-      patientId: appt.patientId,
-      patientName: appt.patientName,
-      phoneDigits: normalizedRecipient,
-      doctorId: doctor.id
-    });
-
-    const baseReminderText = `Hello ${appt.patientName}, this is a reminder from ${clinicName} (${doctor.name}) for your appointment on ${appt.date} at ${appt.time}. Reply CONFIRM to confirm or RESCHEDULE if you need a different slot.`;
-    const portalToken = generatePatientPortalToken({
-      threadId: thread.id,
-      patientId: appt.patientId,
-      patientName: appt.patientName,
-      patientPhone: normalizedRecipient,
-      doctorId: doctor.id,
-      doctorName: doctor.name,
-      clinicName,
-      clinicPhone,
-      latestDoctorMessage: baseReminderText
-    });
-    const portalUrl = `${origin}?replyToken=${encodeURIComponent(portalToken)}`;
-    const reminderText = useCloudApi ? baseReminderText : `${baseReminderText}\n\n💬 Confirm or reply in 1 tap:\n${portalUrl}`;
-    const whatsappUrl = `https://wa.me/${normalizedRecipient}?text=${encodeURIComponent(reminderText)}`;
-
-    // Send from the clinic's WhatsApp number: approved template (works any time), or free text inside the 24h window
-    let deliveryMode: 'cloud_api' | 'whatsapp_gateway' = 'whatsapp_gateway';
-    let waMessageId: string | undefined;
-    let sendError: string | undefined;
-    if (useCloudApi && waConfig) {
-      if (thread.optedOut) {
-        sendError = 'Patient replied STOP to WhatsApp messages';
-      } else {
-        let r = await wa.sendMessage(waConfig, normalizedRecipient, {
-          type: 'template',
-          name: 'appointment_reminder',
-          language: 'en',
-          bodyParams: [appt.patientName, clinicName, `${appt.date} at ${appt.time || ''}`.trim()]
-        });
-        const windowOpen =
-          Boolean(thread.lastInboundAt) && Date.now() - new Date(thread.lastInboundAt as string).getTime() < wa.WINDOW_MS;
-        if (!r.ok && windowOpen) r = await wa.sendMessage(waConfig, normalizedRecipient, { type: 'text', text: reminderText });
-        if (r.ok) {
-          deliveryMode = 'cloud_api';
-          waMessageId = r.messageId;
-        } else {
-          sendError = wa.explainGraphError(r.error);
-        }
-      }
-    }
-
-    const msgId = waMessageId || `wa-rem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
-    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const sentIso = new Date().toISOString();
-
-    thread.messages.push({
-      id: msgId,
-      sender: 'doctor',
-      text: reminderText,
-      time: nowTime,
-      status: sendError
-        ? `Reminder not sent: ${sendError}`
-        : deliveryMode === 'cloud_api'
-        ? `WhatsApp reminder sent (${appt.date} · ${appt.time})`
-        : `Reminder opened in WhatsApp for manual sending (${appt.date} · ${appt.time})`,
-      receiptId: msgId,
-      waMessageId,
-      deliveryStatus: sendError ? 'failed' : deliveryMode === 'cloud_api' ? 'sent' : 'manual',
-      errorText: sendError,
-      whatsappUrl,
-      recipientPhone: thread.phone,
-      createdAt: sentIso
-    });
-    thread.preview = `Reminder sent for ${appt.date} at ${appt.time}`;
-    thread.timestamp = 'Just now';
-    thread.statusLabel = sendError ? 'Reminder failed · check WhatsApp' : 'Reminder dispatched · Awaiting CONFIRM';
-    thread.updatedAt = sentIso;
-
-    db.addStoredWhatsAppMessage({
-      id: msgId,
-      patientId: appt.patientId,
-      patientName: appt.patientName,
-      recipientMobile: normalizedRecipient,
-      clinicPhone,
-      reportType: 'appointment_reminder',
-      messageText: reminderText,
-      deliveryMode,
-      status: deliveryMode === 'cloud_api' ? 'sent' : 'delivered',
-      whatsappUrl,
-      sentAt: sentIso,
-      doctorId: doctor.id,
-      doctorName: doctor.name
-    });
-
-    broadcastPortalThreadEvent(thread.id, normalizedRecipient, 'portal:message_sent', {
-      message: {
-        id: msgId,
-        sender: 'doctor',
-        text: reminderText,
-        time: nowTime,
-        createdAt: sentIso
-      }
-    });
-
-    dispatchedReminders.push({
-      appointmentId: appt.id,
-      patientName: appt.patientName,
-      mobile: thread.phone,
-      date: appt.date,
-      time: appt.time || '10:00 AM',
-      deliveryMode,
-      whatsappUrl,
-      portalUrl,
-      error: sendError
-    });
+    const dispatched = await sendAppointmentReminder(doctor, appt, origin);
+    if (dispatched) dispatchedReminders.push(dispatched);
   }
 
   db.saveStoredInboxThreads(db.getAllRawInboxThreads(defaultInboxThreads));
@@ -5967,6 +6141,7 @@ async function startServer() {
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Clinical OS running on http://0.0.0.0:${PORT}`);
     if (isProduction) startDailyBackups();
+    startAutoReminders();
 
     // Prevent Render Free Tier 15-minute inactivity spin-down (cold start)
     // Render automatically sets RENDER_EXTERNAL_URL (e.g., https://clinical-os.onrender.com)

@@ -504,6 +504,21 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                       <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full capitalize">
                         {appt.type.replace('_', ' ')}
                       </span>
+                      {appt.status === 'scheduled' && appt.patientResponse === 'confirmed' && (
+                        <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
+                          Confirmed on WhatsApp
+                        </span>
+                      )}
+                      {appt.status === 'scheduled' && appt.patientResponse === 'reschedule_requested' && (
+                        <span className="text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full">
+                          Wants to reschedule
+                        </span>
+                      )}
+                      {appt.status === 'scheduled' && !appt.patientResponse && appt.reminderSentAt && (
+                        <span className="text-[10px] font-semibold bg-slate-50 text-slate-500 border border-slate-200 px-2 py-0.5 rounded-full">
+                          Reminder sent
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-3 text-xs text-slate-500 font-medium flex-wrap">

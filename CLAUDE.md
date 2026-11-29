@@ -37,6 +37,10 @@ Clinical OS ("Cliniq") is a cloud EMR + clinic-management web app, mainly for de
   daily 10:00 IST check fails if last backup >2 days old (`lastBackup` in /api/health).
 - Browser e2e test (scripts/e2e.mjs, `npm run test:e2e`, Playwright): login → patients → profile → new consultation →
   sign → checks server stored it. Local only (writes data). Locally: `CHROME_PATH=/usr/bin/google-chrome`. Runs in CI.
+- Auto WhatsApp reminders (server.ts runAutoReminders, every 10 min / REMINDER_INTERVAL_MS): clinics with a connected
+  number get `appointment_reminder` template the day before (9am–8pm IST) and 2h before; flags on the appointment stop
+  repeats; moving date/time resets them. Patient replies CONFIRM / RESCHEDULE / CANCEL (YES/OK/1/2 only after a reminder)
+  update the next upcoming appointment (`patientResponse`) + automatic WhatsApp acknowledgement. Badges in Appointments.
 - Dependabot (.github/dependabot.yml): weekly npm PRs (Mon 09:00 IST), monthly Actions PRs; merge when CI green.
 
 ## Done in the first session (all live)
@@ -59,7 +63,7 @@ clinic-scoped threads, retries de-duplicated, media downloaded, delivery ticks, 
 ## Open to-do list (suggested order)
 1. ~~Daily automatic database backups~~ (done).
 2. Error alerts (Sentry or similar); ~~uptime alert~~ (done); Supabase keep-awake (daily backup = daily activity).
-3. Automatic WhatsApp reminders the day before / 2 h before appointments.
+3. ~~Automatic WhatsApp reminders + CONFIRM/RESCHEDULE replies~~ (done; untested with a real Meta number).
 4. Meta Embedded Signup ("Connect WhatsApp" in one click) — needs Meta Tech Provider approval.
 5. Move from single JSON blob to real Postgres tables (step by step, backup first).
 6. Staging site (second Render service from a `staging` branch).

@@ -133,7 +133,8 @@ const app = spawn('node', ['dist-server/server.mjs'], {
     WHATSAPP_GRAPH_BASE: `http://localhost:${GRAPH_PORT}`,
     WHATSAPP_APP_SECRET: PLATFORM_SECRET,
     WHATSAPP_VERIFY_TOKEN: 'platform-verify',
-    WHATSAPP_ACCESS_TOKEN: ''
+    WHATSAPP_ACCESS_TOKEN: '',
+    REMINDER_INTERVAL_MS: '1000'
   },
   stdio: ['ignore', 'pipe', 'pipe']
 });
@@ -280,6 +281,77 @@ try {
     const tA = await threadFor(tokA, '9812345678');
     const r = await call('POST', '/api/inbox/send-message', { token: tokA, body: { threadId: tA.id, recipientMobile: P, messageText: 'Are you there?' } });
     expect(r.status === 409 && r.json.code === 'OPTED_OUT', `${r.status} ${r.text}`);
+  });
+
+  // ---------- automatic appointment reminders + patient replies ----------
+  const Q = '919811112222';
+  const istNow = () => new Date(Date.now() + 5.5 * 3600 * 1000);
+  const fmt12 = d => {
+    let h = d.getUTCHours();
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${String(h).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} ${ap}`;
+  };
+  const remindersTo = to => sent.filter(m => m.to === to && m.type === 'template' && m.template?.name === 'appointment_reminder');
+  let qPatientId;
+  let soonApptId;
+  await check('Reminder is sent automatically ~2h before an appointment', async () => {
+    const pr = await call('POST', '/api/patients', { token: tokA, body: { fullName: 'Asha Remind', age: 30, gender: 'Female', mobile: '9811112222' } });
+    expect(pr.status === 200 || pr.status === 201, `patient ${pr.status} ${pr.text}`);
+    qPatientId = (pr.json.patient || pr.json).id;
+    const at = new Date(istNow().getTime() + 60 * 60 * 1000); // in 1 hour (IST clock)
+    const ar = await call('POST', '/api/appointments', { token: tokA, body: { patientId: qPatientId, date: at.toISOString().slice(0, 10), time: fmt12(at) } });
+    expect(ar.status === 201, `appointment ${ar.status} ${ar.text}`);
+    soonApptId = ar.json.appointment.id;
+    for (let i = 0; i < 20 && remindersTo(Q).length === 0; i++) await sleep(250);
+    expect(remindersTo(Q).length === 1, `expected 1 reminder, got ${remindersTo(Q).length}`);
+    expect(remindersTo(Q)[0].from === '111111111111', 'reminder not sent from clinic A number');
+  });
+
+  await check('Automatic reminder is not repeated', async () => {
+    await sleep(2500);
+    expect(remindersTo(Q).length === 1, `reminder repeated: ${remindersTo(Q).length}`);
+    const r = await call('GET', `/api/appointments?patientId=${qPatientId}`, { token: tokA });
+    const a = r.json.appointments.find(x => x.id === soonApptId);
+    expect(a.reminder2hSentAt && a.reminderSentAt, 'reminder flags not stored');
+  });
+
+  const reply = (id, body) =>
+    webhookBody('111111111111', { contacts: [{ wa_id: Q, profile: { name: 'Asha' } }], messages: [{ id, from: Q, timestamp: String(Math.floor(Date.now() / 1000)), type: 'text', text: { body } }] });
+
+  await check('Patient replying CONFIRM confirms the appointment + gets an automatic reply', async () => {
+    expect((await postWebhook(reply('wamid.in.Q1', 'Confirm'), PLATFORM_SECRET)).status === 200, 'webhook failed');
+    await sleep(600);
+    const r = await call('GET', `/api/appointments?patientId=${qPatientId}`, { token: tokA });
+    const a = r.json.appointments.find(x => x.id === soonApptId);
+    expect(a.patientResponse === 'confirmed' && a.status === 'scheduled', `response=${a.patientResponse} status=${a.status}`);
+    expect(sent.some(m => m.to === Q && m.type === 'text' && /confirmed/i.test(m.text?.body || '')), 'no automatic confirmation reply');
+  });
+
+  await check('Patient replying RESCHEDULE flags the appointment for the clinic', async () => {
+    expect((await postWebhook(reply('wamid.in.Q2', 'RESCHEDULE please'), PLATFORM_SECRET)).status === 200, 'webhook failed');
+    await sleep(600);
+    const r = await call('GET', `/api/appointments?patientId=${qPatientId}`, { token: tokA });
+    const a = r.json.appointments.find(x => x.id === soonApptId);
+    expect(a.patientResponse === 'reschedule_requested', `response=${a.patientResponse}`);
+    const t = await threadFor(tokA, '9811112222');
+    expect(/reschedule/i.test(t.statusLabel || ''), `thread label: ${t.statusLabel}`);
+  });
+
+  await check('Changing the appointment time resets reminders', async () => {
+    const r = await call('PUT', `/api/appointments/${soonApptId}`, { token: tokA, body: { time: '11:59 PM', date: '2099-01-01' } });
+    expect(r.status === 200 && !r.json.appointment.patientResponse && !r.json.appointment.reminderSentAt, r.text);
+  });
+
+  await check('Day-before reminder only between 9am and 8pm IST', async () => {
+    const tomorrow = new Date(istNow().getTime() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const before = remindersTo(Q).length;
+    const ar = await call('POST', '/api/appointments', { token: tokA, body: { patientId: qPatientId, date: tomorrow, time: '11:00 AM' } });
+    expect(ar.status === 201, ar.text);
+    await sleep(2500);
+    const hour = istNow().getUTCHours();
+    const expected = hour >= 9 && hour < 20 ? 1 : 0;
+    expect(remindersTo(Q).length - before === expected, `IST hour ${hour}: expected ${expected} new, got ${remindersTo(Q).length - before}`);
   });
 
   await check('Clinic B cannot see clinic A threads', async () => {

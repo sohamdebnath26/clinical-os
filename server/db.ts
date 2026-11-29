@@ -1400,6 +1400,10 @@ class DatabaseService {
     }
   }
 
+  public getAllWhatsAppConfigs(): WhatsAppClinicConfig[] {
+    return Object.values(this.data.whatsappConfigs || {});
+  }
+
   public findWhatsAppConfigByPhoneNumberId(phoneNumberId: string): WhatsAppClinicConfig | undefined {
     return Object.values(this.data.whatsappConfigs || {}).find(c => c.phoneNumberId === phoneNumberId);
   }
