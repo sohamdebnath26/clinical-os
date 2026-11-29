@@ -21,7 +21,7 @@ Clinical OS ("Cliniq") is a cloud EMR + clinic-management web app, mainly for de
 - Automate everything possible; don't ask for permission for routine work; push straight to `main`.
 - Very short, precise answers; define technical terms in brackets; minimal changes to existing code structure.
 - Never type secret keys anywhere; Soham adds secrets to GitHub himself.
-- Verify every change: `npm run lint`, `npm run build`, `npm run test:smoke`, `npm run test:whatsapp`,
+- Verify every change: `npm run lint`, `npm run build`, `npm run test:smoke`, `npm run test:whatsapp`, `npm run test:e2e`,
   then CI on push, then a live smoke test after Render deploys.
 
 ## Automation built
@@ -30,11 +30,14 @@ Clinical OS ("Cliniq") is a cloud EMR + clinic-management web app, mainly for de
   manual run with `base_url` input smoke-tests the live site.
 - Ops workflow (.github/workflows/ops.yml + scripts/ops.mjs) using repo secrets RENDER_API_KEY and SUPABASE_ACCESS_TOKEN:
   `status`, `fix-database`, `set-autodeploy <commit|checksPass|off>`, `set-env KEY value`, `generate-env KEY`, `deploy`.
-  Render service name: clinical-os.
+  Render service name: clinical-os. Build: `npm install && npm run build`; start: `npm start`.
 - Daily backups (server/backup.ts): full DB snapshot gzipped to PRIVATE Supabase bucket `clinical-backups/daily/`
   (IST date), keeps 14 days; runs 2 min after boot then hourly check. Restore = gunzip, write payload to vault row.
 - Uptime workflow (.github/workflows/uptime.yml): pings live site every 15 min (keep-awake + alert email on failure);
-  daily 10:00 IST check fails if last backup >2 days old (`lastBackup` in /api/health). Build: `npm install && npm run build`; start: `npm start`.
+  daily 10:00 IST check fails if last backup >2 days old (`lastBackup` in /api/health).
+- Browser e2e test (scripts/e2e.mjs, `npm run test:e2e`, Playwright): login → patients → profile → new consultation →
+  sign → checks server stored it. Local only (writes data). Locally: `CHROME_PATH=/usr/bin/google-chrome`. Runs in CI.
+- Dependabot (.github/dependabot.yml): weekly npm PRs (Mon 09:00 IST), monthly Actions PRs; merge when CI green.
 
 ## Done in the first session (all live)
 Security: cloud-connect DB takeover blocked; login tokens expire (30 days); logout persists across restarts;
@@ -60,5 +63,6 @@ clinic-scoped threads, retries de-duplicated, media downloaded, delivery ticks, 
 4. Meta Embedded Signup ("Connect WhatsApp" in one click) — needs Meta Tech Provider approval.
 5. Move from single JSON blob to real Postgres tables (step by step, backup first).
 6. Staging site (second Render service from a `staging` branch).
-7. More tests: browser test (login → patient → consultation); Dependabot.
+7. ~~Browser test; Dependabot~~ (done). Known UI bugs found by e2e: after signing, timeline doesn't show the new
+   signed visit until refresh; opening New Consultation creates an empty draft each time.
 8. Split very large files (ConsultationModal 5.3k lines, MessagesView 2.6k, server.ts ~6k).

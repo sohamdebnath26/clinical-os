@@ -17,3 +17,4 @@ data/cloud_db_config.json
 data/clinical_os_safety_backup_*.json
 data/clinical_os_db_corrupt_*.json
 dist-server/
+e2e-failure.png

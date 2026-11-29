@@ -46,6 +46,14 @@ jobs:
           done
           echo "Server did not start"; cat server.log; exit 1
 
+      - name: Install browser for e2e test
+        if: ${{ !inputs.base_url }}
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser e2e test (login -> patient -> consultation -> sign)
+        if: ${{ !inputs.base_url }}
+        run: npm run test:e2e
+
       - name: Smoke test (local, with writes)
         if: ${{ !inputs.base_url }}
         env:
@@ -61,6 +69,14 @@ jobs:
         env:
           BASE_URL: ${{ inputs.base_url }}
         run: npm run test:smoke
+
+      - name: Upload e2e failure screenshot
+        if: ${{ failure() && !inputs.base_url }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: e2e-failure.png
+          if-no-files-found: ignore
 
       - name: Server log on failure
         if: ${{ failure() && !inputs.base_url }}
