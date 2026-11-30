@@ -145,7 +145,9 @@ export const PrintRxModal: React.FC<PrintRxModalProps> = ({
               <h2 className="text-xl font-extrabold text-teal-900 tracking-tight">{doctor.clinicName}</h2>
               <p className="text-sm font-bold text-slate-800 mt-0.5">{doctor.name}</p>
               <p className="text-xs text-slate-600">{doctor.speciality}</p>
-              <p className="text-xs text-slate-500 font-mono">{t('regNumber')}: {doctor.registrationNumber}</p>
+              {doctor.registrationNumber && (
+                <p className="text-xs text-slate-500 font-mono">{t('regNumber')}: {doctor.registrationNumber}</p>
+              )}
             </div>
             <div className="text-right text-xs text-slate-500 space-y-0.5">
               <p className="font-semibold text-slate-700">{doctor.clinicName}</p>
@@ -274,7 +276,9 @@ export const PrintRxModal: React.FC<PrintRxModalProps> = ({
               </div>
               <p className="text-xs font-bold text-slate-800">{doctor.name}</p>
               <p className="text-[10px] text-slate-500">{doctor.speciality}</p>
-              <p className="text-[10px] text-slate-400 font-mono">{t('regNumber')}: {doctor.registrationNumber}</p>
+              {doctor.registrationNumber && (
+                <p className="text-[10px] text-slate-400 font-mono">{t('regNumber')}: {doctor.registrationNumber}</p>
+              )}
             </div>
           </div>
         </div>

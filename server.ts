@@ -762,7 +762,7 @@ app.post('/api/auth/login', (req, res) => {
         email: cleanEmail,
         password,
         speciality: speciality || 'Dermatologist & Cosmetologist',
-        clinicName: clinicName || 'Cliniq Dermatology Center'
+        clinicName: clinicName || 'MiuHealth Medical Practice'
       });
     } else {
       return res.status(401).json({ error: 'Invalid email or password' });
@@ -832,7 +832,7 @@ app.post('/api/auth/sso', (req, res) => {
   const { organization, email, name, department, password } = req.body || {};
   const orgName = (organization || 'Metro Health University Medical Center').trim();
   const orgEmail = (email || 'hospital@metrohealth.org').toLowerCase().trim();
-  const orgDoctorName = (name || 'Dr. Sarah Chen, MD').trim();
+  const orgDoctorName = (name || orgEmail.split('@')[0] || 'Doctor').trim();
   const orgDept = (department || 'Chief of Dermatology & Cutaneous Medicine').trim();
 
   let doctor = db.findDoctorByEmail(orgEmail);
@@ -864,9 +864,9 @@ app.post('/api/auth/sso', (req, res) => {
       email: orgEmail,
       password: password ? String(password) : crypto.randomBytes(24).toString('hex'),
       speciality: orgDept,
-      registrationNumber: `SSO-${Math.floor(100000 + Math.random() * 900000)}`,
+      registrationNumber: '',
       clinicName: orgName,
-      phone: '+1 (555) 392-1084'
+      phone: ''
     });
     db.updateDoctor(doctor.id, {
       accountType: 'organisational',
@@ -957,9 +957,9 @@ app.post('/api/auth/google', async (req, res) => {
       email: googleEmail,
       password: password ? String(password) : crypto.randomBytes(24).toString('hex'),
       speciality: 'Dermatologist & Laser Surgeon',
-      registrationNumber: `G-MD-${Math.floor(100000 + Math.random() * 900000)}`,
+      registrationNumber: '',
       clinicName: 'Mercer Dermatology Practice',
-      phone: '+1 (555) 014-9922'
+      phone: ''
     });
     db.updateDoctor(doctor.id, {
       accountType: 'individual'
@@ -2103,7 +2103,7 @@ app.get('/api/prescriptions/verify/:token', (req, res) => {
         name: liveDoctor?.clinicName || decoded.cn || 'MiuHealth',
         doctorName: liveDoctor?.name || decoded.dn || 'Attending Physician',
         speciality: liveDoctor?.speciality || decoded.ds || 'Dermatology & Clinical Practice',
-        registrationNumber: liveDoctor?.registrationNumber || decoded.dr || 'Verified Practitioner',
+        registrationNumber: liveDoctor?.registrationNumber || decoded.dr || '',
         phone: liveDoctor?.phone || decoded.cp || ''
       },
       patient: {
@@ -3294,7 +3294,7 @@ function getOrRestorePatientPortalSession(token: string): PatientPortalSession |
         doctorId: decoded.d,
         doctorName: decoded.dn || 'Attending Physician',
         clinicName: decoded.cn || 'MiuHealth Practice',
-        clinicPhone: decoded.cp || '+91 98765 00001',
+        clinicPhone: decoded.cp || '',
         latestDoctorMessage: decoded.m,
         createdAt: Date.now(),
         expiresAt: decoded.exp || (Date.now() + 14 * 24 * 60 * 60 * 1000)
@@ -5093,7 +5093,7 @@ app.post('/api/portal/generate-token', authMiddleware, requireDoctorRole, (req: 
     doctorId: doctor.id,
     doctorName: doctor.name,
     clinicName: doctor.clinicName || 'MiuHealth Practice',
-    clinicPhone: doctor.phone || '+91 98765 00001',
+    clinicPhone: doctor.phone || '',
     latestDoctorMessage
   });
 
@@ -5358,7 +5358,7 @@ const handleWhatsAppSend = async (req: AuthenticatedRequest, res: Response) => {
     patient = db.findPatientById(patientId, doctor.id);
   }
 
-  const resolvedClinicPhone = String(clinicPhone || doctor.phone || '+91 98765 00001').trim();
+  const resolvedClinicPhone = String(clinicPhone || doctor.phone || '').trim();
 
   // Find or create the conversation thread early so we can generate the reply token
   const thread = findOrCreateInboxThread({
@@ -5646,7 +5646,7 @@ async function sendAppointmentReminder(
   origin: string
 ): Promise<DispatchedReminder | null> {
   const clinicName = doctor.clinicName || 'MiuHealth';
-  const clinicPhone = doctor.phone || '+91 98765 00001';
+  const clinicPhone = doctor.phone || '';
   const waConfig = db.getWhatsAppConfig(doctor.id);
   const useCloudApi = Boolean(waConfig && waConfig.status === 'connected' && wa.accessTokenFor(waConfig));
 
@@ -5879,7 +5879,7 @@ app.post('/api/appointments/send-reminders', authMiddleware, async (req: Authent
   }
 
   const clinicName = doctor.clinicName || 'MiuHealth';
-  const clinicPhone = doctor.phone || '+91 98765 00001';
+  const clinicPhone = doctor.phone || '';
   const origin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
   const dispatchedReminders: DispatchedReminder[] = [];
 
@@ -6075,6 +6075,11 @@ async function startServer() {
   }).catch(err => {
     console.warn('[Startup] Cloud DB init skipped or failed:', err);
   });
+
+  const clearedRegNos = db.clearGeneratedRegistrationNumbers();
+  if (clearedRegNos > 0) {
+    console.log(`[Startup] Removed ${clearedRegNos} auto-generated registration numbers.`);
+  }
 
   const repairedCodes = db.repairDuplicatePatientCodes();
   if (repairedCodes > 0) {

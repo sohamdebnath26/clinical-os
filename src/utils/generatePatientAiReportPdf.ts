@@ -50,9 +50,9 @@ export function generatePatientAiReportPdf(
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   const doctorDisplay = input.doctorName.replace(/^Dr\.\s*/i, '');
-  const clinicDisplay = input.clinicName || 'Dermacare & MiuHealth Medical Center';
+  const clinicDisplay = input.clinicName || 'MiuHealth Medical Practice';
   const qualificationDisplay =
-    input.doctorQualification || 'MD (Dermatology & Clinical Medicine)';
+    input.doctorQualification || '';
 
   let y = 0;
 
@@ -68,8 +68,8 @@ export function generatePatientAiReportPdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(186, 230, 224);
-  doc.text(`Dr. ${doctorDisplay}  |  ${qualificationDisplay}`, margin, 20);
-  doc.text(`Clinic WhatsApp & Helpline: ${input.clinicPhone}`, margin, 26);
+  doc.text(qualificationDisplay ? `Dr. ${doctorDisplay}  |  ${qualificationDisplay}` : `Dr. ${doctorDisplay}`, margin, 20);
+  if (input.clinicPhone) doc.text(`Clinic WhatsApp & Helpline: ${input.clinicPhone}`, margin, 26);
 
   // Right-aligned Report Badge
   doc.setFillColor(20, 90, 84);
@@ -190,7 +190,7 @@ export function generatePatientAiReportPdf(
       : [
           `Primary Assessment: ${input.aiSummary}`,
           `Triage Priority: ${input.priority === 'urgent' ? 'High-priority clinical evaluation advised' : 'Standard outpatient dermatology management'}`,
-          `Follow-up Channel: Linked to Clinic WhatsApp (${input.clinicPhone})`
+          input.clinicPhone ? `Follow-up Channel: Clinic WhatsApp (${input.clinicPhone})` : 'Follow-up Channel: Clinic WhatsApp'
         ];
 
   const findingsText = findings.map((f, i) => `${i + 1}. ${f}`).join('\n');
@@ -350,11 +350,11 @@ export function generatePatientMedicalReportPdf(
   });
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  const doctorDisplay = (input.doctor?.name || 'Attending Physician').replace(/^Dr\.\s*/i, '');
-  const clinicDisplay = input.doctor?.clinicName || 'Dermacare & MiuHealth Medical Center';
-  const specialityDisplay = input.doctor?.speciality || 'MD (Dermatology & Clinical Medicine)';
+  const doctorDisplay = (input.doctor?.name || 'Doctor').replace(/^Dr\.\s*/i, '');
+  const clinicDisplay = input.doctor?.clinicName || 'MiuHealth Medical Practice';
+  const specialityDisplay = input.doctor?.speciality || '';
   const regNoDisplay = input.doctor?.registrationNumber ? `Reg No: ${input.doctor.registrationNumber}` : '';
-  const clinicPhone = input.doctor?.phone || '+91 98765 00001';
+  const clinicPhone = input.doctor?.phone || '';
 
   let y = 0;
 
@@ -375,7 +375,7 @@ export function generatePatientMedicalReportPdf(
     margin,
     19.5
   );
-  doc.text(`Clinic Helpline & WhatsApp: ${clinicPhone}`, margin, 26);
+  if (clinicPhone) doc.text(`Clinic Helpline & WhatsApp: ${clinicPhone}`, margin, 26);
 
   // Right-aligned Official Medical Report Badge
   doc.setFillColor(20, 90, 84);

@@ -125,12 +125,12 @@ export const ClinicalImageReportModal: React.FC<ClinicalImageReportModalProps> =
                 </span>
               </div>
               <p className="text-xs text-slate-600 font-medium">
-                {doctor?.name || 'Dr. Attending Physician, MD'}
-                {doctor?.speciality ? ` · ${doctor.speciality}` : ' · General Medicine & Clinical Dermatology'}
+                {doctor?.name || 'Doctor'}
+                {doctor?.speciality ? ` · ${doctor.speciality}` : ''}
               </p>
-              <p className="text-[11px] text-slate-500 font-mono mt-0.5">
-                Reg No: {doctor?.registrationNumber || 'MCI-2024-88421'} · Clinical Decision Support System v4.0
-              </p>
+              {doctor?.registrationNumber && (
+                <p className="text-[11px] text-slate-500 font-mono mt-0.5">Reg No: {doctor.registrationNumber}</p>
+              )}
             </div>
 
             <div className="text-left sm:text-right text-xs text-slate-600">

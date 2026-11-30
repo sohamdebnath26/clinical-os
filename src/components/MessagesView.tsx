@@ -113,9 +113,9 @@ export const MessagesView: React.FC = () => {
   // Clinic Linked Phone Number State (Editable inline, persisted in localStorage)
   const [clinicPhone, setClinicPhone] = useState<string>(() => {
     try {
-      return localStorage.getItem('clinical_os_clinic_phone') || '+91 98765 00001';
+      return localStorage.getItem('clinical_os_clinic_phone') || doctor?.phone || '';
     } catch {
-      return '+91 98765 00001';
+      return doctor?.phone || '';
     }
   });
   const [isEditingClinicPhone, setIsEditingClinicPhone] = useState(false);
@@ -188,8 +188,10 @@ export const MessagesView: React.FC = () => {
   const [broadcastFilter, setBroadcastFilter] = useState('All active patients');
   const [broadcastText, setBroadcastText] = useState(
     'Hi [name], this is Dr. ' +
-      (doctor?.name || 'Sarah Chen') +
-      ' from Dermacare. Please remember to apply SPF 50+ sunscreen daily and let us know if you need to schedule your follow-up check.'
+      (doctor?.name || 'Doctor') +
+      ' from ' +
+      (doctor?.clinicName || 'our clinic') +
+      '. Please remember to apply SPF 50+ sunscreen daily and let us know if you need to schedule your follow-up check.'
   );
 
   // Refill queue state (rendered contextually inside the matching patient thread)
@@ -702,7 +704,7 @@ export const MessagesView: React.FC = () => {
       [...activeThread.messages].reverse().find(m => m.sender === 'patient')?.text ||
       activeThread.preview;
 
-    const prompt = `Act as Dr. ${doctor?.name || 'Sarah Chen'} (Dermatologist, Clinic Phone: ${clinicPhone}). Draft a direct, compassionate, and clinically sound WhatsApp/SMS reply (2-3 sentences max, plain text, no markdown headers) to resolve this patient's issue:
+    const prompt = `Act as Dr. ${doctor?.name || 'Doctor'} (Dermatologist, Clinic Phone: ${clinicPhone}). Draft a direct, compassionate, and clinically sound WhatsApp/SMS reply (2-3 sentences max, plain text, no markdown headers) to resolve this patient's issue:
 Patient Name: ${activeThread.name} (${activeThread.subtitle})
 Clinical Context: ${activeThread.aiSummary}
 Patient's Latest Message: "${lastPatientMsg}"
@@ -782,7 +784,7 @@ ${clinicalAngle ? `Resolution Focus: ${clinicalAngle}` : 'Resolution Focus: Prov
     setIsPolishingDictation(true);
 
     const isPunjabiMode = dictationLang === 'pa-IN';
-    const prompt = `Act as Dr. ${doctor?.name || 'Sarah Chen'} (Dermatologist). The doctor dictated or typed this rough note for patient ${activeThread.name}:
+    const prompt = `Act as Dr. ${doctor?.name || 'Doctor'} (Dermatologist). The doctor dictated or typed this rough note for patient ${activeThread.name}:
 "${customReply.trim()}"
 Clinical Context: ${activeThread.aiSummary}
 Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to the patient${
@@ -810,7 +812,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
         customReply.trim().charAt(0).toUpperCase() + customReply.trim().slice(1);
       setCustomReply(
         `Hi ${activeThread.name}, ${capitalized}${/[.!?]$/.test(capitalized) ? '' : '.'} — Dr. ${
-          doctor?.name || 'Sarah Chen'
+          doctor?.name || 'Doctor'
         }`
       );
       showToast('Formatted reply');
@@ -869,7 +871,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
     setIsDispatching(true);
 
     const messageText = textToSend.trim();
-    const cleanPhone = cleanPhoneNumber(activeThread.phone) || '919876543210';
+    const cleanPhone = cleanPhoneNumber(activeThread.phone) || '';
     const effectiveMode: WhatsAppPreferredChannel =
       typeof dispatchMode === 'string'
         ? dispatchMode
@@ -877,7 +879,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
         ? 'background'
         : whatsappChannel;
 
-    const cleanDocName = (doctor?.name || 'Sarah Chen').replace(/^Dr\.?\s*/i, '');
+    const cleanDocName = (doctor?.name || 'Doctor').replace(/^Dr\.?\s*/i, '');
     const outboundWhatsAppText =
       activePortalUrl && !messageText.includes('replyToken=')
         ? `${messageText}\n\n💬 Reply or share skin photos securely with Dr. ${cleanDocName}:\n${activePortalUrl}`
@@ -965,7 +967,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
       (incomingText ?? incomingTestText).trim() ||
       (incomingTestImage
         ? incomingTestImageCaption.trim() || '📷 Attached clinical skin photo for doctor review'
-        : `Hello Dr. ${doctor?.name || 'Sarah Chen'}, thank you for the update. My skin is feeling calmer now—should I continue the same ointment tonight?`);
+        : `Hello Dr. ${doctor?.name || 'Doctor'}, thank you for the update. My skin is feeling calmer now—should I continue the same ointment tonight?`);
 
     if (!activeThread || isSimulatingIncoming) return;
     setIsSimulatingIncoming(true);
@@ -1020,7 +1022,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
     }
 
     for (const rt of readyThreads) {
-      const cleanPhone = cleanPhoneNumber(rt.phone) || '919876543210';
+      const cleanPhone = cleanPhoneNumber(rt.phone) || '';
       api.whatsapp
         .send({
           threadId: rt.id,
@@ -1037,7 +1039,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
     setThreads(prev =>
       prev.map(t => {
         if (t.stage === 'draft_ready' && t.draftReply) {
-          const cleanPhone = cleanPhoneNumber(t.phone) || '919876543210';
+          const cleanPhone = cleanPhoneNumber(t.phone) || '';
           return {
             ...t,
             stage: 'resolved',
@@ -1128,9 +1130,9 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
     const cleanNumber =
       patientDigits.length === 10
         ? `+91 ${patientDigits.slice(0, 5)} ${patientDigits.slice(5)}`
-        : '+91 98765 43210';
+        : '';
     const defaultDraft = `Hello ${patient.fullName}, this is Dr. ${
-      doctor?.name || 'Sarah Chen'
+      doctor?.name || 'Doctor'
     } following up regarding your dermatology visit. How is your skin responding to treatment?`;
 
     const newThread: Thread = {
@@ -1170,7 +1172,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
           label: 'Request Daylight Photo',
           intent: 'Visual assessment',
           text: `Hello ${patient.fullName}, please reply with a clear daylight photo of the treated skin area so Dr. ${
-            doctor?.name || 'Sarah Chen'
+            doctor?.name || 'Doctor'
           } can review your healing progress.`
         },
         {
@@ -1190,7 +1192,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
 
   // Open full WhatsApp report modal for the active patient
   const handleOpenWhatsAppShareModal = () => {
-    const activePhoneDigits = activeThread.phone.replace(/\D/g, '').slice(-10) || '9876543210';
+    const activePhoneDigits = activeThread.phone.replace(/\D/g, '').slice(-10);
     let targetPatient = realPatients.find(
       p => p.id === activeThread.patientId || p.fullName === activeThread.name
     );
@@ -1234,8 +1236,8 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
     );
     setAiPdfFollowUpDraft(
       activeThread.priority === 'urgent'
-        ? `Immediate priority dermatology evaluation advised. Contact clinic helpline (${clinicPhone}) or visit the nearest emergency center if red-flag symptoms progress.`
-        : `Follow prescribed skin care regimen for 7–14 days. Reply directly in this WhatsApp thread (${clinicPhone}) with any questions or updated photos.`
+        ? `Immediate priority dermatology evaluation advised. Contact the clinic${clinicPhone ? ` (${clinicPhone})` : ''} or visit the nearest emergency center if red-flag symptoms progress.`
+        : `Follow prescribed skin care regimen for 7–14 days. Reply directly in this WhatsApp thread with any questions or updated photos.`
     );
     setShowAiPdfModal(true);
   };
@@ -1251,8 +1253,8 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
       patientSubtitle: activeThread.subtitle,
       patientPhone: activeThread.phone,
       clinicPhone,
-      doctorName: doctor?.name || 'Sarah Chen',
-      doctorQualification: 'MD, Dermatology',
+      doctorName: doctor?.name || 'Doctor',
+      doctorQualification: doctor?.speciality || '',
       priority: activeThread.priority,
       aiSummary: aiPdfAssessmentDraft.trim() || activeThread.aiSummary,
       latestPatientMessage: lastPatientMsg,
@@ -1278,8 +1280,8 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
         generated.triggerDownload();
       }
 
-      const cleanPhone = cleanPhoneNumber(activeThread.phone) || '919876543210';
-      const cleanDocName = (doctor?.name || 'Sarah Chen').replace(/^Dr\.?\s*/i, '');
+      const cleanPhone = cleanPhoneNumber(activeThread.phone) || '';
+      const cleanDocName = (doctor?.name || 'Doctor').replace(/^Dr\.?\s*/i, '');
       const companionWithPortal =
         activePortalUrl && !generated.whatsappCompanionText.includes('replyToken=')
           ? `${generated.whatsappCompanionText}\n\n💬 *Reply or share skin photos securely with Dr. ${cleanDocName}:*\n${activePortalUrl}`
@@ -1385,8 +1387,8 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
       patientSubtitle: activeThread.subtitle,
       patientPhone: activeThread.phone,
       clinicPhone,
-      doctorName: doctor?.name || 'Sarah Chen',
-      doctorQualification: 'MD, Dermatology',
+      doctorName: doctor?.name || 'Doctor',
+      doctorQualification: doctor?.speciality || '',
       priority: activeThread.priority,
       aiSummary: activeThread.aiSummary,
       recommendedPlan: messageText
@@ -1837,7 +1839,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
                 type="button"
                 onClick={() => {
                   const refillMsg = `Hello ${activeThreadRefill.name}, your prescription refill for ${activeThreadRefill.medication} has been authorized by Dr. ${
-                    doctor?.name || 'Sarah Chen'
+                    doctor?.name || 'Doctor'
                   }.`;
                   setRefillQueue(prev =>
                     prev.map(r => (r.id === activeThreadRefill.id ? { ...r, status: 'approved' } : r))
@@ -1958,7 +1960,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
                           <button
                             type="button"
                             onClick={() => {
-                              const phone = cleanPhoneNumber(m.recipientPhone || activeThread.phone) || '919876543210';
+                              const phone = cleanPhoneNumber(m.recipientPhone || activeThread.phone) || '';
                               launchWhatsAppSynchronously(phone, m.text, 'native');
                             }}
                             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-medium text-[9.5px] transition-colors cursor-pointer"
@@ -1969,7 +1971,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
                           <button
                             type="button"
                             onClick={() => {
-                              const phone = cleanPhoneNumber(m.recipientPhone || activeThread.phone) || '919876543210';
+                              const phone = cleanPhoneNumber(m.recipientPhone || activeThread.phone) || '';
                               launchWhatsAppSynchronously(phone, m.text, 'web');
                             }}
                             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-medium text-[9.5px] transition-colors cursor-pointer"
@@ -2401,7 +2403,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
                   type="button"
                   onClick={() => {
                     const personalizedMsg = broadcastText.replace(/\[name\]/gi, activeThread.name);
-                    const cleanPhone = cleanPhoneNumber(activeThread.phone) || '919876543210';
+                    const cleanPhone = cleanPhoneNumber(activeThread.phone) || '';
                     api.whatsapp
                       .send({
                         threadId: activeThread.id,
@@ -2598,7 +2600,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
                   AI_Clinical_Analysis_{activeThread.name.replace(/\s+/g, '_')}.pdf
                 </div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
-                  {activeThread.subtitle} · Signed by Dr. {doctor?.name || 'Sarah Chen'}
+                  {activeThread.subtitle} · Signed by Dr. {doctor?.name || 'Doctor'}
                 </div>
               </div>
               <button

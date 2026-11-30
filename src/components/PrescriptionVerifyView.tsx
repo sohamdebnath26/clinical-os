@@ -153,9 +153,9 @@ export const PrescriptionVerifyView: React.FC<PrescriptionVerifyViewProps> = ({ 
                   </span>
                   <p className="text-sm font-bold text-white">{data.clinic.doctorName}</p>
                   <p className="text-xs text-slate-300">{data.clinic.speciality}</p>
-                  <p className="text-xs font-mono text-teal-300">
-                    Reg. No: {data.clinic.registrationNumber}
-                  </p>
+                  {data.clinic.registrationNumber && (
+                    <p className="text-xs font-mono text-teal-300">Reg. No: {data.clinic.registrationNumber}</p>
+                  )}
                   <p className="text-xs text-slate-400 pt-1">{data.clinic.name}</p>
                   {data.clinic.phone && (
                     <p className="text-xs text-slate-400 flex items-center gap-1">

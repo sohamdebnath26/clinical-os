@@ -5,8 +5,6 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthView } from './components/AuthView';
 import { Sidebar, NavRoute } from './components/Sidebar';
 import { Navbar } from './components/Navbar';
-import { DashboardView } from './components/DashboardView';
-import { PatientsListView } from './components/PatientsListView';
 import type { TabType } from './components/PatientProfileView';
 import { Patient, Consultation } from './types';
 import { api, fastCache, subscribeToClinicRealtimeEvents } from './lib/api';
@@ -14,6 +12,11 @@ import { CheckCircle2, X, Lock, ShieldCheck, LogOut, Loader2 } from 'lucide-reac
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Lazy-loaded heavy clinical views & modals (reduces initial bundle weight by >60%)
+// Dashboard and patient list load after sign-in, so the login page stays small
+const DashboardView = lazy(() => import('./components/DashboardView').then(m => ({ default: m.DashboardView })));
+const PatientsListView = lazy(() =>
+  import('./components/PatientsListView').then(m => ({ default: m.PatientsListView }))
+);
 const PatientProfileView = lazy(() =>
   import('./components/PatientProfileView').then(m => ({ default: m.PatientProfileView }))
 );
@@ -103,6 +106,16 @@ function MainApp() {
   const [unlockPassword, setUnlockPassword] = useState('');
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [isUnlockingWorkstation, setIsUnlockingWorkstation] = useState(false);
+
+  // While the login page is open, fetch the dashboard code in the background so it shows instantly after sign-in
+  useEffect(() => {
+    if (doctor) return;
+    const t = setTimeout(() => {
+      import('./components/DashboardView').catch(() => {});
+      import('./components/PatientsListView').catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [doctor]);
 
   const isPresetDemoUser =
     doctor?.email === 'demo@clinicalos.med' ||

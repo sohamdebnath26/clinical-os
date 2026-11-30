@@ -1360,8 +1360,8 @@ class DatabaseService {
       name: payload.name || 'Dr. Attending Physician',
       email: restoredEmail,
       speciality: payload.speciality || 'Dermatologist & Cosmetologist',
-      registrationNumber: payload.registrationNumber || `REG-${Math.floor(100000 + Math.random() * 900000)}`,
-      clinicName: payload.clinicName || 'Cliniq Dermatology Center',
+      registrationNumber: payload.registrationNumber || '', // never invent a medical registration number
+      clinicName: payload.clinicName || 'MiuHealth Medical Practice',
       phone: '9876543210',
       defaultConsultationFee: 500,
       role: payload.role,
@@ -1499,7 +1499,7 @@ class DatabaseService {
       name: params.name,
       email: cleanEmail,
       speciality: params.speciality || (params.role === 'receptionist' ? 'Front Desk & Patient Access' : 'General Practitioner'),
-      registrationNumber: params.registrationNumber || (params.role === 'receptionist' ? `REC-${Math.floor(1000 + Math.random() * 9000)}` : `REG-${Math.floor(100000 + Math.random() * 900000)}`),
+      registrationNumber: params.registrationNumber || '', // never invent a medical registration number
       clinicName: params.clinicName || 'MiuHealth Medical Practice',
       phone: params.phone || '',
       defaultConsultationFee: params.role === 'receptionist' ? 0 : 500,
@@ -1624,7 +1624,7 @@ class DatabaseService {
       email: cleanEmail,
       password: params.password && params.password.trim().length >= 6 ? params.password.trim() : 'Demo@1234',
       role: params.role,
-      clinicName: params.assignedByDoctor.clinicName || 'Cliniq Dermatology Center',
+      clinicName: params.assignedByDoctor.clinicName || 'MiuHealth Medical Practice',
       speciality:
         params.role === 'receptionist'
           ? 'Front Desk & Patient Access'
@@ -1692,6 +1692,21 @@ class DatabaseService {
    * Repairs duplicate patient codes: the oldest patient keeps the code, later ones get new codes
    * (copied onto their consultations, appointments and prescriptions). Returns the number fixed.
    */
+  // Older versions gave new doctors random registration numbers (SSO-123456, REG-…, G-MD-…, REC-…).
+  // A registration number is printed on prescriptions, so invented ones are removed (doctor adds the real one in Settings).
+  public clearGeneratedRegistrationNumbers(): number {
+    let changed = 0;
+    for (const d of this.data.doctors) {
+      if (this.isKnownPresetEmail(d.email || '')) continue;
+      if (/^(SSO|REG|G-MD|REC)-\d{4,6}$/.test(d.registrationNumber || '')) {
+        d.registrationNumber = '';
+        changed++;
+      }
+    }
+    if (changed) this.persist();
+    return changed;
+  }
+
   public repairDuplicatePatientCodes(): number {
     const byCode = new Map<string, Patient[]>();
     for (const p of this.data.patients) {
@@ -1735,10 +1750,11 @@ class DatabaseService {
   }
 
   // Age is derived from date of birth when one is recorded, so it never goes stale;
-  // appointments show the patient's current age.
+  // appointments show the patient's current age, name, code and mobile.
   private refreshAges(): void {
     const now = new Date(Date.now() + 5.5 * 3600 * 1000);
     const ageById = new Map<string, number>();
+    const byId = new Map(this.data.patients.map(p => [p.id, p]));
     for (const p of this.data.patients) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(p.dateOfBirth || ''));
       if (m) {
@@ -1752,6 +1768,13 @@ class DatabaseService {
     for (const a of this.data.appointments || []) {
       const age = ageById.get(a.patientId);
       if (age !== undefined) a.patientAge = age;
+      // Keep name/code/mobile in step with the patient record (renames otherwise left appointments stale)
+      const p = byId.get(a.patientId);
+      if (p) {
+        if (p.fullName) a.patientName = p.fullName;
+        if (p.patientCode) a.patientCode = p.patientCode;
+        if (p.mobile) a.patientMobile = p.mobile;
+      }
     }
   }
 

@@ -187,6 +187,8 @@ async function main() {
     for (const a of appts) {
       if (ages.has(a.patientId) && a.patientAge !== undefined) {
         expect(a.patientAge === ages.get(a.patientId), `appointment ${a.id}: age ${a.patientAge} vs patient ${ages.get(a.patientId)}`);
+        const pat = patients.find(x => x.id === a.patientId);
+        expect(!a.patientName || a.patientName === pat.fullName, `appointment ${a.id}: name "${a.patientName}" vs patient "${pat.fullName}"`);
       }
     }
   });
@@ -273,6 +275,15 @@ async function main() {
         expectStatus(r, 404);
         const list = await call('GET', '/api/patients', { token: other.json.token });
         expect(!(list.json?.patients || []).some(p => p.id === createdId), 'patient visible to another clinic');
+      });
+      await check('New doctor gets no invented registration number or phone', async () => {
+        const r = await call('POST', '/api/auth/register', {
+          body: { name: 'Dr. Fresh Signup', email: `fresh.${Date.now()}@example.com`, password: 'Fresh#12345' }
+        });
+        expectStatus(r, 201);
+        const d = r.json?.doctor || {};
+        expect(!d.registrationNumber, `registration number invented: ${d.registrationNumber}`);
+        expect(!/555|98765/.test(String(d.phone || '')), `phone invented: ${d.phone}`);
       });
       await check('Patient codes stay unique (duplicate code is replaced)', async () => {
         const first = await call('GET', `/api/patients/${pid}`, { token });

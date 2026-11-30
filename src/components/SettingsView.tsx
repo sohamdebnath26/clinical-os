@@ -695,8 +695,14 @@ export const SettingsView: React.FC = () => {
               type="text"
               value={registrationNumber}
               onChange={e => setRegistrationNumber(e.target.value)}
+              placeholder="e.g. DMC/R/12345"
               className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-xl focus:ring-1 focus:ring-teal-500 font-mono"
             />
+            {!registrationNumber.trim() && doctor?.role !== 'receptionist' && (
+              <p className="mt-1 text-[11px] text-amber-700">
+                Add your medical council registration number: it is printed on prescriptions and reports.
+              </p>
+            )}
           </div>
 
           <div>

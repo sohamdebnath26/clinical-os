@@ -3902,7 +3902,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                       CONSULTING DOCTOR
                     </span>
                     <span className="text-[12.5px] font-bold text-[#0f2926] mt-0.5 block truncate">
-                      {doctor?.name || 'Dr. Sarah Chen'}
+                      {doctor?.name || 'Doctor'}
                     </span>
                   </div>
                 </div>

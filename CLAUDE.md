@@ -71,8 +71,13 @@ figures, no estimated MRR/+15%; "MRR" → "Repeat patients (30d)". Dashboard "Fo
 Speed (30 Nov): hashed /assets cached 1 year (immutable) + reload-once on stale chunk (vite:preloadError in main.tsx);
 pdf-vendor manual chunk removed (it captured Vite's preload helper → login page loaded 600 KB PDF code); WhatsAppShareModal
 builds the PDF only when open, jspdf imported on demand; page URLs without a router: App.tsx parseAppPath + pushState/popstate
-(/dashboard, /patients/<id>, /revenue ...). Still open: small tap targets/faint buttons in dark mode, messy demo data,
-MessagesView PDF falls back to "Sarah Chen, MD Dermatology" as doctor, Dependabot majors
+(/dashboard, /patients/<id>, /revenue ...). Dashboard + patient list lazy (entry 433→322 KB), prefetched on login page.
+Professional (30 Nov): no invented doctor/clinic/phone/registration fallbacks anywhere (UI, PDFs, WhatsApp text); WhatsApp
+links never fall back to 919876543210 (opens contact picker instead); random REG-/SSO-/G-MD- registration numbers no longer
+created and removed at startup (db.clearGeneratedRegistrationNumbers, preset demo accounts kept); Settings warns if empty.
+Dark mode: index.css has generated rules for every light bg / dark text / light border class used in src (re-run the
+scan if new colours are added); touchscreens get 40px min tap targets (opt out with class tap-compact).
+Appointments show the patient's current name/code/mobile (synced in db.refreshAges). Still open: Dependabot majors
 (#5 @google/genai 3, #6 dotenv 18, #7 motion 14) need testing.
 
 ## Open to-do list (suggested order)

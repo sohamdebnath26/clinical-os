@@ -183,7 +183,7 @@ export const PatientReplyPortalView: React.FC<PatientReplyPortalViewProps> = ({ 
   };
 
   const handleOpenWhatsAppToClinic = () => {
-    const clinicPhoneClean = cleanPhoneNumber(session?.clinicPhone || '919876500001');
+    const clinicPhoneClean = cleanPhoneNumber(session?.clinicPhone || '');
     const draft =
       replyText.trim() ||
       `Hello Dr. ${session?.doctorName?.replace(/^Dr\.?\s*/i, '') || 'Doctor'}, this is ${

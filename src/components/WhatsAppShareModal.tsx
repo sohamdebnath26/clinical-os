@@ -103,7 +103,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
   const initialNumber =
     initialMobile.length >= 10
       ? initialMobile.slice(-10)
-      : initialMobile || '9876543210';
+      : initialMobile; // no invented number: the user types it
 
   const [countryCode, setCountryCode] = useState(initialCode || '91');
   const [phoneNumber, setPhoneNumber] = useState(initialNumber);
@@ -167,7 +167,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
         digits.length >= 10
           ? digits.slice(-10)
           : !phoneNumber || phoneNumber.length < 10
-          ? digits || '9876543210'
+          ? digits
           : phoneNumber;
       setPhoneNumber(resolvedDigits);
       if (data?.defaultSendAsPdf !== undefined) {
@@ -318,7 +318,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
     }
 
     if (portalUrl && !combinedText.includes('replyToken=')) {
-      const cleanDocName = (doctor?.name || 'Sarah Chen').replace(/^Dr\.?\s*/i, '');
+      const cleanDocName = (doctor?.name || 'Doctor').replace(/^Dr\.?\s*/i, '');
       combinedText = `${combinedText}\n\n💬 *Reply or share skin photos securely with Dr. ${cleanDocName}:*\n${portalUrl}`;
     }
 
@@ -418,7 +418,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
           patientId: patient?.id,
           patientName: patient?.fullName || 'Patient',
           recipientMobile: cleanedRecipient,
-          clinicPhone: doctor?.phone || '+91 98765 00001',
+          clinicPhone: doctor?.phone || '',
           reportType: includePdf ? `${reportType}_pdf` : reportType,
           messageText,
           note: customNote.trim() || undefined,
@@ -558,7 +558,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
                 Patient WhatsApp Mobile Number
               </label>
               <span className="text-[11px] text-emerald-700 font-semibold">
-                Clinic Sender Line: {doctor?.phone || '+91 98765 00001'}
+                Clinic Sender Line: {doctor?.phone || 'not set (add it in Settings)'}
               </span>
             </div>
             <div className="flex gap-2">

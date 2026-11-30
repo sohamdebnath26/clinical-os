@@ -48,7 +48,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const doctorDisplayName = doctor?.name
     ? doctor.name.replace(/,\s*MD$/i, '')
-    : 'Dr. Sarah Chen';
+    : 'Doctor';
 
   const doctorInitial =
     doctorDisplayName

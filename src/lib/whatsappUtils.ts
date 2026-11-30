@@ -51,7 +51,8 @@ export function cleanPhoneNumber(rawPhone: string, defaultCountryCode: string = 
 export function getWhatsAppNativeUri(cleanPhone: string, messageText: string): string {
   const normalized = cleanPhoneNumber(cleanPhone);
   const encoded = encodeURIComponent(messageText);
-  return `whatsapp://send?phone=${normalized}&text=${encoded}`;
+  // No number → WhatsApp asks which chat to use (never fall back to a made-up number)
+  return normalized ? `whatsapp://send?phone=${normalized}&text=${encoded}` : `whatsapp://send?text=${encoded}`;
 }
 
 /**
@@ -60,7 +61,9 @@ export function getWhatsAppNativeUri(cleanPhone: string, messageText: string): s
 export function getWhatsAppDirectWebUrl(cleanPhone: string, messageText: string): string {
   const normalized = cleanPhoneNumber(cleanPhone);
   const encoded = encodeURIComponent(messageText);
-  return `https://web.whatsapp.com/send?phone=${normalized}&text=${encoded}`;
+  return normalized
+    ? `https://web.whatsapp.com/send?phone=${normalized}&text=${encoded}`
+    : `https://web.whatsapp.com/send?text=${encoded}`;
 }
 
 /**
@@ -70,7 +73,9 @@ export function getWhatsAppWebUrl(cleanPhone: string, messageText: string, direc
   const normalized = cleanPhoneNumber(cleanPhone);
   const encoded = encodeURIComponent(messageText);
   if (direct) {
-    return `https://web.whatsapp.com/send?phone=${normalized}&text=${encoded}`;
+    return normalized
+    ? `https://web.whatsapp.com/send?phone=${normalized}&text=${encoded}`
+    : `https://web.whatsapp.com/send?text=${encoded}`;
   }
   return `https://wa.me/${normalized}?text=${encoded}`;
 }
@@ -225,7 +230,7 @@ export function formatWhatsAppClinicalReport(params: {
 
   // Header
   parts.push(`🏥 *${doctor?.clinicName || 'APEX CLINICAL PRACTICE & TELE-DERMATOLOGY'}*`);
-  parts.push(`👨‍⚕️ *Dr. ${doctor?.name || 'Attending Physician'}*${doctor?.speciality ? ` (${doctor.speciality})` : ''}`);
+  parts.push(`👨‍⚕️ *Dr. ${doctor?.name || 'Doctor'}*${doctor?.speciality ? ` (${doctor.speciality})` : ''}`);
   if (doctor?.registrationNumber) {
     parts.push(`📋 Reg No: ${doctor.registrationNumber}`);
   }
@@ -315,8 +320,8 @@ export function formatWhatsAppPrescription(params: {
   const parts: string[] = [];
 
   parts.push(`🏥 *${doctor.clinicName.toUpperCase()}*`);
-  parts.push(`👨‍⚕️ *Dr. ${doctor.name}* (${doctor.speciality || 'Consultant Physician'})`);
-  parts.push(`📋 Reg: ${doctor.registrationNumber}`);
+  parts.push(`👨‍⚕️ *Dr. ${doctor.name}*${doctor.speciality ? ` (${doctor.speciality})` : ''}`);
+  if (doctor.registrationNumber) parts.push(`📋 Reg: ${doctor.registrationNumber}`);
   parts.push(`━━━━━━━━━━━━━━━━━━━━━`);
 
   parts.push(`💊 *OFFICIAL MEDICAL PRESCRIPTION (Rx)*`);
@@ -367,7 +372,7 @@ export function formatWhatsAppConsultationSummary(params: {
   const parts: string[] = [];
 
   parts.push(`🏥 *${doctor?.clinicName || 'CLINIC MEDICAL RECORD'}*`);
-  parts.push(`👨‍⚕️ *Consultant:* Dr. ${consultation.doctorName || doctor?.name || 'Attending Physician'}`);
+  parts.push(`👨‍⚕️ *Consultant:* Dr. ${consultation.doctorName || doctor?.name || 'Doctor'}`);
   parts.push(`━━━━━━━━━━━━━━━━━━━━━`);
 
   parts.push(`📋 *CLINICAL VISIT SUMMARY*`);
@@ -434,7 +439,7 @@ export function formatWhatsAppProgressionReport(params: {
   const parts: string[] = [];
 
   parts.push(`🏥 *${doctor?.clinicName || 'DERMATOLOGY CARE'}*`);
-  parts.push(`👨‍⚕️ *Dr. ${doctor?.name || 'Attending Physician'}*`);
+  parts.push(`👨‍⚕️ *Dr. ${doctor?.name || 'Doctor'}*`);
   parts.push(`━━━━━━━━━━━━━━━━━━━━━`);
 
   parts.push(`📈 *LESION PROGRESSION & HEALING REPORT*`);
@@ -484,7 +489,7 @@ export function formatWhatsAppPatientSummary(params: {
   const parts: string[] = [];
 
   parts.push(`🏥 *${doctor?.clinicName || 'CLINIC MEDICAL RECORD'}*`);
-  parts.push(`👨‍⚕️ *Dr. ${doctor?.name || 'Attending Physician'}*`);
+  parts.push(`👨‍⚕️ *Dr. ${doctor?.name || 'Doctor'}*`);
   parts.push(`━━━━━━━━━━━━━━━━━━━━━`);
 
   parts.push(`📋 *PATIENT MEDICAL RECORD SUMMARY*`);
