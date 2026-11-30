@@ -23,6 +23,10 @@ Clinical OS ("Cliniq") is a cloud EMR + clinic-management web app, mainly for de
 - Automate everything possible; don't ask for permission for routine work; push straight to `main`.
 - Very short, precise answers; define technical terms in brackets; minimal changes to existing code structure.
 - Never type secret keys anywhere; Soham adds secrets to GitHub himself.
+- Team: Soham codes alone; two medical students handle business + legality and know NO technical terms. Whenever a
+  feature/change has legal or regulatory impact (CDSCO medical-device software, DPDP Act patient data/consent, data sent to
+  AI companies or abroad, e-prescriptions/NMC rules, patient photos, WhatsApp messaging consent, medical claims in
+  marketing), flag it and give Soham a short, plain-language WhatsApp-style message he can forward to them.
 - Verify every change: `npm run lint`, `npm run build`, `npm run test:smoke`, `npm run test:whatsapp`, `npm run test:e2e`,
   then CI on push, then a live smoke test after Render deploys.
 
