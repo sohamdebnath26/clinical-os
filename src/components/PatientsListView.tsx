@@ -234,7 +234,7 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
                         <span>{p.fullName}</span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-semibold text-teal-800">
+                    <td className="py-3.5 px-4 font-mono font-semibold text-teal-800 whitespace-nowrap">
                       {p.patientCode}
                     </td>
                     <td className="py-3.5 px-4 text-slate-600">
