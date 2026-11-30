@@ -3,10 +3,10 @@ services:
     name: clinical-os
     runtime: node
     plan: free
-    buildCommand: npm install --include=dev && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: off # CI deploys after tests pass (.github/workflows/ci.yml)
     envVars:
       - key: NODE_ENV
         value: production

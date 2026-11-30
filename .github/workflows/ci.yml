@@ -15,15 +15,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
       - name: Install
         run: npm ci --include=dev
+
+      - name: Security audit (fail on high/critical in production packages)
+        if: ${{ !inputs.base_url }}
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Type-check
         if: ${{ !inputs.base_url }}
@@ -72,7 +76,7 @@ jobs:
 
       - name: Upload e2e failure screenshot
         if: ${{ failure() && !inputs.base_url }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-failure
           path: e2e-failure.png
@@ -81,3 +85,27 @@ jobs:
       - name: Server log on failure
         if: ${{ failure() && !inputs.base_url }}
         run: cat server.log || true
+
+  # Deploy: only after all tests pass, CI deploys this exact commit to Render, then smoke-tests the live site.
+  # (Render auto-deploy is off, so nothing goes live without passing CI.) Failure emails the owner.
+  deploy:
+    needs: check
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Deploy this commit to Render
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/ops.mjs deploy ${{ github.sha }}
+      - name: Smoke test (live, read-only)
+        env:
+          BASE_URL: https://clinical-os.onrender.com
+        run: npm run test:smoke

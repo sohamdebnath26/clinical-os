@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       command:
-        description: 'status | fix-database | set-autodeploy <commit|checksPass|off> | set-env <KEY> <value> | generate-env <KEY> | deploy'
+        description: 'status | fix-database | set-autodeploy <commit|checksPass|off> | set-env <KEY> <value> | generate-env <KEY> | deploy [sha] | set-build <command>'
         required: true
         default: status
 
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Run ops command

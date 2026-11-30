@@ -1,4 +1,4 @@
-// Browser end-to-end test: login → patients → patient profile → new consultation → sign.
+// Browser end-to-end test: login → patients → patient profile → new consultation → sign → session restore → sign out.
 // Writes data, so it only runs against a local server.  Usage: npm run test:e2e
 // Optional: BASE_URL (default http://localhost:3000), CHROME_PATH (use an installed Chrome).
 import { chromium } from '@playwright/test';
@@ -90,6 +90,31 @@ try {
     if (!signed.some(c => JSON.stringify(c.diagnosis || c.diagnoses || '').includes(DIAGNOSIS))) {
       throw new Error('signed consultation has no diagnosis');
     }
+  });
+
+  await step('Valid session cookie without a stored token restores the session', async () => {
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.evaluate(() => {
+      localStorage.setItem('clinical_vitals_e2e', '[]');
+      localStorage.setItem('clinical_os_consultation_draft_e2e', '{}');
+      for (const s of [localStorage, sessionStorage]) {
+        s.removeItem('clinical_os_token');
+        s.removeItem('clinical_os_doctor');
+      }
+    });
+    await page.reload();
+    await page.getByRole('button', { name: 'Sign out' }).waitFor();
+  });
+
+  await step('Sign out clears patient data from the browser and the server session', async () => {
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByText('Sign in with your clinic credentials').waitFor();
+    const left = await page.evaluate(() =>
+      Object.keys(localStorage).filter(k => /^clinical_(vitals_|os_consultation_draft_|os_full_vault_|os_doctor_patients_|os_token)/.test(k))
+    );
+    if (left.length) throw new Error(`left in browser: ${left.join(', ')}`);
+    const status = await page.evaluate(async () => (await fetch('/api/patients')).status);
+    if (status !== 401) throw new Error(`API still answers after sign out (HTTP ${status})`);
   });
 
   await step('No JavaScript errors in the page', async () => {

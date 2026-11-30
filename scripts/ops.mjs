@@ -233,9 +233,10 @@ async function cmdGenerateEnv(key) {
   await setEnvVar(svc.id, key, { generateValue: true });
 }
 
-async function cmdDeploy(existingSvc) {
+async function cmdDeploy(existingSvc, commitId) {
   const svc = existingSvc || (await getService());
-  const d = await render('POST', `/services/${svc.id}/deploys`, {});
+  // With a commit SHA (from CI), deploy exactly that commit
+  const d = await render('POST', `/services/${svc.id}/deploys`, commitId ? { commitId } : {});
   console.log(`  ✓ deploy started (${d?.id || 'queued'})`);
   const id = d?.id;
   if (!id) return;
@@ -249,6 +250,15 @@ async function cmdDeploy(existingSvc) {
     }
   }
   console.log('  deploy still running after 10 minutes');
+  process.exitCode = 1;
+}
+
+// Change the Render build command (e.g. to use the lockfile: npm ci)
+async function cmdSetBuild(buildCommand) {
+  if (!buildCommand) throw new Error('give the build command');
+  const svc = await getService();
+  await render('PATCH', `/services/${svc.id}`, { serviceDetails: { envSpecificDetails: { buildCommand } } });
+  console.log(`  ✓ buildCommand = ${buildCommand}`);
 }
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -258,7 +268,8 @@ const commands = {
   'set-autodeploy': () => cmdSetAutodeploy(args[0]),
   'set-env': () => cmdSetEnv(args[0], args.slice(1).join(' ')),
   'generate-env': () => cmdGenerateEnv(args[0]),
-  deploy: () => cmdDeploy()
+  deploy: () => cmdDeploy(undefined, args[0]),
+  'set-build': () => cmdSetBuild(args.join(' '))
 };
 if (!commands[cmd]) {
   console.error(`Unknown command "${cmd}". Use: ${Object.keys(commands).join(', ')}`);

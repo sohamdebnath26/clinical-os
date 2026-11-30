@@ -1,10 +1,10 @@
 name: Uptime
 
-# Free uptime + keep-awake check. Pings the live site every 15 min.
+# Free uptime + keep-awake check. Pings the live site every 10 min (Render free sleeps after 15 min idle).
 # If it is down (or the daily backup is >2 days old) this run fails and GitHub emails the repo owner.
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/10 * * * *'
     - cron: '30 4 * * *' # daily 10:00 IST backup-age check
   workflow_dispatch:
 

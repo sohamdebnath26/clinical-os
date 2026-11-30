@@ -158,6 +158,48 @@ async function main() {
     }
   }
 
+  // ---- Audit fixes (30 Nov 2026), read-only ----
+  const istDay = offsetDays => new Date(Date.now() + (5.5 * 3600 + offsetDays * 86400) * 1000).toISOString().slice(0, 10);
+  const ageFromDob = dob => {
+    const [y, m, d] = dob.split('-').map(Number);
+    const t = istDay(0).split('-').map(Number);
+    return t[0] - y - (t[1] < m || (t[1] === m && t[2] < d) ? 1 : 0);
+  };
+  await check('Unknown API path returns JSON 404', async () => {
+    const r = await call('GET', '/api/this-route-does-not-exist');
+    expectStatus(r, 404);
+    expect(r.json?.error, 'expected a JSON error body');
+  });
+  await check('robots.txt blocks search indexing', async () => {
+    const r = await call('GET', '/robots.txt');
+    expectStatus(r, 200);
+    expect(/Disallow:\s*\/\s*$/m.test(r.text), 'robots.txt does not disallow /');
+  });
+  await check('Patient ages match date of birth (also on appointments)', async () => {
+    const patients = (await call('GET', '/api/patients', { token })).json?.patients || [];
+    for (const p of patients) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(p.dateOfBirth || '')) {
+        expect(p.age === ageFromDob(p.dateOfBirth), `${p.patientCode}: age ${p.age} but DOB ${p.dateOfBirth}`);
+      }
+    }
+    const ages = new Map(patients.map(p => [p.id, p.age]));
+    const appts = (await call('GET', '/api/appointments', { token })).json?.appointments || [];
+    for (const a of appts) {
+      if (ages.has(a.patientId) && a.patientAge !== undefined) {
+        expect(a.patientAge === ages.get(a.patientId), `appointment ${a.id}: age ${a.patientAge} vs patient ${ages.get(a.patientId)}`);
+      }
+    }
+  });
+  await check('Follow-ups due counts only open follow-ups (overdue or next 7 days)', async () => {
+    const stats = (await call('GET', '/api/dashboard/stats', { token })).json?.stats;
+    const appts = (await call('GET', '/api/appointments', { token })).json?.appointments || [];
+    const limit = istDay(7);
+    const expected = appts.filter(
+      a => a.type === 'follow_up' && a.date && a.date <= limit && ['scheduled', 'checked_in'].includes(a.status)
+    ).length;
+    expect(stats?.followUpsDue === expected, `followUpsDue ${stats?.followUpsDue}, expected ${expected}`);
+  });
+
   await check('Receptionist is blocked from clinical routes', async () => {
     const recToken = await login(RECEPTIONIST);
     const r = await call('GET', '/api/prescriptions', { token: recToken });
@@ -226,6 +268,12 @@ async function main() {
         const dupCode = dup.json?.patient?.patientCode;
         if (dupId) await call('DELETE', `/api/patients/${encodeURIComponent(dupId)}`, { token });
         expect(code && dupCode && dupCode !== code, `duplicate code ${dupCode} was accepted`);
+      });
+      await check('Age is calculated from date of birth, not the typed age', async () => {
+        const r = await call('PUT', `/api/patients/${pid}`, { token, body: { dateOfBirth: '2000-01-15', age: 99 } });
+        expect(r.status < 400, `update failed with HTTP ${r.status}`);
+        const back = await call('GET', `/api/patients/${pid}`, { token });
+        expect(back.json?.patient?.age === ageFromDob('2000-01-15'), `age ${back.json?.patient?.age}`);
       });
       await check('DELETE /api/patients/:id (remove test patient)', async () => {
         const r = await call('DELETE', `/api/patients/${encodeURIComponent(createdId)}`, { token });
