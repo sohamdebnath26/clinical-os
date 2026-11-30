@@ -123,7 +123,7 @@ export const DermoscopicToolModal: React.FC<DermoscopicToolModalProps> = ({
     const summary = [
       `DERMOSCOPIC ABCDE ASSESSMENT REPORT`,
       patient ? `Patient: ${patient.fullName} (${patient.patientCode})` : 'Unlinked Specimen',
-      `Date: ${new Date().toLocaleDateString()}`,
+      `Date: ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`,
       `Measured Dimensions: ${caliperWidthMm.toFixed(1)} mm x ${caliperHeightMm.toFixed(1)} mm (Max Diameter: ${maxDiameter.toFixed(1)} mm)`,
       `ABCDE Score Breakdown:`,
       `• Asymmetry (A): ${asymmetry}/2`,

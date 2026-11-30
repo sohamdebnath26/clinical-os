@@ -1588,7 +1588,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               {unifiedChronologicalEntries.map((evt, index) => {
                 const isExpanded = !!expandedEvents[evt.id];
                 const dateObj = new Date(evt.date);
-                const dateFormatted = dateObj.toLocaleDateString('en-US', {
+                const dateFormatted = dateObj.toLocaleDateString('en-IN', {
                   month: 'short',
                   day: 'numeric',
                   year: 'numeric'
@@ -1923,7 +1923,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-[11px] text-slate-400">
-                    {new Date(rx.date || rx.createdAt).toLocaleDateString()}
+                    {new Date(rx.date || rx.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                   </span>
                   <button
                     type="button"

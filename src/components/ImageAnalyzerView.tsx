@@ -394,7 +394,7 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
     if (!analysisResult) return;
     const lines = [
       `CLINICAL IMAGE DIAGNOSTIC REPORT`,
-      `Date: ${new Date().toLocaleDateString()}`,
+      `Date: ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`,
       selectedPatient ? `Patient: ${selectedPatient.fullName} (${selectedPatient.patientCode}, ${selectedPatient.age}y/${selectedPatient.gender})` : 'Patient: Unlinked Presentation',
       anatomicalSite ? `Anatomical Site: ${anatomicalSite}` : '',
       '',

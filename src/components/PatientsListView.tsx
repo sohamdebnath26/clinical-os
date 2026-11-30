@@ -185,7 +185,7 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
                   </p>
                   <p className="text-[11px] text-slate-400 truncate">
                     {p.lastVisitAt
-                      ? `Last visit ${new Date(p.lastVisitAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                      ? `Last visit ${new Date(p.lastVisitAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}`
                       : 'No visits yet'}
                     {!isReceptionist && p.primaryDiagnosis ? ` · ${p.primaryDiagnosis}` : ''}
                   </p>
@@ -245,7 +245,7 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
                     </td>
                     <td className="py-3.5 px-4 text-slate-500">
                       {p.lastVisitAt
-                        ? new Date(p.lastVisitAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                        ? new Date(p.lastVisitAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })
                         : 'Never'}
                     </td>
                     {!isReceptionist && (

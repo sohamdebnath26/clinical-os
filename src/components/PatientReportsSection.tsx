@@ -1035,7 +1035,7 @@ export const PatientReportsSection: React.FC<PatientReportsSectionProps> = ({
                   <span className="text-xs font-semibold text-slate-600 flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-teal-700" />
                     Report Date:{' '}
-                    {new Date(snapshot.reportDate || snapshot.orderedDate).toLocaleDateString('en-US', {
+                    {new Date(snapshot.reportDate || snapshot.orderedDate).toLocaleDateString('en-IN', {
                       month: 'short',
                       day: 'numeric',
                       year: 'numeric'
@@ -1047,7 +1047,7 @@ export const PatientReportsSection: React.FC<PatientReportsSectionProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                        PREVIOUS STORED RESULT ({new Date(snapshot.reportDate || snapshot.orderedDate).toLocaleDateString()})
+                        PREVIOUS STORED RESULT ({new Date(snapshot.reportDate || snapshot.orderedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})
                       </span>
                       <div className="text-sm font-extrabold text-slate-800 mt-1">
                         {snapshot.resultValue}
@@ -1060,7 +1060,7 @@ export const PatientReportsSection: React.FC<PatientReportsSectionProps> = ({
 
                     <div className="p-3.5 rounded-xl bg-[#f4f7f6] border border-[#dce5e3]">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#116960] block">
-                        LATEST RESULT FOR COMPARISON ({new Date(parentReport.reportDate || parentReport.orderedDate).toLocaleDateString()})
+                        LATEST RESULT FOR COMPARISON ({new Date(parentReport.reportDate || parentReport.orderedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})
                       </span>
                       <div className="text-sm font-extrabold text-[#0f2926] mt-1">
                         {parentReport.resultValue}
@@ -1230,7 +1230,7 @@ export const PatientReportsSection: React.FC<PatientReportsSectionProps> = ({
                       }`}
                     >
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                        LATEST REPORT RESULT ({new Date(rep.reportDate || rep.orderedDate).toLocaleDateString()})
+                        LATEST REPORT RESULT ({new Date(rep.reportDate || rep.orderedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})
                       </span>
                       <div className="text-sm font-extrabold text-[#0f2926] mt-1 leading-snug">
                         {rep.resultValue || 'Pending laboratory result'}
@@ -1280,7 +1280,7 @@ export const PatientReportsSection: React.FC<PatientReportsSectionProps> = ({
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
                         Ordered:{' '}
                         <strong className="text-slate-700">
-                          {new Date(rep.orderedDate).toLocaleDateString('en-US', {
+                          {new Date(rep.orderedDate).toLocaleDateString('en-IN', {
                             month: 'short',
                             day: 'numeric',
                             year: 'numeric'
@@ -1293,7 +1293,7 @@ export const PatientReportsSection: React.FC<PatientReportsSectionProps> = ({
                           <span>
                             Reported:{' '}
                             <strong className="text-slate-700">
-                              {new Date(rep.reportDate).toLocaleDateString('en-US', {
+                              {new Date(rep.reportDate).toLocaleDateString('en-IN', {
                                 month: 'short',
                                 day: 'numeric',
                                 year: 'numeric'
@@ -1361,7 +1361,7 @@ export const PatientReportsSection: React.FC<PatientReportsSectionProps> = ({
                                   Previous #{prevList.length - idx}
                                 </span>
                                 <span className="font-bold text-slate-800 text-xs">
-                                  {new Date(prev.reportDate || prev.orderedDate).toLocaleDateString('en-US', {
+                                  {new Date(prev.reportDate || prev.orderedDate).toLocaleDateString('en-IN', {
                                     month: 'short',
                                     day: 'numeric',
                                     year: 'numeric'
@@ -1392,7 +1392,7 @@ export const PatientReportsSection: React.FC<PatientReportsSectionProps> = ({
                                       url: prev.attachmentUrl!,
                                       title: `Previous ${rep.testName} (${new Date(
                                         prev.reportDate || prev.orderedDate
-                                      ).toLocaleDateString()})`
+                                      ).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})`
                                     })
                                   }
                                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-teal-800 text-[11px] font-semibold hover:bg-teal-50 cursor-pointer"

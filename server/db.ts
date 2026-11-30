@@ -1734,7 +1734,29 @@ class DatabaseService {
     return fixed;
   }
 
+  // Age is derived from date of birth when one is recorded, so it never goes stale;
+  // appointments show the patient's current age.
+  private refreshAges(): void {
+    const now = new Date(Date.now() + 5.5 * 3600 * 1000);
+    const ageById = new Map<string, number>();
+    for (const p of this.data.patients) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(p.dateOfBirth || ''));
+      if (m) {
+        const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+        let age = now.getUTCFullYear() - y;
+        if (now.getUTCMonth() + 1 < mo || (now.getUTCMonth() + 1 === mo && now.getUTCDate() < d)) age--;
+        if (age >= 0 && age < 130) p.age = age;
+      }
+      if (typeof p.age === 'number') ageById.set(p.id, p.age);
+    }
+    for (const a of this.data.appointments || []) {
+      const age = ageById.get(a.patientId);
+      if (age !== undefined) a.patientAge = age;
+    }
+  }
+
   public getPatients(query?: string, doctorId?: string): Patient[] {
+    this.refreshAges();
     let list = this.data.patients.filter(p => this.canDoctorAccessPatient(p, doctorId));
     if (query && query.trim()) {
       const q = query.toLowerCase().trim();
@@ -1790,6 +1812,7 @@ class DatabaseService {
   }
 
   public findPatientById(id: string, doctorId?: string): Patient | undefined {
+    this.refreshAges();
     const patient = this.data.patients.find(p => p.id === id);
     if (!patient) return undefined;
     if (doctorId && !this.canDoctorAccessPatient(patient, doctorId)) return undefined;
@@ -2492,6 +2515,7 @@ class DatabaseService {
     filters?: { patientId?: string; date?: string; status?: string },
     doctorId?: string
   ): Appointment[] {
+    this.refreshAges();
     const accessibleIds = doctorId ? this.getAccessiblePatientIds(doctorId) : null;
     let list = (this.data.appointments || []).filter(
       a => !accessibleIds || accessibleIds.has(a.patientId)
@@ -2805,7 +2829,8 @@ class DatabaseService {
       : this.data.prescriptions;
 
     const totalPatients = patients.length;
-    const todayStr = new Date().toISOString().split('T')[0];
+    // Clinic day in India (IST), not UTC
+    const todayStr = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
 
     // Visits today
     const visitsToday = consultations.filter(c => {
@@ -2820,14 +2845,18 @@ class DatabaseService {
       return new Date(c.consultationDate) >= sevenDaysAgo && c.status === 'signed';
     }).length;
 
-    // Follow-ups due (within next 7 days or overdue)
-    const nextWeek = new Date();
-    nextWeek.setDate(nextWeek.getDate() + 7);
-    const followUpsDue = consultations.filter(c => {
-      if (!c.followUp || !c.followUp.date) return false;
-      const fDate = new Date(c.followUp.date);
-      return fDate <= nextWeek;
-    }).length;
+    // Follow-ups due (within next 7 days or overdue) that are still open (not completed/cancelled/no-show)
+    const nextWeekStr = new Date(Date.now() + (5.5 * 3600 + 7 * 86400) * 1000).toISOString().split('T')[0];
+    const appointments = accessibleIds
+      ? (this.data.appointments || []).filter(a => accessibleIds.has(a.patientId))
+      : this.data.appointments || [];
+    const followUpsDue = appointments.filter(
+      a =>
+        a.type === 'follow_up' &&
+        !!a.date &&
+        a.date <= nextWeekStr &&
+        (a.status === 'scheduled' || a.status === 'checked_in')
+    ).length;
 
     // Active prescriptions
     const activePrescriptions = prescriptions.length;
@@ -2935,13 +2964,13 @@ class DatabaseService {
     );
 
     // MRR is the baseline recurring run-rate from returning patients + predictable chronic regimens
-    const monthlyRecurringRevenue = recurringRevenue30Days > 0
-      ? recurringRevenue30Days
-      : Math.round(currentMonthRevenue * 0.70);
+    // Real figures only (no estimates): revenue from returning patients in the last 30 days
+    const monthlyRecurringRevenue = recurringRevenue30Days;
 
+    // This month vs last month; 0 when there is no last-month revenue to compare with
     const mrrGrowthPercent = lastMonthRevenue > 0
       ? Math.round(((currentMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100)
-      : (currentMonthRevenue > 0 ? 15 : 0);
+      : 0;
 
     // All-time totals
     let allTimeRevenue = 0;

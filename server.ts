@@ -6081,6 +6081,11 @@ async function startServer() {
     console.log(`[Startup] Assigned new unique codes to ${repairedCodes} patients that shared a code.`);
   }
 
+  // Unknown API paths get a JSON 404, not the app page with 200
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
   const distPath = path.resolve(process.cwd(), 'dist');
   const hasBuiltDist = fs.existsSync(path.join(distPath, 'index.html'));
 

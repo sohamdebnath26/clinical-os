@@ -414,7 +414,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                         {rx.instructions || '—'}
                       </td>
                       <td className="py-3.5 px-4 text-slate-400">
-                        {new Date(rx.date || rx.createdAt).toLocaleDateString()}
+                        {new Date(rx.date || rx.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-2">

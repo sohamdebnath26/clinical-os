@@ -174,7 +174,7 @@ function getEffectiveImageDate(img: ClinicalImage): string {
 function formatImageDisplayDate(img: ClinicalImage): string {
   const raw = img.examDate || img.createdAt;
   const parsed = new Date(raw);
-  return isNaN(parsed.getTime()) ? raw : parsed.toLocaleDateString();
+  return isNaN(parsed.getTime()) ? raw : parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export const LesionProgressionModal: React.FC<LesionProgressionModalProps> = ({

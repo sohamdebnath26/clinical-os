@@ -50,8 +50,7 @@ let inFlightRestore: Promise<boolean> | null = null;
 let inMemoryDoctor: Doctor | null = null;
 
 // Patient data must not outlive the session on shared clinic computers:
-// wipe cached patient lists and cached API responses. (Legacy browser-only vitals are
-// left alone so they can still be migrated to the server, then removed, on next chart open.)
+// wipe cached patient lists, cached API responses, old browser-only vitals, local drafts and vault copies.
 function clearCachedPatientData() {
   for (const store of [window.localStorage, window.sessionStorage]) {
     const doomed: string[] = [];
@@ -59,7 +58,11 @@ function clearCachedPatientData() {
       const key = store.key(i);
       if (
         key &&
-        (key.startsWith('clinical_os_doctor_patients_v2_') || key.includes('api_/api/'))
+        (key.startsWith('clinical_os_doctor_patients_v2_') ||
+          key.includes('api_/api/') ||
+          key.startsWith('clinical_vitals_') ||
+          key.startsWith('clinical_os_consultation_draft_') ||
+          key.startsWith('clinical_os_full_vault_'))
       ) {
         doomed.push(key);
       }

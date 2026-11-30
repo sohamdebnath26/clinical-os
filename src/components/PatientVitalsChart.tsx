@@ -598,7 +598,7 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
 
       const d = new Date(r.date);
       const formattedDate = !isNaN(d.getTime())
-        ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })
+        ? d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: '2-digit' })
         : r.date;
 
       return {

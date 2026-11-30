@@ -179,7 +179,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return cleaned;
   };
 
-  const dateString = new Date().toLocaleDateString('en-US', {
+  const dateString = new Date().toLocaleDateString('en-IN', {
     month: 'short',
     day: 'numeric',
     year: 'numeric'
@@ -424,12 +424,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           className="bg-white rounded-2xl border border-[#e4ecea] p-4 sm:p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
         >
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#5c7c77] block">
-            WAITING QUEUE
+            FOLLOW-UPS DUE
           </span>
           <div className="text-3xl font-extrabold text-[#c86d18] tracking-tight tabular-nums mt-2 mb-0.5">
             {stats ? stats.followUpsDue : '—'}
           </div>
-          <span className="text-xs text-[#5c7c77] block">needs attention</span>
+          <span className="text-xs text-[#5c7c77] block">overdue or next 7 days</span>
         </div>
 
         {/* ACTIVE RX (or FRONT DESK APPOINTMENTS for Receptionist) */}
@@ -546,7 +546,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             .slice(0, 2)
                             .join(', ');
                           items.push(
-                            `Last visit ${isNaN(visitDate.getTime()) ? '' : visitDate.toLocaleDateString()}${detail ? `: ${detail}` : ''}.`
+                            `Last visit ${isNaN(visitDate.getTime()) ? '' : visitDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}${detail ? `: ${detail}` : ''}.`
                           );
                         } else {
                           items.push('No previous visits recorded.');
@@ -621,7 +621,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             return (
                               <li key={v.id} className="text-[11.5px] text-[#142e2a] flex justify-between gap-2">
                                 <span className="text-[#4e6660] shrink-0">
-                                  {isNaN(d.getTime()) ? '—' : d.toLocaleDateString()}
+                                  {isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                                 </span>
                                 <span className="truncate">
                                   {(v.diagnoses || [])[0] || (v.symptoms || [])[0] || 'Consultation'}

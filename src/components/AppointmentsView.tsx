@@ -109,7 +109,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
     }
   };
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().split('T')[0]; // IST day
 
   const handleDelete = async (apptId: string) => {
     setIsDeleting(true);
@@ -256,7 +256,15 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
     }
   };
 
-  const getRelativeDateBadge = (dateStr: string) => {
+  // "2026-10-21" → "21 Oct 2026"
+  const fmtDate = (d: string) => {
+    const x = new Date(`${d}T00:00:00`);
+    return isNaN(x.getTime()) ? d : x.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const getRelativeDateBadge = (dateStr: string, status?: string) => {
+    // Finished visits are never "overdue"
+    if (status === 'completed' || status === 'cancelled' || status === 'no_show') return null;
     if (dateStr === todayStr) {
       return <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md">Today</span>;
     }
@@ -524,15 +532,15 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                     <div className="flex items-center gap-3 text-xs text-slate-500 font-medium flex-wrap">
                       <span className="flex items-center gap-1 text-slate-700 font-semibold">
                         <Calendar className="w-3.5 h-3.5 text-teal-700" />
-                        {appt.date}
+                        {fmtDate(appt.date)}
                       </span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
                         {appt.time || '10:00 AM'}
                       </span>
-                      <span>•</span>
-                      {getRelativeDateBadge(appt.date)}
+                      {!['completed', 'cancelled', 'no_show'].includes(appt.status) && <span>•</span>}
+                      {getRelativeDateBadge(appt.date, appt.status)}
                       {appt.patientMobile && (
                         <>
                           <span>•</span>
@@ -690,10 +698,10 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                   <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Date</span>
                   <div className="flex items-center gap-1.5 font-bold text-slate-800 text-sm">
                     <Calendar className="w-4 h-4 text-teal-700" />
-                    <span>{viewingAppointment.date}</span>
+                    <span>{fmtDate(viewingAppointment.date)}</span>
                   </div>
                   <div className="pt-0.5">
-                    {getRelativeDateBadge(viewingAppointment.date)}
+                    {getRelativeDateBadge(viewingAppointment.date, viewingAppointment.status)}
                   </div>
                 </div>
 
@@ -720,7 +728,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                 {viewingAppointment.createdAt && (
                   <div className="text-right text-[11px] text-slate-400">
                     <span className="block font-medium">Created</span>
-                    <span>{new Date(viewingAppointment.createdAt).toLocaleDateString()}</span>
+                    <span>{new Date(viewingAppointment.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                   </div>
                 )}
               </div>

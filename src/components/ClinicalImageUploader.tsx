@@ -583,7 +583,7 @@ export const ClinicalImageUploader: React.FC<ClinicalImageUploaderProps> = ({
                     {img.caption || img.filename}
                   </p>
                   <p className="text-[10px] text-slate-400">
-                    {new Date(img.createdAt).toLocaleDateString()}
+                    {new Date(img.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                   </p>
                 </div>
                 {onAnalyzeWithAI && (

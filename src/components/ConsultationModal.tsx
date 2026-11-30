@@ -146,7 +146,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
         if (parsed && parsed.timestamp && Date.now() - parsed.timestamp < 7 * 24 * 60 * 60 * 1000) {
           const timeAgo = new Date(parsed.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           setDraftFound({
-            timeStr: `${timeAgo} (${new Date(parsed.timestamp).toLocaleDateString()})`,
+            timeStr: `${timeAgo} (${new Date(parsed.timestamp).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})`,
             data: parsed
           });
         }

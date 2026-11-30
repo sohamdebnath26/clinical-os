@@ -39,6 +39,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     setIsLoading(false);
 
+    // No token in this browser but a valid session cookie may remain: restore it,
+    // so the screen never shows "signed out" while the server still treats the browser as signed in.
+    if (!authStorage.getToken()) {
+      fetch('/api/auth/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(r => (r.ok ? r.json() : null))
+        .then((data: { token?: string; doctor?: Doctor } | null) => {
+          if (data?.token && data.doctor) {
+            authStorage.setToken(data.token);
+            authStorage.setDoctor(data.doctor);
+            setDoctor(data.doctor);
+          }
+        })
+        .catch(() => {});
+    }
+
     const handleUnauthorized = () => {
       setDoctor(null);
     };

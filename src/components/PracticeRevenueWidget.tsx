@@ -469,7 +469,7 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
         <div className="flex items-center gap-1.5">
           <span className="w-3 h-0.5 bg-teal-700 inline-block" />
           <span className="w-2 h-2 rounded-full border-2 border-teal-700 bg-white inline-block" />
-          <span>Monthly Recurring Revenue (MRR) Curve</span>
+          <span>Monthly Revenue Trend</span>
         </div>
       </div>
     </div>
@@ -579,7 +579,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
   const formatDate = (isoString?: string) => {
     if (!isoString) return 'N/A';
     try {
-      return new Date(isoString).toLocaleDateString('en-US', {
+      return new Date(isoString).toLocaleDateString('en-IN', {
         month: 'short',
         day: 'numeric',
         year: 'numeric'
@@ -612,7 +612,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Aggregated daily collections, Monthly Recurring Revenue (MRR), and itemized patient billing across past visits and procedures
+              Daily collections, monthly trend, and itemized patient billing across past visits and procedures
             </p>
           </div>
         </div>
@@ -668,11 +668,11 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
           </div>
         </div>
 
-        {/* 2. Monthly Recurring Revenue (MRR) */}
+        {/* 2. Revenue from returning patients (last 30 days) */}
         <div className="p-4 rounded-xl bg-teal-50/50 border border-teal-100/80 space-y-1">
           <div className="flex items-center justify-between text-teal-800">
             <span className="text-[10px] font-bold uppercase tracking-wider block">
-              Monthly Recurring (MRR)
+              Repeat patients (30d)
             </span>
             <TrendingUp className="w-3.5 h-3.5 text-teal-600" />
           </div>
@@ -680,7 +680,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
             ₹{revenue.monthlyRecurringRevenue.toLocaleString('en-IN')}
           </div>
           <div className="text-[11px] font-medium text-teal-700 truncate">
-            {revenue.mrrGrowthPercent >= 0 ? `+${revenue.mrrGrowthPercent}%` : `${revenue.mrrGrowthPercent}%`} rolling 30d retention
+            Returning patients, last 30 days
           </div>
         </div>
 
@@ -696,7 +696,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
             ₹{revenue.currentMonthRevenue.toLocaleString('en-IN')}
           </div>
           <div className="text-[11px] font-medium text-indigo-700">
-            Current calendar month
+            {revenue.mrrGrowthPercent >= 0 ? `+${revenue.mrrGrowthPercent}%` : `${revenue.mrrGrowthPercent}%`} vs last month
           </div>
         </div>
 
@@ -712,7 +712,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
             ₹{revenue.totalProceduresRevenue.toLocaleString('en-IN')}
           </div>
           <div className="text-[11px] font-medium text-amber-700">
-            {revenue.totalProceduresCount} clinical procedure(s)
+            {revenue.totalProceduresCount} clinical procedure(s), all time
           </div>
         </div>
 
@@ -728,7 +728,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
             ₹{revenue.avgRevenuePerPatient.toLocaleString('en-IN')}
           </div>
           <div className="text-[11px] font-medium text-blue-700">
-            Across {revenue.activeBillingPatientsCount} billed patient(s)
+            All time, across {revenue.activeBillingPatientsCount} billed patient(s)
           </div>
         </div>
       </div>
@@ -764,7 +764,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Monthly MRR Trend (6m)
+              Monthly Trend (6m)
             </button>
             <button
               type="button"
