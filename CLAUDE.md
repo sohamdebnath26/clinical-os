@@ -10,7 +10,9 @@ Clinical OS ("Cliniq") is a cloud EMR + clinic-management web app, mainly for de
 
 ## Where things are
 - GitHub: https://github.com/sohamdebnath26/clinical-os (branch `main`; Soham wants changes pushed directly to main)
-- Live: https://clinical-os.onrender.com (Render, free plan, Auto-Deploy = "After CI checks pass")
+- Live: https://clinical-os.onrender.com (Render, free plan). Render auto-deploy is OFF: the CI `deploy` job deploys
+  each main commit via the Render API after all tests pass, then smoke-tests the live site (don't turn auto-deploy back on:
+  "After CI checks pass" would wait on that job forever).
 - Database: Supabase Postgres (session pooler) + Supabase Storage for photos/PDFs. Free Supabase projects pause
   after ~1 week idle → app loses DB (ENOTFOUND). Fix = restore project (Ops `fix-database` does it).
 - Stack: React 19 + Vite + Tailwind (src/), Express server (server.ts, server/), Gemini AI (server/ai.ts).
@@ -25,18 +27,19 @@ Clinical OS ("Cliniq") is a cloud EMR + clinic-management web app, mainly for de
   then CI on push, then a live smoke test after Render deploys.
 
 ## Automation built
-- `npm run test:smoke` (scripts/smoke.mjs): ~36 checks; `BASE_URL=https://clinical-os.onrender.com` for live (read-only).
-- GitHub Actions CI (.github/workflows/ci.yml): type-check, build, start server, smoke test, WhatsApp test on each push;
-  manual run with `base_url` input smoke-tests the live site.
+- `npm run test:smoke` (scripts/smoke.mjs): ~41 checks (incl. API 404, robots.txt, ages from DOB, follow-ups count); `BASE_URL=https://clinical-os.onrender.com` for live (read-only).
+- GitHub Actions CI (.github/workflows/ci.yml): npm audit gate (high+), type-check, build, start server, e2e, smoke,
+  WhatsApp test on each push; on main a `deploy` job then deploys that commit to Render and smoke-tests live.
+  Manual run with `base_url` input smoke-tests the live site. Actions pinned at v7.
 - Ops workflow (.github/workflows/ops.yml + scripts/ops.mjs) using repo secrets RENDER_API_KEY and SUPABASE_ACCESS_TOKEN:
-  `status`, `fix-database`, `set-autodeploy <commit|checksPass|off>`, `set-env KEY value`, `generate-env KEY`, `deploy`.
-  Render service name: clinical-os. Build: `npm install && npm run build`; start: `npm start`.
+  `status`, `fix-database`, `set-autodeploy <commit|checksPass|off>`, `set-env KEY value`, `generate-env KEY`, `deploy [sha]`,
+  `set-build <command>`. Render service name: clinical-os. Build: `npm ci --include=dev && npm run build`; start: `npm start`.
 - Daily backups (server/backup.ts): full DB snapshot gzipped to PRIVATE Supabase bucket `clinical-backups/daily/`
   (IST date), keeps 14 days; runs 2 min after boot then hourly check. Restore = gunzip, write payload to vault row.
-- Uptime workflow (.github/workflows/uptime.yml): pings live site every 15 min (keep-awake + alert email on failure);
+- Uptime workflow (.github/workflows/uptime.yml): pings live site every 10 min (keep-awake + alert email on failure);
   daily 10:00 IST check fails if last backup >2 days old (`lastBackup` in /api/health).
 - Browser e2e test (scripts/e2e.mjs, `npm run test:e2e`, Playwright): login → patients → profile → new consultation →
-  sign → checks server stored it. Local only (writes data). Locally: `CHROME_PATH=/usr/bin/google-chrome`. Runs in CI.
+  sign → checks server stored it → cookie session restore → sign out clears browser patient data. Local only (writes data). Locally: `CHROME_PATH=/usr/bin/google-chrome`. Runs in CI.
 - Auto WhatsApp reminders (server.ts runAutoReminders, every 10 min / REMINDER_INTERVAL_MS): clinics with a connected
   number get `appointment_reminder` template the day before (9am–8pm IST) and 2h before; flags on the appointment stop
   repeats; moving date/time resets them. Patient replies CONFIRM / RESCHEDULE / CANCEL (YES/OK/1/2 only after a reminder)
@@ -59,6 +62,15 @@ encrypted access token + app secret, per-clinic webhook verify token). Sends rep
 24h rule with approved templates (clinic_message, appointment_reminder, report_ready); webhook routed by phone_number_id,
 clinic-scoped threads, retries de-duplicated, media downloaded, delivery ticks, STOP/START opt-out. Removed fake
 "auto-simulate reply" and demo threads for real clinics. No clinic has connected a real number yet.
+
+## Done 30 Nov 2026 (audit)
+Logout clears legacy vitals, local drafts and browser-vault copies; valid cookie without stored token restores the session;
+unknown /api/* → JSON 404; robots.txt Disallow all; npm audit clean. Revenue: removed duplicate card with invented fallback
+figures, no estimated MRR/+15%; "MRR" → "Repeat patients (30d)". Dashboard "Follow-ups due" = open follow-up appointments
+(IST); completed visits not "overdue"; ages computed from DOB (patients + appointments); dates en-IN ("30 Nov 2026").
+Still open from audit: static assets served max-age=0 (should be immutable 1y), PDF library loads on login page,
+no page URLs (React Router), small tap targets/faint buttons in dark mode, messy demo data, Dependabot majors
+(#5 @google/genai 3, #6 dotenv 18, #7 motion 14) need testing.
 
 ## Open to-do list (suggested order)
 1. ~~Daily automatic database backups~~ (done).
