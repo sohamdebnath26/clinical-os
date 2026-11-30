@@ -6104,6 +6104,9 @@ async function startServer() {
             res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
             res.setHeader('Pragma', 'no-cache');
             res.setHeader('Expires', '0');
+          } else if (/[\\/]assets[\\/][^\\/]+-[A-Za-z0-9_-]{8}\.(js|css)$/.test(filePath)) {
+            // Hashed build files never change (new build = new name): let browsers keep them for a year
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           }
         },
       })

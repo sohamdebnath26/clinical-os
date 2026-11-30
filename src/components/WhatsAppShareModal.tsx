@@ -22,7 +22,8 @@ import {
   formatWhatsAppPatientSummary
 } from '../lib/whatsappUtils';
 import { WhatsAppMessageRenderer } from './WhatsAppMessageRenderer';
-import { generatePatientMedicalReportPdf } from '../utils/generatePatientAiReportPdf';
+// PDF code (jspdf, ~400 KB) is loaded only when a report is actually generated
+type PdfReport = ReturnType<typeof import('../utils/generatePatientAiReportPdf').generatePatientMedicalReportPdf>;
 import {
   X,
   Send,
@@ -207,11 +208,18 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
     }
   };
 
-  // Build Official Medical Report PDF when patient is available
-  const generatedPdfReport = useMemo(() => {
-    if (!patient) return null;
-    try {
-      return generatePatientMedicalReportPdf({
+  // Build Official Medical Report PDF when the modal is open and a patient is available
+  const [generatedPdfReport, setGeneratedPdfReport] = useState<PdfReport | null>(null);
+  useEffect(() => {
+    if (!isOpen || !patient) {
+      setGeneratedPdfReport(null);
+      return;
+    }
+    let cancelled = false;
+    import('../utils/generatePatientAiReportPdf')
+      .then(({ generatePatientMedicalReportPdf }) => {
+        if (cancelled) return;
+        const report = generatePatientMedicalReportPdf({
         patient,
         doctor,
         consultation: data.consultation || null,
@@ -222,12 +230,17 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
           [],
         customNote,
         reportTitle: getReportTitle()
+        });
+        setGeneratedPdfReport(report);
+      })
+      .catch(err => {
+        console.warn('PDF generation fallback:', err);
+        if (!cancelled) setGeneratedPdfReport(null);
       });
-    } catch (err) {
-      console.warn('PDF generation fallback:', err);
-      return null;
-    }
-  }, [patient, doctor, data, customNote, reportType]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, patient, doctor, data, customNote, reportType]);
 
   // Format message text based on report type
   const messageText = useMemo(() => {

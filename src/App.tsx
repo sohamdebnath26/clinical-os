@@ -66,6 +66,34 @@ function ClinicalWorkspaceFallback({ label = 'Loading clinical module...' }: { l
   );
 }
 
+const APP_ROUTES: NavRoute[] = [
+  'dashboard',
+  'patients',
+  'appointments',
+  'prescriptions',
+  'messages',
+  'revenue',
+  'image-analyzer',
+  'ai-assistant',
+  'settings'
+];
+
+// "/patients/pat-123" → patients page with that patient open; unknown paths → dashboard
+function parseAppPath(pathname: string): { route: NavRoute; patientId: string | null } {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts[0] === 'patients' && parts[1]) {
+    let id = parts[1];
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // keep raw
+    }
+    return { route: 'patients', patientId: id };
+  }
+  const route = APP_ROUTES.find(r => r === parts[0]);
+  return { route: route || 'dashboard', patientId: null };
+}
+
 function MainApp() {
   const { doctor, switchRoleSession, logout } = useAuth();
   const isReceptionist = doctor?.role === 'receptionist';
@@ -130,9 +158,37 @@ function MainApp() {
     return () => unsubscribe();
   }, [doctor?.id, doctor?.role]);
 
-  // Navigation & Active views
-  const [currentRoute, setCurrentRoute] = useState<NavRoute>('dashboard');
-  const [activePatientId, setActivePatientId] = useState<string | null>(null);
+  // Navigation & Active views (kept in sync with the address bar: /patients, /patients/<id>, /revenue ...)
+  const [currentRoute, setCurrentRoute] = useState<NavRoute>(() => parseAppPath(window.location.pathname).route);
+  const [activePatientId, setActivePatientId] = useState<string | null>(
+    () => parseAppPath(window.location.pathname).patientId
+  );
+
+  // State → URL: each page gets its own address, so refresh, Back/Forward and bookmarks work
+  const isFirstUrlSync = React.useRef(true);
+  useEffect(() => {
+    const path = activePatientId
+      ? `/patients/${encodeURIComponent(activePatientId)}`
+      : `/${currentRoute}`;
+    if (window.location.pathname !== path) {
+      const url = path + window.location.search + window.location.hash;
+      if (isFirstUrlSync.current) window.history.replaceState(null, '', url);
+      else window.history.pushState(null, '', url);
+    }
+    isFirstUrlSync.current = false;
+  }, [currentRoute, activePatientId]);
+
+  // URL → state: browser Back/Forward
+  useEffect(() => {
+    const onPopState = () => {
+      const { route, patientId } = parseAppPath(window.location.pathname);
+      setCurrentRoute(route);
+      setActivePatientId(patientId);
+      setPatientProfileInitialTab(undefined);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [patientProfileInitialTab, setPatientProfileInitialTab] = useState<TabType | undefined>(undefined);
 
   // Collapsible sidebar state (defaults to sleek compact rail mode; persisted in localStorage)

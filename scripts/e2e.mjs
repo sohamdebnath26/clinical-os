@@ -92,6 +92,19 @@ try {
     }
   });
 
+  await step('Each page has its own address (refresh and Back work)', async () => {
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.goto(`${BASE_URL}/patients/${encodeURIComponent(patient.id)}`);
+    await page.getByRole('button', { name: 'New Consultation' }).waitFor();
+    await page.getByRole('button', { name: /^(Revenue|Ledger)$/ }).first().click();
+    await page.waitForURL(/\/revenue$/);
+    await page.reload();
+    await page.getByText('Practice Revenue & Billing Dashboard').waitFor();
+    await page.goBack();
+    await page.waitForURL(new RegExp(`/patients/${patient.id}$`));
+    await page.getByRole('button', { name: 'New Consultation' }).waitFor();
+  });
+
   await step('Valid session cookie without a stored token restores the session', async () => {
     await page.keyboard.press('Escape').catch(() => {});
     await page.evaluate(() => {

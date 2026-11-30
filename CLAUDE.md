@@ -68,8 +68,11 @@ Logout clears legacy vitals, local drafts and browser-vault copies; valid cookie
 unknown /api/* → JSON 404; robots.txt Disallow all; npm audit clean. Revenue: removed duplicate card with invented fallback
 figures, no estimated MRR/+15%; "MRR" → "Repeat patients (30d)". Dashboard "Follow-ups due" = open follow-up appointments
 (IST); completed visits not "overdue"; ages computed from DOB (patients + appointments); dates en-IN ("30 Nov 2026").
-Still open from audit: static assets served max-age=0 (should be immutable 1y), PDF library loads on login page,
-no page URLs (React Router), small tap targets/faint buttons in dark mode, messy demo data, Dependabot majors
+Speed (30 Nov): hashed /assets cached 1 year (immutable) + reload-once on stale chunk (vite:preloadError in main.tsx);
+pdf-vendor manual chunk removed (it captured Vite's preload helper → login page loaded 600 KB PDF code); WhatsAppShareModal
+builds the PDF only when open, jspdf imported on demand; page URLs without a router: App.tsx parseAppPath + pushState/popstate
+(/dashboard, /patients/<id>, /revenue ...). Still open: small tap targets/faint buttons in dark mode, messy demo data,
+MessagesView PDF falls back to "Sarah Chen, MD Dermatology" as doctor, Dependabot majors
 (#5 @google/genai 3, #6 dotenv 18, #7 motion 14) need testing.
 
 ## Open to-do list (suggested order)

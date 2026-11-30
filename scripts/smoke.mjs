@@ -200,6 +200,24 @@ async function main() {
     expect(stats?.followUpsDue === expected, `followUpsDue ${stats?.followUpsDue}, expected ${expected}`);
   });
 
+  // ---- Speed fixes (30 Nov 2026), read-only ----
+  await check('Login page does not preload PDF code; build files cached for a year', async () => {
+    const html = (await call('GET', '/')).text;
+    expect(!/modulepreload[^>]*(pdf|jspdf|html2canvas)/i.test(html), 'index.html preloads PDF code');
+    const asset = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
+    expect(asset, 'no entry script found in index.html');
+    const res = await fetch(`${BASE_URL}${asset}`);
+    const cc = res.headers.get('cache-control') || '';
+    expect(/max-age=31536000/.test(cc) && /immutable/.test(cc), `entry script Cache-Control is "${cc}"`);
+  });
+  await check('Page addresses (/patients/<id>, /revenue) serve the app', async () => {
+    for (const path of ['/revenue', '/patients/some-id']) {
+      const r = await call('GET', path);
+      expectStatus(r, 200);
+      expect(/<div id="root">/.test(r.text), `${path} did not return the app page`);
+    }
+  });
+
   await check('Receptionist is blocked from clinical routes', async () => {
     const recToken = await login(RECEPTIONIST);
     const r = await call('GET', '/api/prescriptions', { token: recToken });

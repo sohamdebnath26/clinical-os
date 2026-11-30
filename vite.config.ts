@@ -16,9 +16,9 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('jspdf') || id.includes('html2canvas')) {
-              return 'pdf-vendor';
-            }
+            // No manual chunk for jspdf/html2canvas: Vite then puts them in the lazy PDF chunk only.
+            // (A manual pdf-vendor chunk also captured Vite's lazy-load helper, so even the login
+            // page downloaded ~600 KB of PDF code.)
             if (id.includes('recharts')) {
               return 'charts-vendor';
             }
