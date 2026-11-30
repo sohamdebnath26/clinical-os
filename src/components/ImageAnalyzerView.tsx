@@ -56,6 +56,7 @@ import {
   Zap,
   Lock
 } from 'lucide-react';
+import { AiSuggestionNotice } from './AiSuggestionNotice';
 
 interface ImageAnalyzerViewProps {
   initialPatientId?: string | null;
@@ -1069,6 +1070,7 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
             </div>
           ) : (
             <div id="analysis-results-section" className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden animate-in fade-in duration-300">
+              <AiSuggestionNotice className="m-4" />
               {/* TOP BANNER: Primary Diagnosis & Action Bar */}
               <div className="bg-slate-900 text-white p-6 border-b border-slate-800">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">

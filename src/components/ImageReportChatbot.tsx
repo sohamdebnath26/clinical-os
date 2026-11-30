@@ -20,6 +20,7 @@ import {
   Loader2,
   CornerDownLeft
 } from 'lucide-react';
+import { AiSuggestionNotice } from './AiSuggestionNotice';
 
 export interface ReportChatMessage {
   id: string;
@@ -509,6 +510,7 @@ export const ImageReportChatbot: React.FC<ImageReportChatbotProps> = ({
 
         {/* Input Bar with Voice Dictation */}
         <div className="p-4 bg-white">
+          <AiSuggestionNotice className="mb-2" />
           <form
             onSubmit={e => {
               e.preventDefault();

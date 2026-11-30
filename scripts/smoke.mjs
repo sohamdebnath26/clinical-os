@@ -304,6 +304,18 @@ async function main() {
         const back = await call('GET', `/api/patients/${pid}`, { token });
         expect(back.json?.patient?.age === ageFromDob('2000-01-15'), `age ${back.json?.patient?.age}`);
       });
+      await check('AI failure never returns an invented image result', async () => {
+        const tinySkinPng =
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
+        const r = await call('POST', '/api/ai/analyze-image', {
+          token,
+          body: { imageBase64: tinySkinPng, mimeType: 'image/png', patientId: pid }
+        });
+        if (r.status >= 500) {
+          expect(/unavailable/i.test(r.json?.error || ''), `unexpected error: ${r.json?.error}`);
+          expect(!r.json?.analysis, 'an analysis was returned together with an error');
+        }
+      });
       await check('DELETE /api/patients/:id (remove test patient)', async () => {
         const r = await call('DELETE', `/api/patients/${encodeURIComponent(createdId)}`, { token });
         expectStatus(r, 200);

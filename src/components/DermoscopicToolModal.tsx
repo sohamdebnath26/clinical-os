@@ -16,6 +16,7 @@ import {
   Check,
   RotateCcw
 } from 'lucide-react';
+import { AiSuggestionNotice } from './AiSuggestionNotice';
 
 interface DermoscopicToolModalProps {
   imageSrc: string;
@@ -393,6 +394,7 @@ export const DermoscopicToolModal: React.FC<DermoscopicToolModalProps> = ({
                 {aiError && (
                   <p className="text-[11px] text-red-600 mt-1 font-semibold">{aiError}</p>
                 )}
+                {aiResult && <AiSuggestionNotice className="mt-2" />}
               </div>
 
               {/* ABCDE Interactive Criteria Checklist */}

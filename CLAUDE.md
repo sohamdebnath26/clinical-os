@@ -84,6 +84,18 @@ scan if new colours are added); touchscreens get 40px min tap targets (opt out w
 Appointments show the patient's current name/code/mobile (synced in db.refreshAges). Still open: Dependabot majors
 (#5 @google/genai 3, #6 dotenv 18, #7 motion 14) need testing.
 
+## AI safety (30 Nov 2026)
+No invented clinical results: analyzeClinicalImage / compareClinicalImages / assessABCDEAnalysis throw AI_UNAVAILABLE_MESSAGE
+when no model answers (routes return 500 with that text; screens show it). Only the "not a skin photo" quality gate still
+returns without AI. ConsultationModal: getInitialDermSummary returns blanks (it used to pre-fill template findings,
+"94% Match · High", default "Pigmentation / Dark spots"); no "Verified"/"High confidence" before the AI answers.
+AiSuggestionNotice ("AI suggestion, not a diagnosis") on image analyzer, progression, ABCDE, visit AI summary, AI chat,
+image-report chat. Signing a visit with AI content needs the "I have reviewed the AI-generated content" tick; server
+stores aiReviewedAt + aiReviewedBy (from the signed-in doctor).
+Still open (AI): progression "measurements" (erythema/pigment/border indices, diameter mm) default to fixed numbers in
+applyParsedToFallback when not measured; one AI provider + pinned model + de-identified payloads; AI gateway with
+schema-validated output and logging; evaluation set in CI; DPDP consent; CDSCO intended-use wording.
+
 ## Open to-do list (suggested order)
 1. ~~Daily automatic database backups~~ (done).
 2. Error alerts (Sentry or similar); ~~uptime alert~~ (done); Supabase keep-awake (daily backup = daily activity).

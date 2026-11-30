@@ -2128,6 +2128,14 @@ class DatabaseService {
       updatedAt: now
     });
 
+    // Who confirmed the AI review is taken from the signed-in doctor, never from the request
+    if (updates.aiReviewedAt) {
+      consultation.aiReviewedAt = new Date().toISOString();
+      consultation.aiReviewedBy = actor.name;
+    } else {
+      delete consultation.aiReviewedBy;
+    }
+
     // Also persist body markers into global bodyMarkers list if provided
     if (updates.bodyMarkers && updates.bodyMarkers.length > 0) {
       // Remove any previously saved markers for this consultation

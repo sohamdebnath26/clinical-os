@@ -174,6 +174,8 @@ export interface PrescriptionItem {
 
 export interface Consultation {
   id: string;
+  aiReviewedAt?: string; // when the signing doctor confirmed they reviewed AI-generated content
+  aiReviewedBy?: string;
   patientId: string;
   patientCode: string;
   patientName: string;

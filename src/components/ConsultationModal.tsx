@@ -40,6 +40,7 @@ import {
   Calculator,
   AlertTriangle
 } from 'lucide-react';
+import { AiSuggestionNotice } from './AiSuggestionNotice';
 
 interface ConsultationModalProps {
   consultation: Consultation;
@@ -204,139 +205,28 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
   };
 
   // Derive clinical baseline morphology & AI image summary from live consultation state or patient condition
-  const getInitialDermSummary = (overrideContext?: string) => {
-    const primary = (
-      overrideContext ||
-      [
-        diagnoses[0],
-        secondaryDiagnosis,
-        symptoms.join(' '),
-        clinicalNotes.examination,
-        clinicalNotes.plan,
-        consultation.diagnoses?.[0],
-        patient.primaryDiagnosis,
-        consultation.symptoms?.[0],
-        'Pigmentation / Dark spots'
-      ]
-        .filter(Boolean)
-        .join(' ')
-    ).toLowerCase();
-
-    if (primary.includes('acne') || primary.includes('comedo') || primary.includes('pustul')) {
-      return {
-        lesionType: 'Inflammatory papules, pustules & closed comedones',
-        colour: 'Erythematous with post-inflammatory hyperpigmented macules',
-        distribution: 'Bilateral malar cheeks, mandibular jawline & forehead',
-        sizeExtent: '2–5 mm discrete & clustered follicular lesions',
-        borders: 'Well-circumscribed follicular papules, mild perilesional halo',
-        severity: 'Moderate Grade II–III · follicular porphyrin fluorescence',
-        aiObservation:
-          'Follicular-centered erythematous papules and comedones over bilateral cheeks with early post-inflammatory hyperpigmentation; no deep nodulocystic scarring.',
-        aiSummaryTitle: 'Acne (Acne Vulgaris)',
-        aiConfidence: '94% Match · High',
-        leftSpecimenTitle: 'Left cheek',
-        leftSpecimenSummary:
-          'Clustered erythematous papules (3–4 mm) and closed comedones over left malar & buccal region; mild perifollicular erythema.',
-        rightSpecimenTitle: 'Right cheek',
-        rightSpecimenSummary:
-          'Scattered inflammatory papulopustules and residual brown PIH macules over right cheek; orange-red follicular fluorescence on Wood’s lamp.',
-        aiResultNarrative:
-          'AI Vision Summary: Bilateral facial inflammatory papules and comedones consistent with Acne (Acne Vulgaris) with early post-inflammatory hyperpigmentation (PIH). Dermoscopy shows follicular keratin plugs and perifollicular erythema. Recommended: Topical retinoid + benzoyl peroxide/clindamycin regimen and strict photoprotection.',
-        differentials: [
-          'Acne (Acne Vulgaris)',
-          'Rosacea (Papulopustular Rosacea)',
-          'Hair Follicle Infection (Pityrosporum Folliculitis)'
-        ],
-        workup: ['Dermoscopy', "Wood's Lamp Examination"]
-      };
-    }
-
-    if (primary.includes('tinea') || primary.includes('fungal') || primary.includes('ringworm')) {
-      return {
-        lesionType: 'Annular erythematous plaque with active scaly border',
-        colour: 'Erythematous periphery with central clearing',
-        distribution: 'Asymmetrical plaque with peripheral centrifugal spread',
-        sizeExtent: '3–5 cm annular polycyclic plaque',
-        borders: 'Sharply marginated, raised, advancing vesicular-scaly border',
-        severity: 'Moderate · negative coral-red fluorescence on Wood’s lamp',
-        aiObservation:
-          'Well-demarcated annular plaque with Peripheral collarette scaling and central hypopigmented clearing; peripheral dotted vessels on dermoscopy.',
-        aiSummaryTitle: 'Ringworm (Tinea Corporis)',
-        aiConfidence: '95% Match · High',
-        leftSpecimenTitle: 'Left cheek / Primary site',
-        leftSpecimenSummary:
-          'Annular erythematous plaque (4.2 cm) with raised peripheral collarette scale and central clearing; outward centrifugal orientation.',
-        rightSpecimenTitle: 'Right cheek / Contralateral site',
-        rightSpecimenSummary:
-          'Early satellite erythematous maculopapule (1.1 cm) with fine peripheral white scale on dermoscopy.',
-        aiResultNarrative:
-          'AI Vision Summary: Classic annular scaly plaque with advancing raised border and central clearing suggestive of Ringworm (Tinea Corporis). Dermoscopy highlights peripheral inward-facing white scales and dotted vessels. Recommended: 10% KOH mount microscopy and topical/systemic antifungal therapy.',
-        differentials: [
-          'Ringworm (Tinea Corporis)',
-          'Ring-Shaped Dermal Bump Rash (Granuloma Annulare)',
-          'Skin Lupus (Subacute Cutaneous Lupus Erythematosus)'
-        ],
-        workup: ['KOH Mount (Fungal)', 'Dermoscopy']
-      };
-    }
-
-    if (primary.includes('eczema') || primary.includes('atopic') || primary.includes('dermatitis')) {
-      return {
-        lesionType: 'Erythematous scaly patches & lichenified plaques',
-        colour: 'Erythematous to violaceous-brown with fine xerotic scale',
-        distribution: 'Bilateral symmetrical flexural & facial distribution',
-        sizeExtent: '3–6 cm ill-defined coalescing patches',
-        borders: 'Ill-defined, blending into surrounding xerotic skin',
-        severity: 'Moderate · EASI ~9.4 · marked barrier impairment',
-        aiObservation:
-          'Bilateral erythematous plaques with fine white scaling, excoriation marks, and background xerosis; patchy dotted vessels and yellow serocrusts on dermoscopy.',
-        aiSummaryTitle: 'Atopic Eczema (Atopic Dermatitis)',
-        aiConfidence: '92% Match · High',
-        leftSpecimenTitle: 'Left cheek',
-        leftSpecimenSummary:
-          'Ill-defined erythematous scaly patch (3.5 cm) with fine fissuring and superficial excoriations over left malar cheek.',
-        rightSpecimenTitle: 'Right cheek',
-        rightSpecimenSummary:
-          'Symmetrical eczematous patch (3.2 cm) with patchy yellow serocrusts and clustered dotted vessels on dermoscopy.',
-        aiResultNarrative:
-          'AI Vision Summary: Bilateral subacute eczematous patches with xerosis, fine scaling, and focal serocrusts consistent with Atopic Eczema (Atopic Dermatitis). Dermoscopy demonstrates clustered dotted vessels and yellow scaling. Recommended: Intensive ceramide barrier repair + short-course anti-inflammatory topical therapy.',
-        differentials: [
-          'Atopic Eczema (Atopic Dermatitis)',
-          'Allergic Contact Eczema (Allergic Contact Dermatitis)',
-          'Seborrheic Eczema (Seborrheic Dermatitis)'
-        ],
-        workup: ['Patch Test (Allergy)', 'Serum Total IgE']
-      };
-    }
-
-    // Default: Pigmentation / Melasma / Dark spots
-    return {
-      lesionType: 'Macule / Confluent Patch',
-      colour: 'Hyperpigmented light-to-dark brown',
-      distribution: 'Malar cheeks, bilateral centrofacial',
-      sizeExtent: '2–4 cm confluent symmetrical patches',
-      borders: 'Irregular, well-demarcated, non-scaly geographic borders',
-      severity: 'Moderate (mMASI 6.8) · mixed epidermal-dermal on Wood’s lamp',
-      aiObservation:
-        'Bilateral symmetrical hyperpigmented macules and patches over malar prominence; accentuated reticular pigment network with perifollicular sparing on dermoscopy.',
-      aiSummaryTitle: 'Dark Facial Patches (Centrofacial Melasma)',
-      aiConfidence: '94% Match · High',
-      leftSpecimenTitle: 'Left cheek',
-      leftSpecimenSummary:
-        'Confluent brown hyperpigmented macules & patch (3.2 × 2.4 cm) over left malar eminence; regular pseudoreticular pigment network with follicular sparing.',
-      rightSpecimenTitle: 'Right cheek',
-      rightSpecimenSummary:
-        'Symmetrical hyperpigmented patch (2.9 × 2.2 cm) over right malar prominence; partial epidermal contrast enhancement on Wood’s lamp.',
-      aiResultNarrative:
-        'AI Vision Summary: Symmetrical bilateral malar hyperpigmented macules and confluent patches consistent with Dark Facial Patches (Centrofacial Melasma). Dermoscopy shows an accentuated pseudoreticular brown pigment network sparing follicular openings without atypical vessels. Recommended: Broad-spectrum tinted SPF 50+, tyrosinase inhibitor topicals, and Wood’s lamp follow-up.',
-      differentials: [
-        'Dark Facial Patches (Centrofacial Melasma)',
-        'Post-Inflammatory Dark Spots (Post-Inflammatory Hyperpigmentation)',
-        'Sun Spots (Solar Lentigines)'
-      ],
-      workup: ["Wood's Lamp Examination", 'Dermoscopy']
-    };
-  };
+  // Patient safety: no template "AI findings". These fields only hold what the AI actually returned
+  // for this patient's photo, or what the doctor typed. (Previously this pre-filled invented findings,
+  // "94% Match · High" confidence and a default "Pigmentation / Dark spots" diagnosis.)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const getInitialDermSummary = (_overrideContext?: string) => ({
+    lesionType: '',
+    colour: '',
+    distribution: '',
+    sizeExtent: '',
+    borders: '',
+    severity: '',
+    aiObservation: '',
+    aiSummaryTitle: '',
+    aiConfidence: '',
+    leftSpecimenTitle: '',
+    leftSpecimenSummary: '',
+    rightSpecimenTitle: '',
+    rightSpecimenSummary: '',
+    aiResultNarrative: '',
+    differentials: [] as string[],
+    workup: [] as string[]
+  });
 
   const initialDerm = getInitialDermSummary();
 
@@ -716,6 +606,9 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
 
   // Loading states
   const [isSigning, setIsSigning] = useState(false);
+  // Doctor must confirm they reviewed AI-written content before it becomes part of the signed record
+  const [aiReviewed, setAiReviewed] = useState(false);
+  const hasAiContent = Boolean(aiSummary.trim() || aiImageSummaryResult.title);
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isGeneratingImageSummaryAI, setIsGeneratingImageSummaryAI] = useState(false);
   const [summaryRefreshFeedback, setSummaryRefreshFeedback] = useState<string | null>(null);
@@ -883,11 +776,9 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
         // 3. STAGE 1 OPTIMISTIC INSTANT RENDER (<25ms): Immediately update UI with live clinical context + visual metrics
         // so the doctor sees instant response while deep AI vision finishes in the background
         const fallbackContext = getInitialDermSummary();
-        const instantTitle = diagnoses[0] || fallbackContext.aiSummaryTitle;
         const instantSkinRatio = visualMetrics.skinPixelRatio ?? 85;
         const instantLighting = visualMetrics.lightingStatus || 'Optimal';
         const instantLum = visualMetrics.meanLuminance ?? 138;
-        const instantNarrative = `AI Vision Summary (${instantSkinRatio}% Cutaneous Verified · Lighting: ${instantLighting}): ${instantTitle}. ${fallbackContext.leftSpecimenSummary}`;
 
         setSummarySpecimenGatekeeper({
           isValidSkinSpecimen: true,
@@ -897,36 +788,19 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
           qualityWarnings: visualMetrics.qualityWarnings || []
         });
 
+        // Until the AI answers, show that it is working; never a claimed result
         setAiImageSummaryResult(prev => ({
           ...prev,
-          title: instantTitle,
-          confidence: `High Confidence · Verified (${refreshTimeStr})`,
+          title: '',
+          confidence: 'Analysing image…',
           leftSpecimenTitle: imgToAnalyze.bodyArea || imgToAnalyze.caption || prev.leftSpecimenTitle,
-          leftSpecimenSummary: fallbackContext.leftSpecimenSummary,
-          rightSpecimenTitle: images[1]?.bodyArea || images[1]?.caption || 'Photometric & Secondary Assessment',
-          rightSpecimenSummary: fallbackContext.rightSpecimenSummary,
-          narrative: instantNarrative,
-          differentials: fallbackContext.differentials,
-          workup: tests.length > 0 ? tests : fallbackContext.workup
+          leftSpecimenSummary: '',
+          rightSpecimenTitle: images[1]?.bodyArea || images[1]?.caption || '',
+          rightSpecimenSummary: '',
+          narrative: '',
+          differentials: [],
+          workup: tests
         }));
-
-        setDermMorphology({
-          lesionType:
-            visualMetrics.morphologyCategory.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) +
-            ` (${instantTitle})`,
-          colour: `Erythema ${visualMetrics.erythemaIndex}/100 · Melanin ${visualMetrics.pigmentationIndex}/100 (${
-            visualMetrics.dominantColors?.map(c => c.name).join(', ') || 'Cutaneous'
-          })`,
-          distribution: imgToAnalyze.bodyArea || imgToAnalyze.caption || 'Localized anatomical site',
-          sizeExtent: `~${visualMetrics.estimatedDiameterMm || 5.2} mm · Asymmetry ${visualMetrics.asymmetryScore}/100`,
-          borders: `Border Irregularity ${visualMetrics.borderIrregularity}/100 · Sharpness ${
-            visualMetrics.perceivedSharpness ?? 75
-          }/100`,
-          severity: `Lighting: ${instantLighting} (${instantLum}/255) · Fitzpatrick ${
-            visualMetrics.fitzpatrickType || 'Type IV'
-          }`,
-          aiObservation: instantNarrative
-        });
 
         // 4. STAGE 2 FAST AI ENRICHMENT (Cached or Compressed 512px payload)
         const clinicalNotesPayload = [
@@ -989,7 +863,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
           }
 
           const primaryImpression = analysis.primaryImpression || diagnoses[0] || fallbackContext.aiSummaryTitle;
-          const topConfidence = analysis.differentials?.[0]?.confidence || 'High';
+          const topConfidence = analysis.differentials?.[0]?.confidence || '';
           const firstRationale =
             analysis.differentials?.[0]?.rationale ||
             analysis.visualFindings?.[1] ||
@@ -999,14 +873,14 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
             analysis.differentials?.[1]?.rationale ||
             analysis.suggestedManagementPlan ||
             fallbackContext.rightSpecimenSummary;
-          const validNarrative = `AI Vision Summary (${skinRatio}% Cutaneous Verified · Lighting: ${lightingQual}): ${primaryImpression}. ${firstRationale} ${
+          const validNarrative = `AI suggestion (skin detected ${skinRatio}% · lighting: ${lightingQual}): ${primaryImpression}. ${firstRationale} ${
             analysis.suggestedManagementPlan ? `Recommended Plan: ${analysis.suggestedManagementPlan}` : ''
           }`;
 
           setAiImageSummaryResult(prev => ({
             ...prev,
             title: primaryImpression,
-            confidence: `${topConfidence} Confidence · Verified (${refreshTimeStr})`,
+            confidence: `${topConfidence ? `${topConfidence} confidence · ` : ''}AI suggestion, not verified (${refreshTimeStr})`,
             leftSpecimenTitle: imgToAnalyze.bodyArea || imgToAnalyze.caption || prev.leftSpecimenTitle,
             leftSpecimenSummary: firstRationale,
             rightSpecimenTitle: images[1]?.bodyArea || images[1]?.caption || 'Photometric & Secondary Assessment',
@@ -1024,11 +898,14 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
 
           setDermMorphology(prev => ({
             ...prev,
-            lesionType:
-              visualMetrics.morphologyCategory.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) +
-              ` (${primaryImpression})`,
+            lesionType: primaryImpression,
             aiObservation: analysis.visualFindings?.join(' ') || validNarrative
           }));
+        } else {
+          // AI did not answer: say so, never show a guessed result
+          setAiImageSummaryResult(prev => ({ ...prev, title: '', narrative: '', confidence: 'AI unavailable, no result' }));
+          setSummaryRefreshFeedback('AI is unavailable right now, so no image summary was made. Try again in a minute.');
+          return;
         }
 
         setSummaryRefreshFeedback(`⚡ AI Image Summary refreshed (${refreshTimeStr})`);
@@ -1080,7 +957,9 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
 
           setAiImageSummaryResult({
             title: resolvedTitle,
-            confidence: `${parsedData.aiImageSummaryResult?.confidence || refreshed.aiConfidence} · Refreshed ${refreshTimeStr}`,
+            confidence: parsedData.aiImageSummaryResult?.confidence
+              ? `${parsedData.aiImageSummaryResult.confidence} · Refreshed ${refreshTimeStr}`
+              : '',
             leftSpecimenTitle:
               selectedSummarySpecimen === 'right'
                 ? 'Right cheek (Selected)'
@@ -1662,6 +1541,10 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
 
   // Sign & Finish Handler
   const handleSignAndFinish = async () => {
+    if (hasAiContent && !aiReviewed) {
+      setError('Please tick "I have reviewed the AI-generated content" before signing.');
+      return;
+    }
     setIsSigning(true);
     setError(null);
 
@@ -1784,7 +1667,8 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
         images,
         followUp,
         prescriptions: finalPrescriptions,
-        aiSummary: finalSummary
+        aiSummary: finalSummary,
+        ...(hasAiContent ? { aiReviewedAt: new Date().toISOString() } : {})
       });
 
       // Celebration confetti
@@ -2807,6 +2691,17 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back to Review &amp; Sign</span>
                 </button>
+                {hasAiContent && (
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-900 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-teal-700"
+                      checked={aiReviewed}
+                      onChange={e => setAiReviewed(e.target.checked)}
+                    />
+                    I have reviewed the AI-generated content
+                  </label>
+                )}
                 <button
                   type="button"
                   onMouseDown={e => e.preventDefault()}
@@ -4445,6 +4340,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                         >
                           {aiImageSummaryResult.title}
                         </h4>
+                        {aiImageSummaryResult.title && <AiSuggestionNotice className="mt-2" />}
                       </div>
 
                       <button
@@ -5049,6 +4945,17 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
               <WhatsAppIcon className="w-3.5 h-3.5 fill-white" />
               <span>WhatsApp</span>
             </button>
+            {hasAiContent && (
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-900 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-teal-700"
+                  checked={aiReviewed}
+                  onChange={e => setAiReviewed(e.target.checked)}
+                />
+                I have reviewed the AI-generated content
+              </label>
+            )}
             <button
               type="button"
               onMouseDown={e => e.preventDefault()}

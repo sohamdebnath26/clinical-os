@@ -40,6 +40,7 @@ import {
   SlidersHorizontal,
   Layers
 } from 'lucide-react';
+import { AiSuggestionNotice } from './AiSuggestionNotice';
 
 const MEDICAL_MODALITIES: MedicalImageModality[] = [
   'Clinical Photo',
@@ -1284,6 +1285,7 @@ export const LesionProgressionModal: React.FC<LesionProgressionModalProps> = ({
           {/* Results Display with Dual Image Extractions, Minor AI Suggestions & Editable Summary */}
           {result && (
             <div className="p-5 rounded-2xl bg-teal-50/60 border border-teal-200 space-y-4 animate-in fade-in">
+              <AiSuggestionNotice />
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   {(

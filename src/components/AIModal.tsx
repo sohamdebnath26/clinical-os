@@ -20,6 +20,7 @@ import {
   Loader2,
   Check
 } from 'lucide-react';
+import { AiSuggestionNotice } from './AiSuggestionNotice';
 
 interface AIModalProps {
   onClose: () => void;
@@ -560,6 +561,7 @@ export const AIModal: React.FC<AIModalProps> = ({
             </div>
           )}
 
+          <AiSuggestionNotice className="mb-2" />
           {/* Typebar Form */}
           <form
             onSubmit={e => {

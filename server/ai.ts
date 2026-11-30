@@ -2038,6 +2038,11 @@ function normalizeAnalysisResultTerms(result: AIImageAnalysisResult): AIImageAna
   };
 }
 
+// Patient safety: when no AI model answers, we never invent a clinical result (diagnoses, scores, progression).
+// The caller gets this error and the screen shows "AI unavailable, try again".
+export const AI_UNAVAILABLE_MESSAGE =
+  'AI is unavailable right now, so no result was generated. Please try again in a minute.';
+
 export async function analyzeClinicalImage(params: AnalyzeImageParams): Promise<AIImageAnalysisResult> {
   const ai = getAIClient();
   const hasOpenRouter = Boolean((process.env.OPENROUTER_API_KEY || '').trim());
@@ -2423,8 +2428,8 @@ Return ONLY a valid, raw JSON object (strictly no markdown formatting, no code f
     }
   }
 
-  // Adaptive clinical computer vision analysis when live provider is unavailable
-  return generateAdaptiveClinicalImageAnalysis(params, resolvedMetrics);
+  // No AI model answered: do not invent diagnoses from pixel statistics
+  throw new Error(AI_UNAVAILABLE_MESSAGE);
 }
 
 // ==========================================
@@ -3290,7 +3295,8 @@ Return strictly valid raw JSON (no markdown formatting, no code fences):
     }
   }
 
-  return fallback;
+  // No AI model answered: do not invent a progression result
+  throw new Error(AI_UNAVAILABLE_MESSAGE);
 }
 
 // ==========================================
@@ -3570,7 +3576,8 @@ Return ONLY a raw JSON object (strictly no markdown, no code fences):
     }
   }
 
-  return generateABCDEFallback(params);
+  // No AI model answered: do not invent an ABCDE (melanoma risk) score
+  throw new Error(AI_UNAVAILABLE_MESSAGE);
 }
 
 // ==========================================

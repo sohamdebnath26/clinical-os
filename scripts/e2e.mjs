@@ -79,6 +79,9 @@ try {
 
   await step('Consultation is signed', async () => {
     await page.getByRole('button', { name: '5. Review & Sign' }).click();
+    // If the visit holds AI-written text, the doctor must confirm the review before signing
+    const review = page.getByLabel('I have reviewed the AI-generated content').last();
+    if (await review.isVisible().catch(() => false)) await review.check();
     await page.getByRole('button', { name: 'Sign & finish' }).click();
     await page.getByText('Consultation signed and saved').waitFor();
   });
