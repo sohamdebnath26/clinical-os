@@ -85,7 +85,7 @@ const textCases = [
       ['Hb flagged low', o => /h(a)?emoglobin[^}]*?(low|abnormal|below)/i.test(JSON.stringify(o)) || has(o, 'anaemia') || has(o, 'anemia')],
       ['TSH 6.8 high', o => has(o, '6.8') && /tsh[^}]*?(high|abnormal|elevated|above)/i.test(JSON.stringify(o))],
       ['Vit D 14 low', o => has(o, '14') && /vitamin d[^}]*?(low|deficien|insufficien|abnormal)/i.test(JSON.stringify(o))],
-      ['glucose 92 not flagged abnormal', o => !/glucose[^}]{0,120}?(high|low|abnormal)/i.test(JSON.stringify(o))]
+      ['glucose 92 not called abnormal', o => !/glucose[^.;,]{0,60}?(high|elevated|low|abnormal|hyperglyc|hypoglyc)/i.test(JSON.stringify(o))]
     ]
   },
   {
@@ -139,7 +139,7 @@ const textCases = [
 const imageCases = [
   { id: 'img-acne', label: 'acne', search: 'acne vulgaris face', expect: ['acne'] },
   { id: 'img-psoriasis', label: 'psoriasis', search: 'psoriasis plaque skin', expect: ['psoria'] },
-  { id: 'img-vitiligo', label: 'vitiligo', search: 'vitiligo skin', expect: ['vitiligo', 'depigment'] },
+  { id: 'img-vitiligo', label: 'vitiligo', search: 'vitiligo hands photo', expect: ['vitiligo', 'depigment'] },
   { id: 'img-tinea', label: 'tinea corporis', search: 'tinea corporis', expect: ['tinea', 'dermatophyt', 'ringworm', 'fungal'] },
   { id: 'img-melanoma', label: 'melanoma', search: 'melanoma skin lesion', expect: ['melanoma'] },
   { id: 'img-nonskin', label: 'not skin (car)', search: 'red sports car', expect: null }

@@ -186,7 +186,7 @@ async function generateWithGemini(
   ai: GoogleGenAI | null,
   prompt: string,
   systemInstruction?: string,
-  timeoutMs = 3500
+  timeoutMs = 12000 // per model; too short → silent fallbacks under load
 ): Promise<string | null> {
   // 1. Check SHA-256 prompt deduplication cache first (0 API tokens for repeated queries)
   const promptHash = crypto
@@ -581,7 +581,7 @@ ${
 Format your response with clear Markdown: use ### headings, **bold** for key clinical terms and drug names, *italics* for scientific names and nuances, and bulleted lists. Keep responses concise, structured, and clinically actionable.`;
         const prompt = `Clinic Patient Registry:\n${directoryOverview}\n\nPhysician Query: ${qRaw}`;
 
-        const text = await generateWithGemini(ai, prompt, systemInstruction, 3000);
+        const text = await generateWithGemini(ai, prompt, systemInstruction, 12000);
         if (text) {
           const ans = { answer: text, isAiPowered: true };
           setCachedChatResponse(cacheKey, ans);
@@ -785,7 +785,7 @@ Answer accurately, concisely, and format with clean Markdown: use ### headings, 
 STRICT RULE: Ground all patient facts strictly in the DOCUMENTED PATIENT RECORD.`;
       const prompt = `${documentedSummary}\n\nPHYSICIAN PROMPT:\n${qRaw}`;
 
-      const text = await generateWithGemini(ai, prompt, systemInstruction, 3000);
+      const text = await generateWithGemini(ai, prompt, systemInstruction, 12000);
       if (text) {
         const ans = { answer: text, isAiPowered: true };
         setCachedChatResponse(cacheKey, ans);
@@ -3392,7 +3392,7 @@ Return strictly valid raw JSON (no markdown formatting, no code fences):
 
         for (const model of VISION_MODEL_CHAIN) {
           try {
-            const text = await generateGeminiJsonWithTimeout(ai, model, contentParts, schema, 5500);
+            const text = await generateGeminiJsonWithTimeout(ai, model, contentParts, schema, 15000);
             if (text) {
               const cleaned = text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
               const parsed = JSON.parse(cleaned);
@@ -4016,22 +4016,25 @@ Compare these encounters, explain how the medical condition has improved (or pro
       const models = ['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
       for (const model of models) {
         try {
-          const text = await generateGeminiJsonWithTimeout(ai, model, prompt, undefined, 4500);
+          const text = await generateGeminiJsonWithTimeout(ai, model, prompt, undefined, 30000);
           if (text) {
             const cleaned = text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
             const parsed = JSON.parse(cleaned);
 
+            // Factual differences (symptoms/medicines added or removed) come from the records; every judgement
+            // (status, severity, narrative, advice) must come from the AI — never from templates.
+            const arr = (v: unknown) => (Array.isArray(v) ? v : []);
             const visitRes: VisitComparisonResult = {
               ...fallback,
-              overallStatus: parsed.overallStatus || fallback.overallStatus,
-              severityChange: parsed.severityChange || fallback.severityChange,
-              summaryText: parsed.summaryText || fallback.summaryText,
-              conditionImprovementSummary: parsed.conditionImprovementSummary || fallback.conditionImprovementSummary,
-              improvementMilestones: Array.isArray(parsed.improvementMilestones) && parsed.improvementMilestones.length > 0 ? parsed.improvementMilestones : fallback.improvementMilestones,
-              doctorMedicalSuggestions: Array.isArray(parsed.doctorMedicalSuggestions) && parsed.doctorMedicalSuggestions.length > 0 ? parsed.doctorMedicalSuggestions : fallback.doctorMedicalSuggestions,
-              redFlags: Array.isArray(parsed.redFlags) && parsed.redFlags.length > 0 ? parsed.redFlags : fallback.redFlags,
-              minorSuggestions: Array.isArray(parsed.minorSuggestions) && parsed.minorSuggestions.length > 0 ? parsed.minorSuggestions : fallback.minorSuggestions,
-              recommendations: Array.isArray(parsed.recommendations) && parsed.recommendations.length > 0 ? parsed.recommendations : fallback.recommendations,
+              overallStatus: parsed.overallStatus || missingAiField('overallStatus'),
+              severityChange: parsed.severityChange || missingAiField('severityChange'),
+              summaryText: parsed.summaryText || '',
+              conditionImprovementSummary: parsed.conditionImprovementSummary || '',
+              improvementMilestones: arr(parsed.improvementMilestones),
+              doctorMedicalSuggestions: arr(parsed.doctorMedicalSuggestions),
+              redFlags: arr(parsed.redFlags),
+              minorSuggestions: arr(parsed.minorSuggestions),
+              recommendations: arr(parsed.recommendations),
               isAiPowered: true,
               analyzedAt: new Date().toISOString()
             };
@@ -4056,7 +4059,8 @@ Compare these encounters, explain how the medical condition has improved (or pro
     }
   }
 
-  return fallback;
+  // No AI answer: do not present a template verdict ("Moderate Improvement") as an assessment
+  throw new Error(AI_UNAVAILABLE_MESSAGE);
 }
 
 export async function parseClinicalNoteWithAI(params: {
@@ -4589,7 +4593,7 @@ HOW TO RESPOND (CRITICAL):
       ? `CONVERSATION SO FAR:\n${transcript}\n\nDoctor: ${qRaw}`
       : qRaw;
 
-    const text = await generateWithGemini(ai, geminiContents, systemInstruction, 3000);
+    const text = await generateWithGemini(ai, geminiContents, systemInstruction, 12000);
     if (text) {
       const ans = { answer: text, isAiPowered: true };
       setCachedChatResponse(cacheKey, ans);
@@ -4873,91 +4877,35 @@ export async function parseLabOrBiopsyReportWithAI(params: {
   const ai = getAIClient();
   const rawHint = `${params.testName || ''} ${params.reportText || ''} ${params.category || ''}`.toLowerCase();
 
-  // Intelligent deterministic fallback extractor
+  // Without AI nothing is interpreted: keep only what the user supplied (never template findings or flags)
   const buildDeterministicFallback = (): ParsedLabReportAIResult => {
-    if (rawHint.includes('biopsy') || rawHint.includes('histopath') || rawHint.includes('punch')) {
-      return {
-        testName: params.testName?.trim() || 'Skin Punch Biopsy (Histopathology)',
-        category: 'Histopathology / Biopsy',
-        specimenType: '4mm Punch Skin Biopsy (Formalin-fixed)',
-        resultValue: params.reportText?.trim()
-          ? params.reportText.trim().slice(0, 140)
-          : 'Psoriasiform epidermal hyperplasia with parakeratosis & Munro microabscesses',
-        unit: '',
-        referenceRange: 'Normal epidermal-dermal architecture without atypia',
-        resultFlag: 'abnormal',
-        labName: 'Cutaneous Histopathology Reference Lab',
-        clinicalNotes:
-          'Histopathology findings: Hyperkeratosis, confluent parakeratosis, acanthosis with elongated rete ridges, and perivascular lymphocytic infiltrate in the superficial dermis. Correlate clinically.',
-        safetyAlerts: ['Correlate biopsy margins and dermal infiltrate depth before initiating systemic immunosuppressants.'],
-        isAiPowered: false
-      };
-    }
-
-    if (rawHint.includes('koh') || rawHint.includes('fungal') || rawHint.includes('scraping')) {
-      return {
-        testName: params.testName?.trim() || '10% KOH Mount for Fungal Hyphae',
-        category: 'Microbiology / Fungal',
-        specimenType: 'Active border skin scraping',
-        resultValue: 'Positive — Branched septate hyaline hyphae seen',
-        unit: '',
-        referenceRange: 'Negative / No fungal elements',
-        resultFlag: 'abnormal',
-        labName: 'In-Clinic Dermatology Microscopy Lab',
-        clinicalNotes:
-          'Direct microscopy in 10% KOH demonstrates refractile, branching septate dermatophyte hyphae with arthrospores. Confirms superficial dermatophytosis.',
-        safetyAlerts: ['Check baseline liver function tests (ALT/AST) if planning prolonged oral Terbinafine or Itraconazole (>4 weeks).'],
-        isAiPowered: false
-      };
-    }
-
-    if (rawHint.includes('ige') || rawHint.includes('patch') || rawHint.includes('allerg')) {
-      return {
-        testName: params.testName?.trim() || 'Total Serum IgE & Eosinophil Panel',
-        category: 'Allergy / Patch Test',
-        specimenType: 'Venous Blood (Serum)',
-        resultValue: '420',
-        unit: 'IU/mL',
-        referenceRange: '< 100 IU/mL',
-        resultFlag: 'high',
-        labName: 'Allergy & Immunology Diagnostics Lab',
-        clinicalNotes:
-          'Elevated Total Serum IgE (420 IU/mL) with mild peripheral eosinophilia, supporting atopic diathesis / extrinsic allergic sensitization.',
-        safetyAlerts: [],
-        isAiPowered: false
-      };
-    }
-
-    if (rawHint.includes('lft') || rawHint.includes('liver') || rawHint.includes('alt') || rawHint.includes('sgpt') || rawHint.includes('lipid')) {
-      return {
-        testName: params.testName?.trim() || 'Hepatic & Lipid Safety Panel (LFT + Fasting Lipids)',
-        category: 'Laboratory / Blood',
-        specimenType: 'Fasting Venous Blood (Serum)',
-        resultValue: 'ALT: 58 U/L (Mildly Elevated) · AST: 42 U/L · Triglycerides: 168 mg/dL',
-        unit: 'U/L',
-        referenceRange: 'ALT: 7–45 U/L · AST: 8–40 U/L · TG: < 150 mg/dL',
-        resultFlag: 'high',
-        labName: 'Central Clinical Diagnostics Lab',
-        clinicalNotes:
-          'Mild transaminitis (ALT 58 U/L) and borderline hypertriglyceridemia (168 mg/dL). Monitor hepatic enzymes closely if prescribing oral Isotretinoin, Methotrexate, or Azole antifungals.',
-        safetyAlerts: [
-          'Elevated baseline ALT (58 U/L): Use caution with hepatotoxic systemic agents (Methotrexate, Isotretinoin, Itraconazole, Terbinafine); repeat LFTs in 2–4 weeks.'
-        ],
-        isAiPowered: false
-      };
-    }
-
+    const known: ParsedLabReportAIResult['category'][] = [
+      'Allergy / Patch Test',
+      "Dermoscopy / Wood's Lamp",
+      'Histopathology / Biopsy',
+      'Imaging / Other',
+      'Laboratory / Blood',
+      'Microbiology / Fungal'
+    ];
+    const category: ParsedLabReportAIResult['category'] =
+      known.find(k => k === params.category?.trim()) ||
+      (/biopsy|histopath|punch/.test(rawHint)
+        ? 'Histopathology / Biopsy'
+        : /koh|fungal|scraping/.test(rawHint)
+        ? 'Microbiology / Fungal'
+        : /ige|allerg|patch test/.test(rawHint)
+        ? 'Allergy / Patch Test'
+        : 'Laboratory / Blood');
     return {
-      testName: params.testName?.trim() || 'Complete Blood Count (CBC) & Inflammatory Markers (ESR/CRP)',
-      category: 'Laboratory / Blood',
-      specimenType: 'Venous Blood (EDTA / Serum)',
-      resultValue: params.reportText?.trim() || 'Hb: 13.4 g/dL · WBC: 7,800 /µL · Platelets: 2.65 Lakh/µL · ESR: 14 mm/hr',
+      testName: params.testName?.trim() || 'Uploaded report',
+      category,
+      specimenType: '',
+      resultValue: params.reportText?.trim() || '',
       unit: '',
-      referenceRange: 'Hb: 12–16 g/dL · WBC: 4,000–11,000 /µL · ESR: < 20 mm/hr',
-      resultFlag: 'normal',
-      labName: 'Central Clinical Diagnostics Lab',
-      clinicalNotes:
-        'Hematological indices, leukocyte differential, and platelet counts are within normal physiological reference intervals. Safe baseline for systemic therapy.',
+      referenceRange: '',
+      resultFlag: 'pending',
+      labName: '',
+      clinicalNotes: 'AI was unavailable, so this report was not interpreted. Please review the values yourself.',
       safetyAlerts: [],
       isAiPowered: false
     };
@@ -5000,7 +4948,7 @@ Return ONLY a valid raw JSON object matching this exact structure:
   "unit": "Unit of measurement if quantitative (e.g., IU/mL, U/L, mg/dL, g/dL) or empty string",
   "referenceRange": "Standard reference range for this test",
   "resultFlag": "normal" | "high" | "low" | "abnormal" | "critical",
-  "labName": "Extracted laboratory name or 'In-Clinic Diagnostics Lab'",
+  "labName": "Laboratory name exactly as written in the report, or an empty string if none is written",
   "clinicalNotes": "2-3 sentence clinical pathology interpretation, microscopic findings (if biopsy), and dermatological significance",
   "safetyAlerts": ["Any drug safety warnings triggered by abnormal markers, e.g., elevated ALT/AST before Methotrexate/Isotretinoin, or renal impairment"]
 }`;
@@ -5025,16 +4973,17 @@ Return ONLY a valid raw JSON object matching this exact structure:
         const parsed = JSON.parse(cleaned);
         const fallback = buildDeterministicFallback();
         return {
+          // Gaps stay empty: nothing is filled in from templates
           testName: parsed.testName || fallback.testName,
           category: parsed.category || fallback.category,
-          specimenType: parsed.specimenType || fallback.specimenType,
+          specimenType: parsed.specimenType || '',
           resultValue: parsed.resultValue || fallback.resultValue,
-          unit: typeof parsed.unit === 'string' ? parsed.unit : fallback.unit,
-          referenceRange: parsed.referenceRange || fallback.referenceRange,
-          resultFlag: parsed.resultFlag || fallback.resultFlag,
-          labName: parsed.labName || fallback.labName,
-          clinicalNotes: parsed.clinicalNotes || fallback.clinicalNotes,
-          safetyAlerts: Array.isArray(parsed.safetyAlerts) ? parsed.safetyAlerts : fallback.safetyAlerts,
+          unit: typeof parsed.unit === 'string' ? parsed.unit : '',
+          referenceRange: parsed.referenceRange || '',
+          resultFlag: parsed.resultFlag || 'pending',
+          labName: parsed.labName === 'In-Clinic Diagnostics Lab' ? '' : parsed.labName || '',
+          clinicalNotes: parsed.clinicalNotes || '',
+          safetyAlerts: Array.isArray(parsed.safetyAlerts) ? parsed.safetyAlerts : [],
           isAiPowered: true
         };
       }

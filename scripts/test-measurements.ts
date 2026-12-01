@@ -1,6 +1,6 @@
 // Patient-safety test: progression comparisons must never show invented measurements.
 // Run: npx tsx scripts/test-measurements.ts
-import { keepOnlyMeasuredProgressionData, extractBufferVisualMetrics, isMeasuredVisualMetrics } from '../server/ai.js';
+import { keepOnlyMeasuredProgressionData, extractBufferVisualMetrics, isMeasuredVisualMetrics, parseLabOrBiopsyReportWithAI, comparePatientVisits, AI_UNAVAILABLE_MESSAGE } from '../server/ai.js';
 
 let failed = 0;
 const check = (name: string, ok: boolean) => {
@@ -51,6 +51,27 @@ const red = measured.improvementMetrics?.find(m => /Redness/.test(m.parameter));
 check('measured → real values used, never swapped to fit the AI verdict', red?.pastValue === '30/100' && red?.currentValue === '60/100' && red?.status === 'worsened');
 check('measured → snapshot shows measured values', measured.pastImageExtraction?.erythemaIndex === 30 && measured.currentImageExtraction?.erythemaIndex === 60);
 check('measured → still no diameter in mm', measured.currentImageExtraction?.estimatedDiameterMm === undefined);
+
+// ---- No AI available: nothing may be invented ----
+delete process.env.GEMINI_API_KEY;
+delete process.env.GEMINI_API_KEYS;
+delete process.env.GROQ_API_KEY;
+const biopsy = await parseLabOrBiopsyReportWithAI({ testName: 'Skin punch biopsy', reportText: '' });
+check(
+  'lab parser without AI: no template findings, flag pending, no lab name',
+  !/munro|parakeratosis|psoriasiform/i.test(JSON.stringify(biopsy)) && biopsy.resultFlag === 'pending' && biopsy.labName === '' && biopsy.isAiPowered === false
+);
+let visitThrew = '';
+try {
+  await comparePatientVisits({
+    patient: { id: 'p', fullName: 'Test', age: 30, gender: 'Female' } as any,
+    visitA: { id: 'a', consultationDate: '2026-11-01T10:00:00Z', symptoms: ['itch'], diagnoses: ['Eczema'], prescriptions: [], tests: [], clinicalNotes: {} } as any,
+    visitB: { id: 'b', consultationDate: '2026-11-20T10:00:00Z', symptoms: [], diagnoses: ['Eczema'], prescriptions: [], tests: [], clinicalNotes: {} } as any
+  } as any);
+} catch (e) {
+  visitThrew = (e as Error).message;
+}
+check('visit comparison without AI: "AI unavailable", not a template verdict', visitThrew === AI_UNAVAILABLE_MESSAGE);
 
 console.log(`\n${failed ? failed + ' failed' : 'all passed'}`);
 process.exit(failed ? 1 : 0);

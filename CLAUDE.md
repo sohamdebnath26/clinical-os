@@ -98,6 +98,14 @@ bytes — NOT a measurement; old untagged ones detected by recomputing). AI prom
 keepOnlyMeasuredProgressionData: comparison numbers only when both photos were pixel-measured, never swapped; size in
 mm never shown from photos (no scale); ABCDE diameter = doctor's caliper, else AI, else 0 (shown "not measured").
 npm run test:measurements guards this.
+AI accuracy check (1 Dec): .github/workflows/ai-eval.yml + scripts/ai-eval.mjs (manual): known-answer text cases, 6
+Wikimedia images, comparison against a no-AI copy (silent fallbacks), `ops ai-models` lists models the keys can use.
+Result 1 Dec: text 22/23 (miss = scoring rule), images 4/4 real photos correct (top-1), car rejected; ~5 s text,
+17–45 s images (default "thinking"). Groq llama-3.3-70b-versatile no longer offered (skipped 1 h on 404).
+No invented AI content (1 Dec): image analysis never defaults to "Atopic Eczema"/stock plan (missingAiField → next
+model); lab parser without AI returns only the user's text (flag pending, no template histology/lab names) and the AI
+path doesn't fill gaps from templates; visit comparison throws AI_UNAVAILABLE_MESSAGE instead of a template
+"Moderate Improvement"; AI time limits raised (3–5.5 s → 12–30 s per model). test:measurements covers these.
 Still open (AI): one AI provider + pinned model + de-identified payloads; AI gateway with
 schema-validated output and logging; evaluation set in CI; DPDP consent; CDSCO intended-use wording.
 
