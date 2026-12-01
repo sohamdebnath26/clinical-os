@@ -185,6 +185,7 @@ for (const c of textCases) {
       (sameAsNoAI ? '  ⚠ identical to no-AI fallback' : '') +
       (pass < scored.length ? `  missed: ${scored.filter(s => !s.ok).map(s => s.name).join('; ')}` : '')
   );
+  if (pass < scored.length) console.log(`    output: ${JSON.stringify(out).slice(0, 1500)}`);
 }
 
 function stripVolatile(o) {
@@ -213,6 +214,9 @@ for (const c of imageCases) {
     `${ok ? '✓' : '✗'} ${c.id.padEnd(16)} expected ${c.label.padEnd(16)} → ${r.status === 200 ? `"${primary}"${diffs.length ? ` | ${diffs.join(' | ')}` : ''}` : `HTTP ${r.status}: ${(r.json?.error || r.text).slice(0, 120)}`}  (${r.ms} ms, AI=${a?.isAiPowered})`
   );
   console.log(`    image: ${img.title}`);
+  if (!top1 && c.expect && a) {
+    console.log(`    detail: ${JSON.stringify({ visualFindings: a.visualFindings?.slice(0, 3), quality: a.qualityAssessmentNotes || a.visualMetrics?.rejectionReason, redFlags: a.redFlags?.slice(0, 2) }).slice(0, 800)}`);
+  }
 }
 
 if (firstImage) {

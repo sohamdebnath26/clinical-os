@@ -148,7 +148,7 @@ async function generateWithGroq(
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
+          model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
           temperature,
           ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
           messages
@@ -168,6 +168,11 @@ async function generateWithGroq(
         if (response.status === 429 || response.status === 401 || response.status === 403) {
           groqKeyCooldownUntil.set(groqKey, Date.now() + 60 * 1000);
           continue; // Try next Groq key in pool immediately
+        }
+        if ((response.status === 404 || response.status === 400) && /model/i.test(errText)) {
+          // Retired/unknown model: skip Groq for an hour instead of failing on every request
+          groqKeyCooldownUntil.set(groqKey, Date.now() + 60 * 60 * 1000);
+          continue;
         }
       }
     } catch (err) {
@@ -1041,6 +1046,11 @@ export interface AnalyzeImageParams {
  * ("file-hash") are placeholders, never measurements. Older stored placeholders carry no tag, so they are detected
  * by recomputing them from the same image.
  */
+/** An AI reply missing a required field is treated as a failed answer (next model is tried) — never filled in. */
+function missingAiField(field: string): never {
+  throw new Error(`AI reply had no ${field}`);
+}
+
 export function isMeasuredVisualMetrics(
   metrics: VisualMorphologyMetrics | undefined,
   imageBase64?: string,
@@ -2290,13 +2300,13 @@ Return ONLY a valid, raw JSON object (strictly no markdown formatting, no code f
 
               const finalResult = normalizeAnalysisResultTerms({
                 id: `ai_img_${Date.now()}`,
-                primaryImpression: parsed.primaryImpression || (isValidSkin ? 'Atopic Eczema (Atopic Dermatitis)' : 'Non-Cutaneous Image Detected (Invalid Skin Specimen)'),
+                primaryImpression: parsed.primaryImpression || (isValidSkin ? missingAiField('primaryImpression') : 'Non-Cutaneous Image Detected (Invalid Skin Specimen)'),
                 differentials: Array.isArray(parsed.differentials) ? parsed.differentials : [],
                 visualFindings: Array.isArray(parsed.visualFindings) ? parsed.visualFindings : [],
-                timelineCorrelation: parsed.timelineCorrelation || 'Correlated with patient longitudinal record.',
+                timelineCorrelation: parsed.timelineCorrelation || '',
                 redFlags: Array.isArray(parsed.redFlags) ? parsed.redFlags : [],
                 recommendedInvestigations: Array.isArray(parsed.recommendedInvestigations) ? parsed.recommendedInvestigations : [],
-                suggestedManagementPlan: parsed.suggestedManagementPlan || 'Continue standard clinical management and monitoring.',
+                suggestedManagementPlan: parsed.suggestedManagementPlan || '',
                 disclaimer: parsed.disclaimer || 'AI diagnostic decision support tool. Final clinical judgment rests with the treating physician.',
                 analyzedAt: new Date().toISOString(),
                 isAiPowered: true,
@@ -2416,13 +2426,13 @@ Return ONLY a valid, raw JSON object (strictly no markdown formatting, no code f
 
                 const finalResult = normalizeAnalysisResultTerms({
                   id: `ai_img_${Date.now()}`,
-                  primaryImpression: parsed.primaryImpression || (isValidSkin ? 'Atopic Eczema (Atopic Dermatitis)' : 'Non-Cutaneous Image Detected (Invalid Skin Specimen)'),
+                  primaryImpression: parsed.primaryImpression || (isValidSkin ? missingAiField('primaryImpression') : 'Non-Cutaneous Image Detected (Invalid Skin Specimen)'),
                   differentials: Array.isArray(parsed.differentials) ? parsed.differentials : [],
                   visualFindings: Array.isArray(parsed.visualFindings) ? parsed.visualFindings : [],
-                  timelineCorrelation: parsed.timelineCorrelation || 'Correlated with patient longitudinal record.',
+                  timelineCorrelation: parsed.timelineCorrelation || '',
                   redFlags: Array.isArray(parsed.redFlags) ? parsed.redFlags : [],
                   recommendedInvestigations: Array.isArray(parsed.recommendedInvestigations) ? parsed.recommendedInvestigations : [],
-                  suggestedManagementPlan: parsed.suggestedManagementPlan || 'Continue standard clinical management and monitoring.',
+                  suggestedManagementPlan: parsed.suggestedManagementPlan || '',
                   disclaimer: parsed.disclaimer || 'AI diagnostic decision support tool. Final clinical judgment rests with the treating physician.',
                   analyzedAt: new Date().toISOString(),
                   isAiPowered: true,
