@@ -370,7 +370,7 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
       });
 
       setAnalysisResult(res.analysis);
-      if (res.analysis.visualMetrics) {
+      if (res.analysis.visualMetrics && res.analysis.visualMetrics.source !== 'file-hash') {
         setVisualMetrics(res.analysis.visualMetrics);
       }
       if (res.patient && !selectedPatient) {
@@ -949,8 +949,10 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                     <div className="font-bold text-slate-800 font-mono">{visualMetrics.borderIrregularity}/100</div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-slate-400">Est. Size</div>
-                    <div className="font-bold text-slate-800 font-mono">~{visualMetrics.estimatedDiameterMm || 5.0}mm</div>
+                    <div className="text-[10px] text-slate-400">Size</div>
+                    <div className="font-semibold text-slate-500 text-[11px]" title="A photo has no scale, so size in mm can't be measured from it. Use the dermoscopy caliper.">
+                      Needs a scale
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1221,7 +1223,7 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                 {abcdeResult && (
                   <div className="mt-3 px-3 py-2 rounded-lg bg-slate-800/90 border border-slate-700 text-xs flex items-center justify-between">
                     <span>
-                      <strong className="text-teal-300">ABCDE Score: {abcdeResult.totalScore}/9</strong> · {abcdeResult.riskLevel} · Diameter: {abcdeResult.diameterMm.toFixed(1)} mm
+                      <strong className="text-teal-300">ABCDE Score: {abcdeResult.totalScore}/9</strong> · {abcdeResult.riskLevel} · Diameter: {abcdeResult.diameterMm > 0 ? `${abcdeResult.diameterMm.toFixed(1)} mm` : 'not measured'}
                     </span>
                     <button
                       type="button"

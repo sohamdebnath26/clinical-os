@@ -1034,6 +1034,37 @@ export interface AnalyzeImageParams {
 /**
  * Extracts visual morphology metrics directly from image buffer when client metrics are not supplied.
  */
+/**
+ * True only for metrics measured from the photo's pixels (browser analyzer). Values derived from the file's bytes
+ * ("file-hash") are placeholders, never measurements. Older stored placeholders carry no tag, so they are detected
+ * by recomputing them from the same image.
+ */
+export function isMeasuredVisualMetrics(
+  metrics: VisualMorphologyMetrics | undefined,
+  imageBase64?: string,
+  mimeType?: string
+): metrics is VisualMorphologyMetrics {
+  if (!metrics) return false;
+  if (metrics.source === 'file-hash') return false;
+  if (metrics.source === 'pixels') return true;
+  if (imageBase64) {
+    try {
+      const placeholder = extractBufferVisualMetrics(imageBase64, mimeType);
+      if (
+        placeholder.source === 'file-hash' &&
+        placeholder.erythemaIndex === metrics.erythemaIndex &&
+        placeholder.pigmentationIndex === metrics.pigmentationIndex &&
+        placeholder.borderIrregularity === metrics.borderIrregularity
+      ) {
+        return false;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return true;
+}
+
 export function extractBufferVisualMetrics(base64Data: string, mimeType?: string): VisualMorphologyMetrics {
   try {
     let clean = base64Data || '';
@@ -1125,6 +1156,7 @@ export function extractBufferVisualMetrics(base64Data: string, mimeType?: string
       morphologyCategory,
       dominantColors,
       estimatedDiameterMm: Math.round((3.5 + ((seed1 % 50) / 10)) * 10) / 10,
+      source: 'file-hash',
       textureEntropy: Math.min(95, Math.max(20, (borderIrregularity * 0.6) + (asymmetryScore * 0.4))),
       perceivedSharpness: Math.min(90, Math.max(30, ((seed3 % 50) + 40))),
       fitzpatrickType,
@@ -1154,6 +1186,7 @@ export function extractBufferVisualMetrics(base64Data: string, mimeType?: string
         { hex: '#f4f6f7', name: 'Keratin Scale', percentage: 15 }
       ],
       estimatedDiameterMm: 5.2,
+      source: 'file-hash',
       fitzpatrickType: 'Type IV',
       itaAngleDeg: 18.5,
       cieLabDeltaA: 9.0,
@@ -2049,6 +2082,7 @@ export async function analyzeClinicalImage(params: AnalyzeImageParams): Promise<
 
   // Resolve visual morphology metrics: either passed from client canvas or extracted from image buffer
   const resolvedMetrics = params.visualMetrics || extractBufferVisualMetrics(params.imageBase64, params.mimeType);
+  const metricsMeasured = isMeasuredVisualMetrics(resolvedMetrics, params.imageBase64, params.mimeType);
 
   // If client-side YCbCr/CIE-LAB & micro-texture gatekeeper detected a non-biological / non-cutaneous image, immediately return the gatekeeper report
   if (resolvedMetrics.isSkinSpecimen === false || resolvedMetrics.morphologyCategory === 'non_skin_specimen') {
@@ -2120,7 +2154,7 @@ export async function analyzeClinicalImage(params: AnalyzeImageParams): Promise<
           }).join('\n');
         }
 
-        const hasClientCanvasMetrics = Boolean(params.visualMetrics);
+        const hasClientCanvasMetrics = metricsMeasured;
         const telemetryPromptBlock = hasClientCanvasMetrics
           ? `DETECTED VISUAL TELEMETRY PARAMETERS (CIE-LAB FITZPATRICK NORMALIZED):
 - Calibrated Fitzpatrick Phototype: ${resolvedMetrics.fitzpatrickType || 'Type IV'} (ITA° Angle: ${resolvedMetrics.itaAngleDeg ?? 18.5}°)
@@ -2160,7 +2194,7 @@ First, determine whether this image actually shows human skin, mucosa, hair/scal
 
 STEP 2 — CLINICAL DERMATOLOGICAL ANALYSIS, FITZPATRICK PHOTOTYPE CALIBRATION & IDS DERMOSCOPY TAXONOMY (FOR VALID SKIN IMAGES):
 Analyze morphological visual findings (color, margins, distribution, primary & secondary lesion morphology), correlate them directly with any documented laboratory/biopsy/KOH/IgE test reports and consultation history, and evaluate whether this represents an exacerbation of their chronic condition, a reaction to current medications, an infection, or a novel diagnosis.
-- FITZPATRICK SKIN PHOTOTYPE CALIBRATION (${resolvedMetrics.fitzpatrickType || 'Type IV'}): For Fitzpatrick Types IV–VI (melanin-rich skin), note that acute inflammation/erythema often presents as violaceous, dusky-brown, or slate-gray hues rather than bright pink; explicitly evaluate risk of Post-Inflammatory Hyperpigmentation (PIH) and follicular accentuation.
+- FITZPATRICK SKIN PHOTOTYPE CALIBRATION (${metricsMeasured && resolvedMetrics.fitzpatrickType ? resolvedMetrics.fitzpatrickType : 'not measured: judge from the image'}): For Fitzpatrick Types IV–VI (melanin-rich skin), note that acute inflammation/erythema often presents as violaceous, dusky-brown, or slate-gray hues rather than bright pink; explicitly evaluate risk of Post-Inflammatory Hyperpigmentation (PIH) and follicular accentuation.
 - INTERNATIONAL DERMOSCOPY SOCIETY (IDS) 2-STEP TAXONOMY: In "visualFindings", explicitly include structured dermoscopic criteria where visible (1. Pigment network: typical/regular vs atypical/broadened vs absent; 2. Dots & globules: central vs peripheral rim; 3. Streaks/pseudopods or blue-white veil/regression structures; 4. Vascular morphology: dotted, glomerular, arborizing, hairpin, or linear-irregular vessels).
 
 CRITICAL DISEASE NAMING FORMAT:
@@ -2871,7 +2905,74 @@ export function generateProgressionFallback(params: CompareImagesParams): Progre
   };
 }
 
+/**
+ * Only real measurements leave the server. Colour indices are kept only when BOTH photos were measured from their
+ * pixels in the browser, and are rebuilt from those readings (never swapped to fit the AI's verdict).
+ * Diameter in mm is always removed: photos carry no ruler/scale, so a size in mm cannot be measured from them.
+ */
+export function keepOnlyMeasuredProgressionData(
+  result: ProgressionAnalysisResult,
+  params: CompareImagesParams
+): ProgressionAnalysisResult {
+  const a = params.imageA?.visualMetrics;
+  const b = params.imageB?.visualMetrics;
+  const normA = normalizeImagePayloadToBase64(params.imageA?.base64 || '', params.imageA?.mimeType);
+  const normB = normalizeImagePayloadToBase64(params.imageB?.base64 || '', params.imageB?.mimeType);
+  const measured =
+    isMeasuredVisualMetrics(a, normA.base64, normA.mimeType) && isMeasuredVisualMetrics(b, normB.base64, normB.mimeType);
+
+  const snapshot = (snap: ProgressionAnalysisResult['pastImageExtraction'], m?: VisualMorphologyMetrics) =>
+    snap
+      ? {
+          ...snap,
+          erythemaIndex: measured ? m?.erythemaIndex : undefined,
+          pigmentationIndex: measured ? m?.pigmentationIndex : undefined,
+          borderIrregularity: measured ? m?.borderIrregularity : undefined,
+          asymmetryScore: measured ? m?.asymmetryScore : undefined,
+          estimatedDiameterMm: undefined,
+          dominantColors: measured ? snap.dominantColors : undefined
+        }
+      : snap;
+
+  const row = (parameter: string, pa: number, pb: number, lowerIsBetter = true): ConditionImprovementMetric => {
+    const d = pb - pa;
+    const better = lowerIsBetter ? d < -2 : d > 2;
+    const worse = lowerIsBetter ? d > 2 : d < -2;
+    return {
+      parameter,
+      pastValue: `${pa}/100`,
+      currentValue: `${pb}/100`,
+      deltaLabel: Math.abs(d) <= 2 ? 'No clear change (±2)' : `${d > 0 ? '↑ +' : '↓ '}${d} pts`,
+      status: better ? 'improved' : worse ? 'worsened' : 'stable',
+      clinicalInterpretation:
+        'Colour-based estimate from the two photos. Lighting, camera and framing change it; not a clinical measurement.'
+    };
+  };
+
+  return {
+    ...result,
+    pastImageExtraction: snapshot(result.pastImageExtraction, a),
+    currentImageExtraction: snapshot(result.currentImageExtraction, b),
+    improvementMetrics:
+      measured && a && b
+        ? [
+            row('Redness (erythema) index', a.erythemaIndex, b.erythemaIndex),
+            row('Pigmentation index', a.pigmentationIndex, b.pigmentationIndex),
+            row('Border irregularity index', a.borderIrregularity, b.borderIrregularity)
+          ]
+        : [],
+    roiComparisons: measured ? result.roiComparisons : [],
+    measurementNote: measured
+      ? 'Indices are colour estimates computed from the photos in your browser (lighting and camera affect them). Lesion size cannot be measured from photos without a scale.'
+      : 'No measurements: these photos were not measured from their pixels, so only the visual assessment is shown. Lesion size cannot be measured from photos without a scale.'
+  };
+}
+
 export async function compareClinicalImages(params: CompareImagesParams): Promise<ProgressionAnalysisResult> {
+  return keepOnlyMeasuredProgressionData(await compareClinicalImagesUnchecked(params), params);
+}
+
+async function compareClinicalImagesUnchecked(params: CompareImagesParams): Promise<ProgressionAnalysisResult> {
   const ai = getAIClient();
   const hasOpenRouter = Boolean((process.env.OPENROUTER_API_KEY || '').trim());
   const normA = normalizeImagePayloadToBase64(params.imageA?.base64 || '', params.imageA?.mimeType);
@@ -3541,7 +3642,13 @@ Return ONLY a raw JSON object (strictly no markdown, no code fences):
               borderNotes: parsed.borderNotes || 'Border demarcation and edge transition assessed.',
               colorScore: cScore,
               colorNotes: parsed.colorNotes || 'Chromic distribution and variegation analyzed.',
-              diameterMm: typeof parsed.diameterMm === 'number' ? parsed.diameterMm : (params.estimatedDiameterMm || 5.0),
+              // The doctor's caliper measurement wins; no invented default (0 = not measured)
+              diameterMm:
+                typeof params.estimatedDiameterMm === 'number' && params.estimatedDiameterMm > 0
+                  ? params.estimatedDiameterMm
+                  : typeof parsed.diameterMm === 'number'
+                  ? parsed.diameterMm
+                  : 0,
               diameterScore: dScore,
               diameterNotes: parsed.diameterNotes || 'Diameter evaluation.',
               evolutionScore: eScore,

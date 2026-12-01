@@ -242,6 +242,8 @@ export interface VisualMorphologyMetrics {
     | 'non_skin_specimen';
   dominantColors: { hex: string; name: string; percentage: number }[];
   estimatedDiameterMm?: number;
+  // 'pixels' = measured from the photo in the browser; 'file-hash' = NOT a measurement (placeholder derived from the file bytes)
+  source?: 'pixels' | 'file-hash';
   textureEntropy?: number;
   perceivedSharpness?: number;
   fitzpatrickType?: 'Type I' | 'Type II' | 'Type III' | 'Type IV' | 'Type V' | 'Type VI';
@@ -347,6 +349,7 @@ export interface ProgressionAnalysisResult {
   improvementPercentage?: number;
   conditionImprovementSummary?: string;
   improvementMetrics?: ConditionImprovementMetric[];
+  measurementNote?: string; // explains where the numbers come from (or that nothing was measured)
   healingMilestones?: string[];
   doctorMedicalSuggestions?: DoctorMedicalSuggestion[];
   pastImageExtraction?: ExtractedImageSnapshot;

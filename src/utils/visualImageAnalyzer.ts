@@ -659,6 +659,7 @@ export async function analyzeImageVisualFeatures(imageDataUrl: string): Promise<
           morphologyCategory,
           dominantColors,
           estimatedDiameterMm,
+          source: 'pixels',
           textureEntropy,
           perceivedSharpness,
           fitzpatrickType,
@@ -872,6 +873,7 @@ export function getFallbackMetrics(imageStr?: string): VisualMorphologyMetrics {
   const morphologyCategory = categories[hashNum % categories.length];
 
   return {
+    source: 'file-hash',
     erythemaIndex,
     pigmentationIndex,
     asymmetryScore,

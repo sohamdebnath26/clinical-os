@@ -92,8 +92,12 @@ returns without AI. ConsultationModal: getInitialDermSummary returns blanks (it 
 AiSuggestionNotice ("AI suggestion, not a diagnosis") on image analyzer, progression, ABCDE, visit AI summary, AI chat,
 image-report chat. Signing a visit with AI content needs the "I have reviewed the AI-generated content" tick; server
 stores aiReviewedAt + aiReviewedBy (from the signed-in doctor).
-Still open (AI): progression "measurements" (erythema/pigment/border indices, diameter mm) default to fixed numbers in
-applyParsedToFallback when not measured; one AI provider + pinned model + de-identified payloads; AI gateway with
+Measurements (1 Dec): image metrics carry source 'pixels' (browser canvas) or 'file-hash' (placeholder from file
+bytes — NOT a measurement; old untagged ones detected by recomputing). AI prompts get telemetry only when measured.
+keepOnlyMeasuredProgressionData: comparison numbers only when both photos were pixel-measured, never swapped; size in
+mm never shown from photos (no scale); ABCDE diameter = doctor's caliper, else AI, else 0 (shown "not measured").
+npm run test:measurements guards this.
+Still open (AI): one AI provider + pinned model + de-identified payloads; AI gateway with
 schema-validated output and logging; evaluation set in CI; DPDP consent; CDSCO intended-use wording.
 
 ## Open to-do list (suggested order)

@@ -64,6 +64,10 @@ jobs:
           SMOKE_WRITE: '1'
         run: npm run test:smoke
 
+      - name: Measurement honesty test (no invented clinical numbers)
+        if: ${{ !inputs.base_url }}
+        run: npm run test:measurements
+
       - name: WhatsApp pipeline test (fake Meta API)
         if: ${{ !inputs.base_url }}
         run: npm run test:whatsapp

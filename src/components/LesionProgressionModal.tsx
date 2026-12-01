@@ -340,7 +340,7 @@ export const LesionProgressionModal: React.FC<LesionProgressionModalProps> = ({
       }
 
       const extractedFindingsText = extractedMetrics
-        ? `${isPast ? 'Past baseline' : 'Current'} ${chosenModality.toLowerCase()} (${chosenSite}) captured on ${chosenDate}: Erythema index ${extractedMetrics.erythemaIndex}/100, pigmentation index ${extractedMetrics.pigmentationIndex}/100, border irregularity ${extractedMetrics.borderIrregularity}/100, estimated diameter ~${extractedMetrics.estimatedDiameterMm} mm.`
+        ? `${isPast ? 'Past baseline' : 'Current'} ${chosenModality.toLowerCase()} (${chosenSite}) captured on ${chosenDate}: Erythema index ${extractedMetrics.erythemaIndex}/100, pigmentation index ${extractedMetrics.pigmentationIndex}/100, border irregularity ${extractedMetrics.borderIrregularity}/100.`
         : `${isPast ? 'Past baseline' : 'Current'} ${chosenModality.toLowerCase()} (${chosenSite}) stored on ${chosenDate}.`;
 
       try {
@@ -1439,6 +1439,11 @@ export const LesionProgressionModal: React.FC<LesionProgressionModalProps> = ({
                 </div>
 
                 {/* Parameter-by-Parameter Past vs Current Comparison Cards */}
+                {result.measurementNote && (
+                  <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                    ℹ {result.measurementNote}
+                  </p>
+                )}
                 {result.improvementMetrics && result.improvementMetrics.length > 0 && (
                   <div className="space-y-1.5">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -1582,19 +1587,19 @@ export const LesionProgressionModal: React.FC<LesionProgressionModalProps> = ({
                       <div className="grid grid-cols-4 gap-1.5 text-center pt-1">
                         <div className="p-1.5 rounded bg-slate-50 border border-slate-200">
                           <div className="text-[9px] text-slate-500 uppercase">Erythema</div>
-                          <div className="font-bold text-slate-800">{result.pastImageExtraction.erythemaIndex}/100</div>
+                          <div className="font-bold text-slate-800">{result.pastImageExtraction.erythemaIndex ?? '—'}{result.pastImageExtraction.erythemaIndex != null ? '/100' : ''}</div>
                         </div>
                         <div className="p-1.5 rounded bg-slate-50 border border-slate-200">
                           <div className="text-[9px] text-slate-500 uppercase">Pigment</div>
-                          <div className="font-bold text-slate-800">{result.pastImageExtraction.pigmentationIndex}/100</div>
+                          <div className="font-bold text-slate-800">{result.pastImageExtraction.pigmentationIndex ?? '—'}{result.pastImageExtraction.pigmentationIndex != null ? '/100' : ''}</div>
                         </div>
                         <div className="p-1.5 rounded bg-slate-50 border border-slate-200">
                           <div className="text-[9px] text-slate-500 uppercase">Border</div>
-                          <div className="font-bold text-slate-800">{result.pastImageExtraction.borderIrregularity}/100</div>
+                          <div className="font-bold text-slate-800">{result.pastImageExtraction.borderIrregularity ?? '—'}{result.pastImageExtraction.borderIrregularity != null ? '/100' : ''}</div>
                         </div>
                         <div className="p-1.5 rounded bg-slate-50 border border-slate-200">
-                          <div className="text-[9px] text-slate-500 uppercase">Diameter</div>
-                          <div className="font-bold text-slate-800">{result.pastImageExtraction.estimatedDiameterMm} mm</div>
+                          <div className="text-[9px] text-slate-500 uppercase">Size</div>
+                          <div className="font-semibold text-slate-500 text-[10px]" title="Photos have no scale, so size in mm can't be measured">Needs scale</div>
                         </div>
                       </div>
                       <ul className="space-y-1 text-[11px] text-slate-600 pt-1">
@@ -1641,19 +1646,19 @@ export const LesionProgressionModal: React.FC<LesionProgressionModalProps> = ({
                       <div className="grid grid-cols-4 gap-1.5 text-center pt-1">
                         <div className="p-1.5 rounded bg-slate-50 border border-slate-200">
                           <div className="text-[9px] text-slate-500 uppercase">Erythema</div>
-                          <div className="font-bold text-slate-800">{result.currentImageExtraction.erythemaIndex}/100</div>
+                          <div className="font-bold text-slate-800">{result.currentImageExtraction.erythemaIndex ?? '—'}{result.currentImageExtraction.erythemaIndex != null ? '/100' : ''}</div>
                         </div>
                         <div className="p-1.5 rounded bg-slate-50 border border-slate-200">
                           <div className="text-[9px] text-slate-500 uppercase">Pigment</div>
-                          <div className="font-bold text-slate-800">{result.currentImageExtraction.pigmentationIndex}/100</div>
+                          <div className="font-bold text-slate-800">{result.currentImageExtraction.pigmentationIndex ?? '—'}{result.currentImageExtraction.pigmentationIndex != null ? '/100' : ''}</div>
                         </div>
                         <div className="p-1.5 rounded bg-slate-50 border border-slate-200">
                           <div className="text-[9px] text-slate-500 uppercase">Border</div>
-                          <div className="font-bold text-slate-800">{result.currentImageExtraction.borderIrregularity}/100</div>
+                          <div className="font-bold text-slate-800">{result.currentImageExtraction.borderIrregularity ?? '—'}{result.currentImageExtraction.borderIrregularity != null ? '/100' : ''}</div>
                         </div>
                         <div className="p-1.5 rounded bg-slate-50 border border-slate-200">
-                          <div className="text-[9px] text-slate-500 uppercase">Diameter</div>
-                          <div className="font-bold text-slate-800">{result.currentImageExtraction.estimatedDiameterMm} mm</div>
+                          <div className="text-[9px] text-slate-500 uppercase">Size</div>
+                          <div className="font-semibold text-slate-500 text-[10px]" title="Photos have no scale, so size in mm can't be measured">Needs scale</div>
                         </div>
                       </div>
                       <ul className="space-y-1 text-[11px] text-slate-600 pt-1">

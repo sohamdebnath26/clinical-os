@@ -414,7 +414,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
       }
 
       const extractedFindingsText = extractedMetrics
-        ? `${effectiveRole === 'past' ? 'Past baseline' : 'Current'} ${uploadModality.toLowerCase()} (${siteLabel}) on ${effectiveDate}: erythema ${extractedMetrics.erythemaIndex}/100, pigmentation ${extractedMetrics.pigmentationIndex}/100, border irregularity ${extractedMetrics.borderIrregularity}/100, diameter ~${extractedMetrics.estimatedDiameterMm} mm.`
+        ? `${effectiveRole === 'past' ? 'Past baseline' : 'Current'} ${uploadModality.toLowerCase()} (${siteLabel}) on ${effectiveDate}: erythema ${extractedMetrics.erythemaIndex}/100, pigmentation ${extractedMetrics.pigmentationIndex}/100, border irregularity ${extractedMetrics.borderIrregularity}/100 (colour estimates from the photo).`
         : `${effectiveRole === 'past' ? 'Past baseline' : 'Current'} ${uploadModality.toLowerCase()} (${siteLabel}) stored on ${effectiveDate}.`;
 
       try {
