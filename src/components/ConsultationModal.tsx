@@ -453,13 +453,21 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
 
   // New medication form inside consultation
   const [medName, setMedName] = useState('');
-  const [medDosage, setMedDosage] = useState('500 mg');
+  // Prescription fields start empty: a dose is never prescribed unless the doctor entered (or picked) it
+  const [medDosage, setMedDosage] = useState('');
   const [medRoute, setMedRoute] = useState('Oral');
-  const [medFrequency, setMedFrequency] = useState('1-0-1');
-  const [medDuration, setMedDuration] = useState('5 days');
-  const [medQty, setMedQty] = useState('10');
+  const [medFrequency, setMedFrequency] = useState('');
+  const [medDuration, setMedDuration] = useState('');
+  const [medQty, setMedQty] = useState('');
   const [medQtyManual, setMedQtyManual] = useState(false);
-  const [medInstructions, setMedInstructions] = useState('After meals');
+  const [medInstructions, setMedInstructions] = useState('');
+  // Which required fields are missing for the medicine being entered (dose, frequency, duration)
+  const missingRxFields = () =>
+    [
+      !medDosage.trim() && 'dose',
+      !normalizeFrequencyInput(medFrequency) && 'frequency',
+      !normalizeDurationInput(medDuration) && 'duration'
+    ].filter(Boolean) as string[];
   const [isMedDropdownOpen, setIsMedDropdownOpen] = useState(false);
 
   // Personalized Doctor Medical Library state
@@ -501,15 +509,15 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
 
   const handleSaveCurrentMedToLibrary = async (customName?: string) => {
     const targetName = (customName ?? medName).trim();
-    if (!targetName) return;
+    if (!targetName || missingRxFields().length > 0) return;
     try {
       const res = await api.formulary.upsert({
         name: targetName,
-        dosage: medDosage.trim() || '500 mg',
+        dosage: medDosage.trim(),
         route: medRoute || 'Oral',
-        frequency: normalizeFrequencyInput(medFrequency) || '1-0-1',
-        duration: normalizeDurationInput(medDuration) || '5 days',
-        instructions: medInstructions.trim() || 'After meals',
+        frequency: normalizeFrequencyInput(medFrequency),
+        duration: normalizeDurationInput(medDuration),
+        instructions: medInstructions.trim(),
         source: 'rx_learned'
       });
       setDoctorFormulary(prev => [
@@ -563,6 +571,10 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
   // Auto-calculate QTY when frequency, duration, or route changes (unless manually overridden)
   useEffect(() => {
     if (medQtyManual) return;
+    if (!medFrequency.trim() || !medDuration.trim()) {
+      setMedQty('');
+      return;
+    }
     if (medRoute && medRoute !== 'Oral') {
       setMedQty('1');
       return;
@@ -1478,11 +1490,16 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
       setRxFeedbackHint('Please select a drug from the catalogue or type a medication name to add.');
       return;
     }
+    const missing = missingRxFields();
+    if (missing.length > 0) {
+      setRxFeedbackHint(`Enter the ${missing.join(', ')} for ${medName.trim()} before adding it.`);
+      return;
+    }
     setRxFeedbackHint(null);
-    const normalizedFreq = normalizeFrequencyInput(medFrequency) || '1-0-1';
-    const normalizedDur = normalizeDurationInput(medDuration) || '5 days';
+    const normalizedFreq = normalizeFrequencyInput(medFrequency);
+    const normalizedDur = normalizeDurationInput(medDuration);
     const doseDisplay = [
-      medDosage.trim() || '500 mg',
+      medDosage.trim(),
       medRoute ? `(${medRoute})` : '',
       medQty ? `Qty: ${medQty}` : ''
     ]
@@ -1507,10 +1524,10 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
 
     // Auto-save newly typed or customized medicines into the doctor's personal library
     const existsInStandard = COMMON_MEDICATIONS.some(
-      m => m.name.toLowerCase() === cleanMedName.toLowerCase() && m.dosage.toLowerCase() === (medDosage.trim() || '500 mg').toLowerCase()
+      m => m.name.toLowerCase() === cleanMedName.toLowerCase() && m.dosage.toLowerCase() === medDosage.trim().toLowerCase()
     );
     const existsInPersonal = doctorFormulary.some(
-      m => m.name.toLowerCase() === cleanMedName.toLowerCase() && m.dosage.toLowerCase() === (medDosage.trim() || '500 mg').toLowerCase()
+      m => m.name.toLowerCase() === cleanMedName.toLowerCase() && m.dosage.toLowerCase() === medDosage.trim().toLowerCase()
     );
     if (autoSaveToLibrary && (!existsInStandard || !existsInPersonal)) {
       if (!existsInStandard && !existsInPersonal) {
@@ -1518,7 +1535,12 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
       }
     }
 
+    // Clear the whole entry so the next medicine never inherits this one's dose
     setMedName('');
+    setMedDosage('');
+    setMedFrequency('');
+    setMedDuration('');
+    setMedInstructions('');
     setMedQtyManual(false);
     setIsMedDropdownOpen(false);
 
@@ -1543,6 +1565,12 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
   const handleSignAndFinish = async () => {
     if (hasAiContent && !aiReviewed) {
       setError('Please tick "I have reviewed the AI-generated content" before signing.');
+      return;
+    }
+    if (medName.trim() && missingRxFields().length > 0) {
+      setError(
+        `"${medName.trim()}" is typed in the prescription but has no ${missingRxFields().join(', ')}. Complete it and press Add, or clear it, before signing.`
+      );
       return;
     }
     setIsSigning(true);
@@ -1592,15 +1620,11 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
               patientId: patient.id,
               consultationId: consultation.id,
               medicineName: medName.trim(),
-              dosage: [
-                medDosage.trim() || '500 mg',
-                medRoute ? `(${medRoute})` : '',
-                medQty ? `Qty: ${medQty}` : ''
-              ]
+              dosage: [medDosage.trim(), medRoute ? `(${medRoute})` : '', medQty ? `Qty: ${medQty}` : '']
                 .filter(Boolean)
                 .join(' · '),
-              frequency: normalizeFrequencyInput(medFrequency) || '1-0-1',
-              duration: normalizeDurationInput(medDuration) || '5 days',
+              frequency: normalizeFrequencyInput(medFrequency),
+              duration: normalizeDurationInput(medDuration),
               instructions: medInstructions.trim(),
               date: new Date().toISOString(),
               createdAt: new Date().toISOString()
@@ -1785,8 +1809,9 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
         </div>
 
         {/* Streamlined 6-Step SOAP Navigation Bar (First: Assessment, Last: Clinical Notes) */}
-        <div className="flex items-center justify-between gap-3 px-6 border-b border-[#e2ebe8] bg-white overflow-x-auto shrink-0 scrollbar-none">
-          <div className="flex items-center gap-1 min-w-max">
+        <div className="flex items-center justify-between gap-3 px-3 sm:px-6 border-b border-[#e2ebe8] bg-white overflow-x-auto shrink-0 scrollbar-none">
+          {/* Tablets/phones: tabs wrap onto two rows so every step (incl. Review & Sign) stays visible */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-1 lg:min-w-max">
             <button
               type="button"
               onMouseDown={e => e.preventDefault()}
@@ -2980,9 +3005,9 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                                   setMedName(m.name);
                                   setMedDosage(m.dosage);
                                   setMedRoute(m.route || 'Oral');
-                                  setMedFrequency(m.frequency || '1-0-1');
-                                  setMedDuration(m.duration || '5 days');
-                                  setMedInstructions(m.instructions || 'After meals');
+                                  setMedFrequency(m.frequency || '');
+                                  setMedDuration(m.duration || '');
+                                  setMedInstructions(m.instructions || '');
                                   setMedQtyManual(false);
                                 }}
                                 className="hover:bg-teal-50/70 cursor-pointer transition-colors"
@@ -3275,7 +3300,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                         </label>
                         <input
                           type="text"
-                          placeholder="500 mg"
+                          placeholder="e.g. 500 mg"
                           value={medDosage}
                           onFocus={() => setIsMedDropdownOpen(false)}
                           onChange={e => setMedDosage(e.target.value)}
@@ -3325,7 +3350,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                           <input
                             type="text"
                             list="rx-frequency-options"
-                            placeholder="1-0-1"
+                            placeholder="e.g. 1-0-1"
                             value={medFrequency}
                             onFocus={() => setIsMedDropdownOpen(false)}
                             onChange={e => {
@@ -3365,7 +3390,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                         </div>
                         <input
                           type="text"
-                          placeholder="5 days"
+                          placeholder="e.g. 5 days"
                           value={medDuration}
                           onFocus={() => setIsMedDropdownOpen(false)}
                           onChange={e => {
@@ -3419,7 +3444,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                         <div className="flex items-center bg-white border border-slate-300 rounded-lg focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-600">
                           <input
                             type="text"
-                            placeholder="After meals"
+                            placeholder="e.g. after meals"
                             value={medInstructions}
                             onFocus={() => setIsMedDropdownOpen(false)}
                             onChange={e => setMedInstructions(e.target.value)}

@@ -101,6 +101,11 @@ npm run test:measurements guards this.
 Still open (AI): one AI provider + pinned model + de-identified payloads; AI gateway with
 schema-validated output and logging; evaluation set in CI; DPDP consent; CDSCO intended-use wording.
 
+## Prescription safety (1 Dec 2026)
+ConsultationModal Rx form starts empty (route stays Oral); a medicine is only added with dose + frequency + duration
+(missingRxFields); fields reset after each Add; signing with a half-typed medicine is blocked (never auto-added with
+defaults); library picks never invent missing frequency/duration. e2e step guards it. Tabs wrap below lg (tablets).
+
 ## Open to-do list (suggested order)
 1. ~~Daily automatic database backups~~ (done).
 2. Error alerts (Sentry or similar); ~~uptime alert~~ (done); Supabase keep-awake (daily backup = daily activity).

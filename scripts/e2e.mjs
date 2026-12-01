@@ -77,6 +77,18 @@ try {
     await page.getByRole('button', { name: DIAGNOSIS, exact: true }).click();
   });
 
+  await step('Prescription needs dose, frequency and duration (no silent defaults)', async () => {
+    await page.getByRole('button', { name: /4\. Rx/ }).click();
+    const drug = page.getByPlaceholder(/Type drug name/).first();
+    await drug.fill('E2E Testcillin');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /Add Rx/ }).first().click();
+    await page.getByText(/Enter the dose, frequency, duration for E2E Testcillin/).waitFor();
+    await page.getByRole('button', { name: 'Sign & finish' }).click();
+    await page.getByText(/"E2E Testcillin" is typed in the prescription/).waitFor();
+    await drug.fill('');
+  });
+
   await step('Consultation is signed', async () => {
     await page.getByRole('button', { name: '5. Review & Sign' }).click();
     // If the visit holds AI-written text, the doctor must confirm the review before signing
