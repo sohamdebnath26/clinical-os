@@ -261,8 +261,38 @@ async function cmdSetBuild(buildCommand) {
   console.log(`  ✓ buildCommand = ${buildCommand}`);
 }
 
+
+// Which AI models do the configured keys actually have? (compares with the model names used in server/ai.ts)
+async function cmdAiModels() {
+  const svc = await getService();
+  const env = await getEnvVars(svc.id);
+  const fs = await import('node:fs');
+  const code = fs.readFileSync(new URL('../server/ai.ts', import.meta.url), 'utf8');
+  const used = [...new Set((code.match(/['"`](gemini-[a-z0-9.\-]+)['"`]/g) || []).map(m => m.slice(1, -1)))].sort();
+  const keys = (env.GEMINI_API_KEYS || env.GEMINI_API_KEY || '').split(',').map(k => k.trim()).filter(Boolean);
+  console.log(`Gemini keys configured: ${keys.length}`);
+  if (keys[0]) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${keys[0]}`);
+    const j = await r.json();
+    if (!r.ok) console.log(`  ✗ model list failed: HTTP ${r.status} ${j.error?.message || ''}`);
+    const available = new Set((j.models || []).map(m => m.name.replace('models/', '')));
+    console.log(`  available (${available.size}): ${[...available].filter(n => n.startsWith('gemini')).sort().join(', ')}`);
+    for (const m of used) console.log(`  ${available.has(m) ? '✓' : '✗'} used in code: ${m}${available.has(m) ? '' : '  ← not available to this key'}`);
+  }
+  const groq = (env.GROQ_API_KEYS || env.GROQ_API_KEY || '').split(',')[0]?.trim();
+  console.log(`Groq key configured: ${groq ? 'yes' : 'no'}`);
+  if (groq) {
+    const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: `Bearer ${groq}` } });
+    const j = await r.json().catch(() => ({}));
+    const ids = (j.data || []).map(m => m.id);
+    console.log(`  ${ids.includes('llama-3.3-70b-versatile') ? '✓' : '✗'} llama-3.3-70b-versatile ${r.ok ? '' : `(HTTP ${r.status})`}`);
+  }
+  console.log(`OpenRouter key configured: ${env.OPENROUTER_API_KEY ? 'yes' : 'no'}`);
+}
+
 const [cmd, ...args] = process.argv.slice(2);
 const commands = {
+  'ai-models': () => cmdAiModels(),
   status: () => cmdStatus(),
   'fix-database': () => cmdFixDatabase(),
   'set-autodeploy': () => cmdSetAutodeploy(args[0]),

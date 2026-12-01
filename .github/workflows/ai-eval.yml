@@ -1,0 +1,46 @@
+name: AI accuracy check
+
+# Manual: runs known-answer cases against the live site (demo account) and a local copy WITHOUT AI keys
+# (to spot silent rule-based fallbacks), then lists which AI models the configured keys can use.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Site to test'
+        default: 'https://clinical-os.onrender.com'
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --include=dev
+      - run: npm run build
+      - name: Start a local copy with no AI keys (fallback baseline)
+        env:
+          NODE_ENV: production
+          PORT: 3000
+          GEMINI_API_KEY: ''
+          GROQ_API_KEY: ''
+        run: |
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/api/health && exit 0; sleep 1; done; exit 1
+      - name: Which AI models are available
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/ops.mjs ai-models
+      - name: Run AI evaluation
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          FALLBACK_URL: http://localhost:3000
+        run: node scripts/ai-eval.mjs --out ai-eval-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-eval-results
+          path: ai-eval-results.json
