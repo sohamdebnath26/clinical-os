@@ -81,8 +81,9 @@ links never fall back to 919876543210 (opens contact picker instead); random REG
 created and removed at startup (db.clearGeneratedRegistrationNumbers, preset demo accounts kept); Settings warns if empty.
 Dark mode: index.css has generated rules for every light bg / dark text / light border class used in src (re-run the
 scan if new colours are added); touchscreens get 40px min tap targets (opt out with class tap-compact).
-Appointments show the patient's current name/code/mobile (synced in db.refreshAges). Still open: Dependabot majors
-(#5 @google/genai 3, #6 dotenv 18, #7 motion 14) need testing.
+Appointments show the patient's current name/code/mobile (synced in db.refreshAges). Dependabot majors done (1 Dec):
+@google/genai 3 (client pinned to apiVersion 'v1beta' — v3 defaults to /v1; verified identical requests vs v2 with a fake
+Gemini server), dotenv 18 (only dotenv.config() used), motion removed (unused).
 
 ## AI safety (30 Nov 2026)
 No invented clinical results: analyzeClinicalImage / compareClinicalImages / assessABCDEAnalysis throw AI_UNAVAILABLE_MESSAGE

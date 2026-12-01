@@ -105,6 +105,8 @@ function getAIClient(): GoogleGenAI | null {
   if (!client) {
     client = new GoogleGenAI({
       apiKey: selectedKey,
+      // @google/genai 3 defaults to the stable v1 API; keep v1beta (preview models, JSON schemas) as with v2
+      apiVersion: 'v1beta',
       httpOptions: {
         headers: {
           'User-Agent': 'aistudio-build'
