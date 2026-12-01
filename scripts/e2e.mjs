@@ -95,6 +95,10 @@ try {
     }
   });
 
+  await step('Timeline shows the signed visit without a refresh', async () => {
+    await page.locator('main').getByText(DIAGNOSIS).first().waitFor({ timeout: 10000 });
+  });
+
   await step('Each page has its own address (refresh and Back work)', async () => {
     await page.keyboard.press('Escape').catch(() => {});
     await page.goto(`${BASE_URL}/patients/${encodeURIComponent(patient.id)}`);

@@ -2069,6 +2069,29 @@ class DatabaseService {
     const patient = this.findPatientById(params.patientId);
     if (!patient) throw new Error('Patient not found');
 
+    // Re-open this doctor's untouched draft for the patient instead of piling up empty drafts
+    const isUntouched = (c: Consultation) =>
+      c.status === 'draft' &&
+      !(c.symptoms || []).length &&
+      !(c.diagnoses || []).length &&
+      !(c.prescriptions || []).length &&
+      !(c.tests || []).length &&
+      !(c.procedures || []).length &&
+      !(c.images || []).length &&
+      !(c.bodyMarkers || []).length &&
+      !c.clinicalNotes?.examination?.trim() &&
+      !c.clinicalNotes?.plan?.trim() &&
+      !c.clinicalNotes?.investigationsAdvised?.trim();
+    const reusable = this.data.consultations.find(
+      c => c.patientId === patient.id && c.doctorId === params.doctorId && isUntouched(c)
+    );
+    if (reusable && !(params.symptoms || []).length) {
+      reusable.consultationDate = new Date().toISOString();
+      reusable.updatedAt = reusable.consultationDate;
+      this.persist();
+      return reusable;
+    }
+
     const id = `con-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
     const now = new Date().toISOString();
 

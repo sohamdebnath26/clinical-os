@@ -316,6 +316,12 @@ async function main() {
           expect(!r.json?.analysis, 'an analysis was returned together with an error');
         }
       });
+      await check('Opening New Consultation twice reuses the empty draft', async () => {
+        const a = await call('POST', '/api/consultations', { token, body: { patientId: createdId } });
+        const b = await call('POST', '/api/consultations', { token, body: { patientId: createdId } });
+        expect(a.status === 201 && b.status === 201, `HTTP ${a.status}/${b.status}`);
+        expect(a.json?.consultation?.id && a.json.consultation.id === b.json?.consultation?.id, 'a second empty draft was created');
+      });
       await check('DELETE /api/patients/:id (remove test patient)', async () => {
         const r = await call('DELETE', `/api/patients/${encodeURIComponent(createdId)}`, { token });
         expectStatus(r, 200);

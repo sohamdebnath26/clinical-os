@@ -107,6 +107,6 @@ schema-validated output and logging; evaluation set in CI; DPDP consent; CDSCO i
 4. Meta Embedded Signup ("Connect WhatsApp" in one click) — needs Meta Tech Provider approval.
 5. Move from single JSON blob to real Postgres tables (step by step, backup first).
 6. Staging site (second Render service from a `staging` branch).
-7. ~~Browser test; Dependabot~~ (done). Known UI bugs found by e2e: after signing, timeline doesn't show the new
-   signed visit until refresh; opening New Consultation creates an empty draft each time.
+7. ~~Browser test; Dependabot~~ (done). ~~Timeline after signing; empty draft per New Consultation~~ (fixed 1 Dec:
+   App re-mounts PatientProfileView via profileReloadKey; db.createConsultation reuses the doctor's untouched draft).
 8. Split very large files (ConsultationModal 5.3k lines, MessagesView 2.6k, server.ts ~6k).

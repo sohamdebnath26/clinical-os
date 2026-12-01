@@ -173,6 +173,8 @@ function MainApp() {
 
   // Navigation & Active views (kept in sync with the address bar: /patients, /patients/<id>, /revenue ...)
   const [currentRoute, setCurrentRoute] = useState<NavRoute>(() => parseAppPath(window.location.pathname).route);
+  // Bumped after signing a visit so the patient page re-mounts and reloads its timeline
+  const [profileReloadKey, setProfileReloadKey] = useState(0);
   const [activePatientId, setActivePatientId] = useState<string | null>(
     () => parseAppPath(window.location.pathname).patientId
   );
@@ -374,6 +376,8 @@ function MainApp() {
   // Handle consultation signed & finished
   const handleConsultationSuccess = (signedConsultation: Consultation) => {
     setActiveConsultation(null);
+    // Re-mount the patient page so the timeline includes the visit just signed
+    setProfileReloadKey(k => k + 1);
     showToast('Consultation signed and saved to timeline');
     // Open the patient profile directly on the timeline tab to show updated timeline
     setActivePatientId(signedConsultation.patientId);
@@ -572,6 +576,7 @@ function MainApp() {
               <Suspense fallback={<ClinicalWorkspaceFallback />}>
                 {activePatientId ? (
                   <PatientProfileView
+                    key={`${activePatientId}-${profileReloadKey}`}
                     patientId={activePatientId}
                     initialTab={patientProfileInitialTab}
                     onBack={() => {
