@@ -78,7 +78,7 @@ try {
   });
 
   await step('Prescription needs dose, frequency and duration (no silent defaults)', async () => {
-    await page.getByRole('button', { name: /4\. Rx/ }).click();
+    await page.getByRole('button', { name: /5\. Rx/ }).click();
     const drug = page.getByPlaceholder(/Type drug name/).first();
     await drug.fill('E2E Testcillin');
     await page.keyboard.press('Escape');
@@ -90,7 +90,7 @@ try {
   });
 
   await step('Consultation is signed', async () => {
-    await page.getByRole('button', { name: '5. Review & Sign' }).click();
+    await page.getByRole('button', { name: '6. Review & Sign' }).click();
     // If the visit holds AI-written text, the doctor must confirm the review before signing
     const review = page.getByLabel('I have reviewed the AI-generated content').last();
     if (await review.isVisible().catch(() => false)) await review.check();

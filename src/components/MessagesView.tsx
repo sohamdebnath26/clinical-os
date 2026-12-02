@@ -181,7 +181,14 @@ export const MessagesView: React.FC = () => {
   );
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
-  const composerInputRef = useRef<HTMLInputElement>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (composerInputRef.current) {
+      composerInputRef.current.style.height = 'auto';
+      composerInputRef.current.style.height = `${composerInputRef.current.scrollHeight}px`;
+    }
+  }, [customReply]);
   const knownMessageCountRef = useRef<Record<string, number>>({});
 
   // Broadcast state
@@ -2114,23 +2121,27 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
 
             {/* Primary Composer Input Row (Above AI Suggestions) */}
             <div className="flex items-center gap-2">
-              <input
+              <textarea
                 ref={composerInputRef}
-                type="text"
                 placeholder={
                   dictationLang === 'pa-IN'
                     ? `${activeThread.name} ਲਈ ਪੰਜਾਬੀ ਵਿੱਚ ਬੋਲੋ ਜਾਂ ਟਾਈਪ ਕਰੋ...`
                     : `Write a reply to ${activeThread.name} or click an AI suggestion below...`
                 }
                 value={customReply}
-                onChange={e => setCustomReply(e.target.value)}
+                onChange={e => {
+                  setCustomReply(e.target.value);
+                  e.target.style.height = 'auto';
+                  e.target.style.height = `${e.target.scrollHeight}px`;
+                }}
                 onKeyDown={e => {
-                  if (e.key === 'Enter' && customReply.trim()) {
+                  if (e.key === 'Enter' && !e.shiftKey && customReply.trim()) {
                     e.preventDefault();
                     handleSendMessage(customReply, whatsappChannel);
                   }
                 }}
-                className="flex-1 text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-teal-600 focus:bg-white"
+                style={{ maxHeight: '160px', overflowY: 'auto' }}
+                className="flex-1 text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-teal-600 focus:bg-white resize-none"
               />
 
               <VoiceDictationButton
@@ -2156,7 +2167,7 @@ Rewrite this into a polite, clear, ready-to-send 2-sentence WhatsApp message to 
                 type="button"
                 disabled={isDispatching || !(customReply.trim() || activeReplyText)}
                 onClick={() => handleSendMessage(customReply.trim() || activeReplyText, whatsappChannel)}
-                className="px-4 py-2.5 bg-[#0d3f3b] hover:bg-[#135650] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 shrink-0 whitespace-nowrap shadow-xs"
+                className="px-4 py-2.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 shrink-0 whitespace-nowrap shadow-xs"
                 title={`Send via ${whatsappChannel === 'web' ? 'WhatsApp Web' : 'WhatsApp App'}`}
               >
                 <WhatsAppIcon className="w-3.5 h-3.5 fill-white" />

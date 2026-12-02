@@ -35,7 +35,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const { doctor, switchRoleSession } = useAuth();
   const isReceptionist = doctor?.role === 'receptionist';
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const cachedInitial = api.dashboard.getCachedStats();
   const [stats, setStats] = useState<ClinicStats | null>(() => cachedInitial?.stats || null);
   const [revenue, setRevenue] = useState<PracticeRevenueAnalytics | null>(() => cachedInitial?.revenue || null);
@@ -350,10 +350,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Clean Clinic Header + Primary Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-1">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0f2926] tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-clinical-text tracking-tight leading-tight">
             {greeting}, {formatDoctorShortName(doctor?.name)}
           </h1>
-          <p className="text-xs sm:text-sm text-[#5c7c77] mt-1 font-normal">
+          <p className="text-xs sm:text-sm text-clinical-text-muted mt-1 font-normal">
             {dateString} ·{' '}
             {isReceptionist
               ? 'Front-Desk Receptionist Workspace · Patient Queue & Check-In'
@@ -366,14 +366,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setShowAddPatientModal(true)}
-            className="px-3.5 py-2 bg-white hover:bg-[#f2f7f6] border border-[#dce5e3] rounded-xl text-xs font-bold text-[#0f2926] transition-colors cursor-pointer"
+            className="px-3.5 py-2 bg-clinical-surface hover:bg-clinical-bg border border-clinical-border rounded-xl text-xs font-bold text-clinical-text transition-colors cursor-pointer"
           >
             + New Patient
           </button>
           <button
             type="button"
             onClick={() => setShowScheduleModal(true)}
-            className="px-3.5 py-2 bg-white hover:bg-[#f2f7f6] border border-[#dce5e3] rounded-xl text-xs font-bold text-[#0f2926] transition-colors cursor-pointer"
+            className="px-3.5 py-2 bg-clinical-surface hover:bg-clinical-bg border border-clinical-border rounded-xl text-xs font-bold text-clinical-text transition-colors cursor-pointer"
           >
             + Book Visit
           </button>
@@ -381,9 +381,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onNavigateToImageAnalyzer}
-              className="px-3.5 py-2 bg-[#0d4a44] hover:bg-[#093834] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              className="px-3.5 py-2 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
             >
-              AI Skin &amp; Lesion Compare
+              {t('aiImageAnalyzer')}
             </button>
           )}
         </div>
@@ -394,26 +394,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* TOTAL PATIENTS */}
         <div
           onClick={() => onNavigateToPatients && onNavigateToPatients()}
-          className="bg-white rounded-2xl border border-[#e4ecea] p-4 sm:p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
+          className="bg-clinical-surface rounded-2xl border border-clinical-border p-4 sm:p-5 hover:border-clinical-teal/40 transition-colors cursor-pointer"
         >
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#5c7c77] block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted block">
             TOTAL PATIENTS
           </span>
-          <div className="text-3xl font-extrabold text-[#115e56] tracking-tight tabular-nums mt-2 mb-0.5">
+          <div className="text-3xl font-extrabold text-clinical-teal tracking-tight tabular-nums mt-2 mb-0.5">
             {stats ? stats.totalPatients : '—'}
           </div>
-          <span className="text-xs text-[#5c7c77] block">active in clinic</span>
+          <span className="text-xs text-clinical-text-muted block">active in clinic</span>
         </div>
 
         {/* TODAY VISITS */}
-        <div className="bg-white rounded-2xl border border-[#e4ecea] p-5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#5c7c77] block">
+        <div className="bg-clinical-surface rounded-2xl border border-clinical-border p-5">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted block">
             TODAY VISITS
           </span>
-          <div className="text-3xl font-extrabold text-[#115e56] tracking-tight tabular-nums mt-2 mb-0.5">
+          <div className="text-3xl font-extrabold text-clinical-teal tracking-tight tabular-nums mt-2 mb-0.5">
             {stats ? stats.visitsToday : '—'}
           </div>
-          <span className="text-xs text-[#5c7c77] block">
+          <span className="text-xs text-clinical-text-muted block">
             {stats ? `${stats.visitsLast7Days} in last 7 days` : 'Loading…'}
           </span>
         </div>
@@ -421,15 +421,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* WAITING QUEUE */}
         <div
           onClick={() => onNavigateToAppointments && onNavigateToAppointments()}
-          className="bg-white rounded-2xl border border-[#e4ecea] p-4 sm:p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
+          className="bg-clinical-surface rounded-2xl border border-clinical-border p-4 sm:p-5 hover:border-clinical-teal/40 transition-colors cursor-pointer"
         >
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#5c7c77] block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted block">
             FOLLOW-UPS DUE
           </span>
-          <div className="text-3xl font-extrabold text-[#c86d18] tracking-tight tabular-nums mt-2 mb-0.5">
+          <div className="text-3xl font-extrabold text-clinical-accent tracking-tight tabular-nums mt-2 mb-0.5">
             {stats ? stats.followUpsDue : '—'}
           </div>
-          <span className="text-xs text-[#5c7c77] block">overdue or next 7 days</span>
+          <span className="text-xs text-clinical-text-muted block">overdue or next 7 days</span>
         </div>
 
         {/* ACTIVE RX (or FRONT DESK APPOINTMENTS for Receptionist) */}
@@ -441,15 +441,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onNavigateToPrescriptions();
             }
           }}
-          className="bg-white rounded-2xl border border-[#e4ecea] p-4 sm:p-5 hover:border-[#bfd3cf] transition-colors cursor-pointer"
+          className="bg-clinical-surface rounded-2xl border border-clinical-border p-4 sm:p-5 hover:border-clinical-teal/40 transition-colors cursor-pointer"
         >
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#5c7c77] block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted block">
             {isReceptionist ? 'SCHEDULED APPOINTMENTS' : 'ACTIVE RX'}
           </span>
-          <div className="text-3xl font-extrabold text-[#115e56] tracking-tight tabular-nums mt-2 mb-0.5">
+          <div className="text-3xl font-extrabold text-clinical-teal tracking-tight tabular-nums mt-2 mb-0.5">
             {isReceptionist ? appointments.length : stats ? stats.activePrescriptions : '—'}
           </div>
-          <span className="text-xs text-[#5c7c77] block">
+          <span className="text-xs text-clinical-text-muted block">
             {isReceptionist ? 'front-desk check-in queue' : 'prescribed regimens'}
           </span>
         </div>
@@ -458,18 +458,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Row 2: Active Patient Pre-Visit Brief + Live OPD Queue */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {isReceptionist ? (
-          <div className="lg:col-span-8 bg-[#faf7f0] border border-[#e5dfd3] rounded-2xl p-6 sm:p-7 text-[#102a26] shadow-2xs flex flex-col justify-between">
+          <div className="lg:col-span-8 bg-clinical-surface border border-clinical-border rounded-2xl p-6 sm:p-7 text-clinical-text shadow-2xs flex flex-col justify-between">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#45615a] block">
+              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-clinical-text-muted block">
                 FRONT-DESK RECEPTION · PATIENT REGISTRATION &amp; APPOINTMENTS
               </span>
-              <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#102a26] tracking-tight leading-tight mt-1.5">
+              <h2 className="font-serif text-2xl sm:text-3xl font-normal text-clinical-text tracking-tight leading-tight mt-1.5">
                 Next Patient in Queue: {nextQueueDisplay.name}
               </h2>
-              <p className="text-sm text-[#4e6660] mt-1">
+              <p className="text-sm text-clinical-text-muted mt-1">
                 {nextQueueDisplay.age}y · {nextQueueDisplay.gender} · {nextQueueDisplay.code}
               </p>
-              <p className="text-xs text-[#45615a] mt-3 leading-relaxed">
+              <p className="text-xs text-clinical-text-muted mt-3 leading-relaxed">
                 Register new patients, check in walk-ins, and manage clinic appointments. Clinical notes, AI diagnostics, and prescriptions are restricted to Doctors.
               </p>
             </div>
@@ -478,14 +478,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAddPatientModal(true)}
-                className="px-5 py-2.5 bg-[#0d2622] hover:bg-[#163d37] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="px-5 py-2.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 + Add New Patient
               </button>
               <button
                 type="button"
                 onClick={() => setShowScheduleModal(true)}
-                className="px-5 py-2.5 bg-[#157a6e] hover:bg-[#116359] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="px-5 py-2.5 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 + Book Appointment
               </button>
@@ -493,23 +493,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         ) : (
           /* NEXT IN QUEUE · AI PRE-VISIT BRIEF Hero Card (Doctor Only) */
-          <div className="lg:col-span-8 bg-[#faf7f0] border border-[#e5dfd3] rounded-2xl p-6 sm:p-7 text-[#102a26] shadow-2xs">
+          <div className="lg:col-span-8 bg-clinical-surface border border-clinical-border rounded-2xl p-6 sm:p-7 text-clinical-text shadow-2xs">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
               {/* Left Column: Patient Info + AI Pre-Visit Brief Bullets + Actions */}
               <div className="md:col-span-7 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#45615a] block">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-clinical-teal block">
                     NEXT IN QUEUE · PRE-VISIT BRIEF
                   </span>
 
                   <h2
                     onClick={() => nextQueueDisplay.patientId && onSelectPatient(nextQueueDisplay.patientId)}
-                    className="font-serif text-3xl sm:text-[36px] font-normal text-[#102a26] tracking-tight leading-tight mt-1.5 cursor-pointer hover:underline"
+                    className="font-serif text-3xl sm:text-[36px] font-normal text-clinical-text tracking-tight leading-tight mt-1.5 cursor-pointer hover:underline"
                   >
                     {nextQueueDisplay.name}
                   </h2>
 
-                  <p className="text-[13.5px] text-[#4e6660] mt-1 font-normal">
+                  <p className="text-[13.5px] text-clinical-text-muted mt-1 font-normal">
                     {[
                       nextQueueDisplay.age ? `${nextQueueDisplay.age}y` : '',
                       nextQueueDisplay.gender,
@@ -522,7 +522,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   {/* Pre-Visit Brief: only facts recorded in the chart (never invented) */}
                   {nextQueueDisplay.patientId && (
-                    <ul className="space-y-2 mt-4 text-[13px] text-[#142e2a]">
+                    <ul className="space-y-2 mt-4 text-[13px] text-clinical-text">
                       {(() => {
                         const patVisits = recentVisits.filter(
                           v => v.patientId === nextQueueDisplay.patientId
@@ -565,7 +565,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         }
                         return items.map(text => (
                           <li key={text} className="flex items-start gap-2.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#102a26] mt-2 shrink-0" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-clinical-teal mt-2 shrink-0" />
                             <span>{text}</span>
                           </li>
                         ));
@@ -579,7 +579,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={handleStartNextConsultation}
-                    className="px-5 py-2.5 bg-[#0d2622] hover:bg-[#163d37] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    className="px-5 py-2.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-xs"
                   >
                     Start consultation →
                   </button>
@@ -592,7 +592,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         onNavigateToPatients();
                       }
                     }}
-                    className="px-5 py-2.5 bg-transparent hover:bg-[#102a26]/5 border border-[#102a26]/45 text-[#102a26] rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                    className="px-5 py-2.5 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Open patient chart
                   </button>
@@ -602,25 +602,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {/* Right Column: PATIENT PULSE · LAST 5 VISITS */}
               <div className="md:col-span-5 flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#45615a] block mb-2">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-clinical-text-muted block mb-2">
                     RECENT VISITS
                   </span>
 
-                  <div className="bg-[#efeadd] rounded-xl p-3.5 border border-[#e4decb] min-h-20">
+                  <div className="bg-clinical-bg rounded-xl p-3.5 border border-clinical-border min-h-20">
                     {(() => {
                       const patVisits = nextQueueDisplay.patientId
                         ? recentVisits.filter(v => v.patientId === nextQueueDisplay.patientId).slice(0, 5)
                         : [];
                       if (patVisits.length === 0) {
-                        return <p className="text-[11.5px] text-[#4e6660]">No visits recorded yet.</p>;
+                        return <p className="text-[11.5px] text-clinical-text-muted">No visits recorded yet.</p>;
                       }
                       return (
                         <ul className="space-y-1">
                           {patVisits.map(v => {
                             const d = new Date(v.consultationDate || v.createdAt);
                             return (
-                              <li key={v.id} className="text-[11.5px] text-[#142e2a] flex justify-between gap-2">
-                                <span className="text-[#4e6660] shrink-0">
+                              <li key={v.id} className="text-[11.5px] text-clinical-text flex justify-between gap-2">
+                                <span className="text-clinical-text-muted shrink-0">
                                   {isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                                 </span>
                                 <span className="truncate">
@@ -637,7 +637,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                 {/* Day 1 & Recent Visit Clinical Image Thumbnails with Click-to-Zoom */}
                 {!nextQueueImages.day1Url ? (
-                  <div className="mt-auto rounded-xl h-20 border border-dashed border-[#c9bfa8] flex items-center justify-center text-[11.5px] text-[#4e6660]">
+                  <div className="mt-auto rounded-xl h-20 border border-dashed border-clinical-border flex items-center justify-center text-[11.5px] text-clinical-text-muted">
                     No clinical photos yet
                   </div>
                 ) : (
@@ -645,7 +645,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setQueueZoomModal({ activeSide: 'day1', zoom: 1.5 })}
-                    className="group relative bg-[#d9d1bf] hover:ring-2 hover:ring-[#0e5a4f] transition-all rounded-xl h-20 overflow-hidden text-left cursor-pointer border border-[#c9bfa8]"
+                    className="group relative bg-clinical-bg hover:ring-2 hover:ring-clinical-teal transition-all rounded-xl h-20 overflow-hidden text-left cursor-pointer border border-clinical-border"
                     title="Click to zoom in on Day 1 clinical image"
                   >
                     <img
@@ -654,7 +654,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-                    <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/55 text-white flex items-center justify-center opacity-90 group-hover:bg-[#0e5a4f] transition-colors">
+                    <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/55 text-white flex items-center justify-center opacity-90 group-hover:bg-clinical-teal transition-colors">
                       <ZoomIn className="w-3.5 h-3.5" />
                     </span>
                     <div className="absolute bottom-1.5 left-2 right-2 flex items-center justify-between">
@@ -670,7 +670,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setQueueZoomModal({ activeSide: 'recent', zoom: 1.5 })}
-                    className="group relative bg-[#c2ded6] hover:ring-2 hover:ring-[#0e5a4f] transition-all rounded-xl h-20 overflow-hidden text-left cursor-pointer border border-[#aecbc2]"
+                    className="group relative bg-clinical-bg hover:ring-2 hover:ring-clinical-teal transition-all rounded-xl h-20 overflow-hidden text-left cursor-pointer border border-clinical-border"
                     title="Click to zoom in on Recent Visit clinical image"
                   >
                     <img
@@ -679,7 +679,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-                    <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/55 text-white flex items-center justify-center opacity-90 group-hover:bg-[#0e5a4f] transition-colors">
+                    <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/55 text-white flex items-center justify-center opacity-90 group-hover:bg-clinical-teal transition-colors">
                       <ZoomIn className="w-3.5 h-3.5" />
                     </span>
                     <div className="absolute bottom-1.5 left-2 right-2 flex items-center justify-between">
@@ -699,17 +699,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         )}
 
         {/* TODAY'S OPD QUEUE Card (replaces duplicate Quick Actions grid) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-[#e4ecea] p-5 flex flex-col justify-between">
+        <div className="lg:col-span-4 bg-clinical-surface rounded-2xl border border-clinical-border p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5c7c77]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted">
                 RECENT &amp; QUEUED PATIENTS
               </span>
               {onNavigateToPatients && (
                 <button
                   type="button"
                   onClick={onNavigateToPatients}
-                  className="text-xs font-semibold text-[#116960] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-clinical-teal hover:underline cursor-pointer"
                 >
                   All patients →
                 </button>
@@ -721,13 +721,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div
                   key={pat.id}
                   onClick={() => onSelectPatient(pat.id)}
-                  className="py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50/80 px-2 -mx-2 rounded-xl transition-colors cursor-pointer group"
+                  className="py-2.5 flex items-center justify-between gap-2 hover:bg-clinical-bg px-2 -mx-2 rounded-xl transition-colors cursor-pointer group"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#0f2926] group-hover:text-[#116960] truncate">
+                    <p className="text-xs font-bold text-clinical-text group-hover:text-clinical-teal truncate">
                       {pat.fullName}
                     </p>
-                    <p className="text-[11px] text-[#5c7c77] truncate">
+                    <p className="text-[11px] text-clinical-text-muted truncate">
                       {pat.age}y · {pat.gender} · {pat.primaryDiagnosis || 'General Dermatology'}
                     </p>
                   </div>
@@ -744,9 +744,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-xs text-[#5c7c77]">
+          <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-xs text-clinical-text-muted">
             <span>Avg. Revenue / Patient</span>
-            <span className="font-bold text-[#0f2926] tabular-nums">
+            <span className="font-bold text-clinical-text tabular-nums">
               ₹{avgPerPatient.toLocaleString('en-IN')}
             </span>
           </div>

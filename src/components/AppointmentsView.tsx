@@ -787,9 +787,9 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleStartVisit(viewingAppointment)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
                   >
-                    <Stethoscope className="w-3.5 h-3.5 text-teal-200" />
+                    <Stethoscope className="w-3.5 h-3.5 text-white" />
                     <span>Start Consultation</span>
                   </button>
                 )}

@@ -561,21 +561,21 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
       </div>
 
       {/* Patient Header Card */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+      <div className="bg-clinical-surface p-5 sm:p-6 rounded-2xl border border-clinical-border flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-4 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-teal-700 text-white font-bold text-lg flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-clinical-teal text-white font-bold text-lg flex items-center justify-center shrink-0">
             {patient.fullName.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight truncate">
+              <h1 className="text-xl sm:text-2xl font-bold text-clinical-text tracking-tight truncate">
                 {patient.fullName}
               </h1>
-              <span className="font-mono tabular-nums text-xs font-semibold text-teal-800">
+              <span className="font-mono tabular-nums text-xs font-semibold text-clinical-teal">
                 {patient.patientCode}
               </span>
             </div>
-            <div className="flex items-center gap-2 mt-1 text-xs text-slate-500 flex-wrap tabular-nums">
+            <div className="flex items-center gap-2 mt-1 text-xs text-clinical-text-muted flex-wrap tabular-nums">
               <span>{patient.age} yrs</span>
               <span aria-hidden="true">·</span>
               <span>{patient.gender}</span>
@@ -609,7 +609,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
           <button
             type="button"
             onClick={() => setShowEditModal(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-clinical-surface hover:bg-clinical-bg border border-clinical-border rounded-xl text-xs font-semibold text-clinical-text transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Pencil className="w-3.5 h-3.5 text-slate-500" />
             <span>Edit Profile</span>
@@ -623,7 +623,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   setDeleteError(null);
                   setShowDeleteModal(true);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 rounded-xl text-xs font-semibold text-slate-600 hover:text-red-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-clinical-surface hover:bg-red-50 border border-clinical-border hover:border-red-200 rounded-xl text-xs font-semibold text-slate-600 hover:text-red-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 title="Delete patient and medical records"
               >
                 <Trash2 className="w-3.5 h-3.5 text-slate-400 group-hover:text-red-600" />
@@ -632,7 +632,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowPrintRx(true)}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-clinical-surface hover:bg-clinical-bg border border-clinical-border rounded-xl text-xs font-semibold text-clinical-text transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-500" />
                 <span>Print Rx</span>
@@ -650,7 +650,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     }
                   })
                 }
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 title="Send WhatsApp Summary & Medical Report PDF to patient"
               >
                 <WhatsAppIcon className="w-3.5 h-3.5 fill-white" />
@@ -662,7 +662,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
             <button
               type="button"
               onClick={() => setShowScheduleModal(true)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Calendar className="w-3.5 h-3.5" />
               <span>+ Book Appointment</span>
@@ -671,7 +671,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
             <button
               type="button"
               onClick={() => onStartConsultation(patient)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
             >
               <Stethoscope className="w-3.5 h-3.5" />
               <span>New Consultation</span>
@@ -681,7 +681,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
       </div>
 
       {/* Streamlined 5-Tab Clinical Navigation Bar */}
-      <div className="bg-white p-1.5 rounded-xl border border-slate-200 flex items-center gap-1 overflow-x-auto">
+      <div className="bg-clinical-surface p-1.5 rounded-xl border border-clinical-border flex items-center gap-1 overflow-x-auto">
         {PROFILE_TAB_ORDER.map(tab => {
           const isActive = activeTab === tab;
           return (
@@ -691,7 +691,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               onClick={() => setActiveTab(tab)}
               className={`py-2 px-4 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer tabular-nums ${
                 isActive
-                  ? 'bg-teal-700 text-white'
+                  ? 'bg-clinical-teal text-white'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
@@ -1452,9 +1452,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onStartConsultation(patient)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
                       >
-                        <Stethoscope className="w-3.5 h-3.5 text-teal-200" />
+                        <Stethoscope className="w-3.5 h-3.5 text-white" />
                         <span>Start Consultation</span>
                       </button>
                     )}

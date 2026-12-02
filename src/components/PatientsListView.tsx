@@ -71,22 +71,15 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
     return true;
   });
 
-  const avatarColors = [
-    'bg-rose-500',
-    'bg-amber-500',
-    'bg-emerald-600',
-    'bg-sky-500',
-    'indigo-600',
-    'bg-purple-600'
-  ];
+  const avatarColors = ['bg-clinical-teal'];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
       {/* Page Title & Add Button */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t('patients')}</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-bold text-clinical-text tracking-tight">{t('patients')}</h1>
+          <p className="text-xs text-clinical-text-muted mt-0.5">
             ({filteredPatients.length} {t('patients')})
           </p>
         </div>
@@ -95,15 +88,15 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-clinical-surface hover:bg-clinical-bg border border-clinical-border text-clinical-text rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
           >
-            <UserPlus className="w-3.5 h-3.5 text-teal-700" />
+            <UserPlus className="w-3.5 h-3.5 text-clinical-teal" />
             <span>Add Patient</span>
           </button>
           <button
             type="button"
             onClick={onOpenWalkIn}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
             <span>{t('walkIn')}</span>
@@ -112,7 +105,7 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-clinical-surface p-4 rounded-2xl border border-clinical-border shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -152,7 +145,7 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
       </div>
 
       {/* Patients Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div className="bg-clinical-surface rounded-2xl border border-clinical-border shadow-2xs overflow-hidden">
         {isLoading ? (
           <div className="p-12 text-center text-xs text-slate-500 flex flex-col items-center justify-center">
             <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mb-2" />

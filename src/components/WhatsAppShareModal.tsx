@@ -952,7 +952,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
               type="button"
               onClick={() => handleSendWhatsApp('web')}
               disabled={isLogging || !cleanedRecipient}
-              className="flex-1 sm:flex-none px-3.5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="flex-1 sm:flex-none px-3.5 py-2.5 bg-clinical-teal hover:bg-clinical-teal-hover text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               title="Open directly in WhatsApp Web (Reuses a single persistent tab)"
             >
               <ExternalLink className="w-4 h-4" />
@@ -964,7 +964,7 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
               type="button"
               onClick={() => handleSendWhatsApp(dispatchChannel)}
               disabled={isLogging || !cleanedRecipient}
-              className="flex-1 sm:flex-none px-5 py-2.5 bg-[#0d3f3b] hover:bg-[#135650] text-white text-xs font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.99] cursor-pointer"
+              className="flex-1 sm:flex-none px-5 py-2.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white text-xs font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.99] cursor-pointer"
               title={
                 dispatchChannel === 'native'
                   ? 'Send via WhatsApp App (0 tabs opened)'

@@ -1,22 +1,54 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  /* 60% (Main): soft off-white backgrounds (#F7FAF9) for pages and white (#FFFFFF) for cards; deep slate in dark mode */
+  --color-clinical-bg: var(--clinical-bg);
+  --color-clinical-surface: var(--clinical-surface);
+  --color-clinical-surface-muted: var(--clinical-surface-muted);
+  --color-clinical-border: var(--clinical-border);
+  --color-clinical-text: var(--clinical-text);
+  --color-clinical-text-muted: var(--clinical-text-muted);
+
+  /* 30% (Secondary): deep teal #115E56 for sidebar, headers, tab bars and secondary buttons */
+  --color-clinical-teal: var(--clinical-teal);
+  --color-clinical-teal-hover: var(--clinical-teal-hover);
+  --color-clinical-teal-soft: var(--clinical-teal-soft);
+
+  /* 10% (Accent): warm amber #C86D18 for primary actions (Start consultation, Sign & finish, Send) and urgent badges */
+  --color-clinical-accent: var(--clinical-accent);
+  --color-clinical-accent-hover: var(--clinical-accent-hover);
+  --color-clinical-accent-soft: var(--clinical-accent-soft);
+}
+
 :root {
-  --clinical-bg: #f2f6f5;
-  --clinical-surface: #ffffff;
-  --clinical-surface-muted: #f8fafc;
-  --clinical-border: #e2e8f0;
+  --clinical-bg: #F7FAF9;
+  --clinical-surface: #FFFFFF;
+  --clinical-surface-muted: #F7FAF9;
+  --clinical-border: #dce5e3;
   --clinical-text: #0f2926;
   --clinical-text-muted: #475569;
+  --clinical-teal: #115E56;
+  --clinical-teal-hover: #0d4a44;
+  --clinical-teal-soft: #e3f2ef;
+  --clinical-accent: #C86D18;
+  --clinical-accent-hover: #b05e12;
+  --clinical-accent-soft: #fef3c7;
 }
 
 html.dark {
-  --clinical-bg: #0b1514;
-  --clinical-surface: #11201e;
-  --clinical-surface-muted: #162926;
-  --clinical-border: #1f3834;
-  --clinical-text: #ecfdf5;
+  --clinical-bg: #0f172a;
+  --clinical-surface: #1e293b;
+  --clinical-surface-muted: #0f172a;
+  --clinical-border: #334155;
+  --clinical-text: #f8fafc;
   --clinical-text-muted: #94a3b8;
+  --clinical-teal: #115E56;
+  --clinical-teal-hover: #0f766e;
+  --clinical-teal-soft: rgba(17, 94, 86, 0.28);
+  --clinical-accent: #C86D18;
+  --clinical-accent-hover: #d97706;
+  --clinical-accent-soft: rgba(200, 109, 24, 0.22);
   color-scheme: dark;
 }
 
@@ -32,34 +64,39 @@ body,
   transition: background-color 150ms ease, color 150ms ease;
 }
 
-/* Comprehensive Clinical Dark Mode Surface & Input Adaptation */
-html.dark .bg-white {
-  background-color: #11201e;
+/* Comprehensive Clinical Dark Mode (Deep Slate 60% Main Surfaces & Input Adaptation) */
+html.dark .bg-white,
+html.dark .bg-clinical-surface {
+  background-color: #1e293b;
 }
 
 html.dark .bg-white\/80,
 html.dark .bg-white\/90 {
-  background-color: rgba(17, 32, 30, 0.9);
+  background-color: rgba(30, 41, 59, 0.92);
 }
 
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/70,
 html.dark .bg-slate-50\/80,
+html.dark .bg-clinical-bg,
+html.dark .bg-clinical-surface-muted,
 html.dark .bg-\[\#f9fbfa\],
 html.dark .bg-\[\#f7faf9\],
+html.dark .bg-\[\#F7FAF9\],
 html.dark .bg-\[\#f2f6f5\] {
-  background-color: #0d1917;
+  background-color: #0f172a;
 }
 
 html.dark .bg-slate-100,
 html.dark .bg-slate-100\/80 {
-  background-color: #182d2a;
+  background-color: #273549;
 }
 
 html.dark .text-slate-900,
 html.dark .text-slate-800,
+html.dark .text-clinical-text,
 html.dark .text-\[\#0f2926\] {
-  color: #ecfdf5;
+  color: #f8fafc;
 }
 
 html.dark .text-slate-700,
@@ -69,39 +106,50 @@ html.dark .text-slate-600 {
 
 html.dark .text-slate-500,
 html.dark .text-slate-400,
+html.dark .text-clinical-text-muted,
 html.dark .text-\[\#5c7c77\],
 html.dark .text-\[\#688580\] {
   color: #94a3b8;
 }
 
+html.dark .text-clinical-teal,
 html.dark .text-\[\#115e56\],
+html.dark .text-\[\#115E56\],
 html.dark .text-teal-800,
 html.dark .text-teal-900,
 html.dark .text-teal-950 {
   color: #5eead4;
 }
 
+html.dark .text-clinical-accent,
+html.dark .text-\[\#c86d18\],
+html.dark .text-\[\#C86D18\] {
+  color: #fbbf24;
+}
+
 html.dark .border-slate-200,
 html.dark .border-slate-200\/80,
 html.dark .border-slate-200\/90,
 html.dark .border-slate-300,
+html.dark .border-clinical-border,
 html.dark .border-\[\#e4ecea\],
 html.dark .border-\[\#dce5e3\],
 html.dark .border-\[\#b8ccc8\] {
-  border-color: #1f3834;
+  border-color: #334155;
 }
 
 html.dark .border-slate-100,
 html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #182d2a;
+  border-color: #273549;
 }
 
 html.dark .bg-teal-50,
 html.dark .bg-teal-50\/50,
 html.dark .bg-teal-50\/70,
-html.dark .bg-teal-50\/80 {
-  background-color: rgba(20, 184, 166, 0.14);
+html.dark .bg-teal-50\/80,
+html.dark .bg-clinical-teal-soft {
+  background-color: rgba(17, 94, 86, 0.28);
 }
 
 html.dark .bg-emerald-50,
@@ -115,8 +163,9 @@ html.dark .text-emerald-800 {
   color: #6ee7b7;
 }
 
-html.dark .bg-amber-50 {
-  background-color: rgba(245, 158, 11, 0.14);
+html.dark .bg-amber-50,
+html.dark .bg-clinical-accent-soft {
+  background-color: rgba(200, 109, 24, 0.2);
 }
 
 html.dark .text-amber-900,
@@ -137,9 +186,9 @@ html.dark .text-red-700 {
 html.dark input:not([type="checkbox"]):not([type="radio"]),
 html.dark textarea,
 html.dark select {
-  background-color: #0e1c1a;
-  color: #f1f5f9;
-  border-color: #24423d;
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-color: #334155;
 }
 
 html.dark input::placeholder,
@@ -195,7 +244,7 @@ html.dark textarea::placeholder {
 
 
 
-/* Dark mode for the remaining light backgrounds, dark text and light borders (generated from all classes used in src/) */
+/* Dark mode for the remaining light backgrounds, dark text and light borders (deep slate 60% palette) */
 html.dark .bg-emerald-100,
 html.dark .bg-emerald-50\/30,
 html.dark .bg-emerald-50\/50,
@@ -206,7 +255,7 @@ html.dark .bg-slate-50\/40,
 html.dark .bg-slate-50\/50,
 html.dark .bg-slate-50\/60,
 html.dark .bg-slate-50\/90 {
-  background-color: #0d1917;
+  background-color: #0f172a;
 }
 html.dark .bg-blue-100,
 html.dark .bg-blue-50,
@@ -228,7 +277,7 @@ html.dark .bg-teal-50\/30,
 html.dark .bg-teal-50\/40,
 html.dark .bg-teal-50\/60,
 html.dark .bg-teal-50\/90 {
-  background-color: rgba(20, 184, 166, 0.14);
+  background-color: rgba(17, 94, 86, 0.28);
 }
 html.dark .bg-rose-100,
 html.dark .bg-rose-100\/80,
@@ -246,7 +295,7 @@ html.dark .bg-amber-50\/60,
 html.dark .bg-amber-50\/70,
 html.dark .bg-amber-50\/80,
 html.dark .bg-amber-50\/90 {
-  background-color: rgba(245, 158, 11, 0.14);
+  background-color: rgba(200, 109, 24, 0.2);
 }
 html.dark .bg-indigo-100,
 html.dark .bg-indigo-50,
@@ -255,18 +304,18 @@ html.dark .bg-indigo-50\/50 {
 }
 html.dark .bg-slate-100\/70,
 html.dark .bg-slate-100\/90 {
-  background-color: #182d2a;
+  background-color: #273549;
 }
 html.dark .from-teal-50,
 html.dark .from-teal-50\/90 {
-  --tw-gradient-from: rgba(20, 184, 166, 0.14);
+  --tw-gradient-from: rgba(17, 94, 86, 0.28);
 }
 html.dark .via-emerald-50,
 html.dark .via-emerald-50\/60 {
-  --tw-gradient-via: rgba(16, 185, 129, 0.14);
+  --tw-gradient-via: rgba(17, 94, 86, 0.22);
 }
 html.dark .to-slate-50 {
-  --tw-gradient-to: #0d1917;
+  --tw-gradient-to: #0f172a;
 }
 html.dark .bg-red-100,
 html.dark .bg-red-50\/70 {
@@ -283,36 +332,36 @@ html.dark .bg-\[\#fafcfb\],
 html.dark .bg-white\/50,
 html.dark .bg-white\/60,
 html.dark .bg-white\/95 {
-  background-color: #11201e;
+  background-color: #1e293b;
 }
 html.dark .bg-\[\#efeadd\],
 html.dark .bg-\[\#efeae2\],
 html.dark .bg-\[\#f8f7f4\],
 html.dark .bg-\[\#f9f8f6\],
 html.dark .bg-\[\#faf7f0\] {
-  background-color: #16211f;
+  background-color: #1e293b;
 }
 html.dark .from-emerald-50 {
-  --tw-gradient-from: rgba(16, 185, 129, 0.14);
+  --tw-gradient-from: rgba(17, 94, 86, 0.28);
 }
 html.dark .to-teal-50 {
-  --tw-gradient-to: rgba(20, 184, 166, 0.14);
+  --tw-gradient-to: rgba(17, 94, 86, 0.28);
 }
 html.dark .from-rose-50\/90 {
   --tw-gradient-from: rgba(244, 63, 94, 0.14);
 }
 html.dark .via-\[\#f7fbfa\],
 html.dark .via-white {
-  --tw-gradient-via: #11201e;
+  --tw-gradient-via: #1e293b;
 }
 html.dark .to-rose-50\/40 {
   --tw-gradient-to: rgba(244, 63, 94, 0.14);
 }
 html.dark .from-\[\#f2f9f7\] {
-  --tw-gradient-from: #11201e;
+  --tw-gradient-from: #1e293b;
 }
 html.dark .to-white {
-  --tw-gradient-to: #11201e;
+  --tw-gradient-to: #1e293b;
 }
 html.dark .text-emerald-800\/80 {
   color: #6ee7b7;
@@ -338,7 +387,7 @@ html.dark .text-teal-800\/80 {
   color: #5eead4;
 }
 html.dark .text-slate-950 {
-  color: #ecfdf5;
+  color: #f8fafc;
 }
 html.dark .text-\[\#0c3c38\],
 html.dark .text-\[\#0d3f3b\],
@@ -347,7 +396,7 @@ html.dark .text-\[\#102a26\],
 html.dark .text-\[\#111b21\],
 html.dark .text-\[\#142e2a\],
 html.dark .text-\[\#1e3a36\] {
-  color: #e2f3ef;
+  color: #f8fafc;
 }
 html.dark .text-red-900 {
   color: #fca5a5;
@@ -358,7 +407,7 @@ html.dark .border-teal-200,
 html.dark .border-teal-200\/70,
 html.dark .border-teal-200\/80,
 html.dark .border-teal-200\/90 {
-  border-color: rgba(20, 184, 166, 0.32);
+  border-color: rgba(20, 184, 166, 0.35);
 }
 html.dark .border-emerald-100,
 html.dark .border-emerald-100\/80,
@@ -386,7 +435,7 @@ html.dark .border-\[\#e5eeeb\],
 html.dark .border-slate-200\/50,
 html.dark .border-slate-200\/60,
 html.dark .border-slate-200\/70 {
-  border-color: #1f3834;
+  border-color: #334155;
 }
 html.dark .border-red-100,
 html.dark .border-red-200,
@@ -403,7 +452,7 @@ html.dark .border-amber-100\/80,
 html.dark .border-amber-200,
 html.dark .border-amber-200\/80,
 html.dark .border-amber-200\/90 {
-  border-color: rgba(245, 158, 11, 0.32);
+  border-color: rgba(200, 109, 24, 0.4);
 }
 html.dark .border-blue-100,
 html.dark .border-blue-100\/80,
@@ -432,12 +481,12 @@ html.dark .text-indigo-700 {
 html.dark .text-teal-700 {
   color: #5eead4;
 }
-/* Dark mode: near-black primary buttons would vanish on dark cards */
+/* Dark mode: primary accent & deep teal buttons remain vibrant on dark cards */
 html.dark .bg-\[\#0d2622\] {
-  background-color: #0f766e;
+  background-color: #C86D18;
 }
 html.dark .hover\:bg-\[\#163d37\]:hover {
-  background-color: #115e59;
+  background-color: #b05e12;
 }
 
 /* Touchscreens: buttons and form fields at least 40px so they are easy to tap (desktop unchanged) */

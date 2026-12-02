@@ -60,28 +60,28 @@ export type TabType =
   | 'aisummary';
 
 export const TAB_ORDER: TabType[] = [
+  'notes',
   'diagnosis',
   'tests',
   'images',
   'followup',
-  'aisummary',
-  'notes'
+  'aisummary'
 ];
 
 export const TAB_NEXT_LABELS: Record<TabType, string> = {
+  notes: 'Assessment',
   diagnosis: 'Orders & Procedures',
   tests: 'Clinical Images',
   procedure: 'Clinical Images',
   images: 'Rx & Follow-up',
   followup: 'Review & Sign',
-  aisummary: 'Clinical Notes',
-  notes: 'Sign & Finish'
+  aisummary: 'Clinical Notes'
 };
 
 export const ConsultationModal: React.FC<ConsultationModalProps> = ({
   consultation,
   patient,
-  initialTab = 'diagnosis',
+  initialTab = 'notes',
   onClose,
   onSuccess
 }) => {
@@ -1738,9 +1738,9 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
       onKeyDown={handleModalKeyDown}
       className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
     >
-      <div className="bg-[#fafcfb] rounded-3xl w-full max-w-[1060px] shadow-2xl flex flex-col max-h-[95vh] border border-[#d6e2df] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-clinical-bg rounded-3xl w-full max-w-[1060px] shadow-2xl flex flex-col max-h-[95vh] border border-clinical-border overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Deep Forest Teal Modal Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-[#0e423d] via-[#13534c] to-[#17645c] flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0 text-white">
+        <div className="px-6 py-4 bg-clinical-teal flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0 text-white">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
               <h2 className="text-[22px] font-bold text-white tracking-tight leading-tight">Consultation</h2>
@@ -1808,24 +1808,45 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
           </div>
         </div>
 
-        {/* Streamlined 6-Step SOAP Navigation Bar (First: Assessment, Last: Clinical Notes) */}
-        <div className="flex items-center justify-between gap-3 px-3 sm:px-6 border-b border-[#e2ebe8] bg-white overflow-x-auto shrink-0 scrollbar-none">
+        {/* Streamlined 6-Step SOAP Navigation Bar */}
+        <div className="flex items-center justify-between gap-3 px-3 sm:px-6 border-b border-clinical-border bg-clinical-surface overflow-x-auto shrink-0 scrollbar-none">
           {/* Tablets/phones: tabs wrap onto two rows so every step (incl. Review & Sign) stays visible */}
           <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-1 lg:min-w-max">
+            <button
+              type="button"
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => handleTabChange('notes')}
+              className={`flex items-center gap-1.5 py-3 px-3.5 text-xs font-medium border-b-2 transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+                activeTab === 'notes'
+                  ? 'border-clinical-teal text-clinical-teal font-semibold bg-clinical-teal-soft/40'
+                  : 'border-transparent text-clinical-text-muted hover:text-clinical-text'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5 shrink-0" />
+              <span>1. Clinical Notes</span>
+              {(clinicalNotes.examination.trim() ||
+                clinicalNotes.investigationsAdvised.trim() ||
+                clinicalNotes.plan.trim()) ? (
+                <span className="w-4 h-4 rounded-full bg-clinical-teal text-white text-[10px] flex items-center justify-center font-bold">
+                  <Check className="w-2.5 h-2.5" />
+                </span>
+              ) : null}
+            </button>
+
             <button
               type="button"
               onMouseDown={e => e.preventDefault()}
               onClick={() => handleTabChange('diagnosis')}
               className={`flex items-center gap-1.5 py-3 px-3.5 text-xs font-medium border-b-2 transition-all shrink-0 whitespace-nowrap cursor-pointer ${
                 activeTab === 'diagnosis'
-                  ? 'border-[#157a6e] text-[#115e56] font-semibold bg-teal-50/40'
-                  : 'border-transparent text-[#5c7470] hover:text-[#0f2926]'
+                  ? 'border-clinical-teal text-clinical-teal font-semibold bg-clinical-teal-soft/40'
+                  : 'border-transparent text-clinical-text-muted hover:text-clinical-text'
               }`}
             >
               <Stethoscope className="w-3.5 h-3.5 shrink-0" />
-              <span>1. Assessment</span>
+              <span>2. Assessment</span>
               {diagnoses.length > 0 ? (
-                <span className="w-4 h-4 rounded-full bg-[#157a6e] text-white text-[10px] flex items-center justify-center font-bold">
+                <span className="w-4 h-4 rounded-full bg-clinical-teal text-white text-[10px] flex items-center justify-center font-bold">
                   {diagnoses.length}
                 </span>
               ) : null}
@@ -1837,14 +1858,14 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
               onClick={() => handleTabChange('tests')}
               className={`flex items-center gap-1.5 py-3 px-3.5 text-xs font-medium border-b-2 transition-all shrink-0 whitespace-nowrap cursor-pointer ${
                 activeTab === 'tests' || activeTab === 'procedure'
-                  ? 'border-[#157a6e] text-[#115e56] font-semibold bg-teal-50/40'
-                  : 'border-transparent text-[#5c7470] hover:text-[#0f2926]'
+                  ? 'border-clinical-teal text-clinical-teal font-semibold bg-clinical-teal-soft/40'
+                  : 'border-transparent text-clinical-text-muted hover:text-clinical-text'
               }`}
             >
               <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-              <span>2. Orders &amp; Procedures</span>
+              <span>3. Orders &amp; Procedures</span>
               {tests.length + procedures.length > 0 ? (
-                <span className="w-4 h-4 rounded-full bg-[#157a6e] text-white text-[10px] flex items-center justify-center font-bold">
+                <span className="w-4 h-4 rounded-full bg-clinical-teal text-white text-[10px] flex items-center justify-center font-bold">
                   {tests.length + procedures.length}
                 </span>
               ) : null}
@@ -1856,14 +1877,14 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
               onClick={() => handleTabChange('images')}
               className={`flex items-center gap-1.5 py-3 px-3.5 text-xs font-medium border-b-2 transition-all shrink-0 whitespace-nowrap cursor-pointer ${
                 activeTab === 'images'
-                  ? 'border-[#157a6e] text-[#115e56] font-semibold bg-teal-50/40'
-                  : 'border-transparent text-[#5c7470] hover:text-[#0f2926]'
+                  ? 'border-clinical-teal text-clinical-teal font-semibold bg-clinical-teal-soft/40'
+                  : 'border-transparent text-clinical-text-muted hover:text-clinical-text'
               }`}
             >
               <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-              <span>3. Clinical Images</span>
+              <span>4. Clinical Images</span>
               {images.length > 0 ? (
-                <span className="w-4 h-4 rounded-full bg-[#157a6e] text-white text-[10px] flex items-center justify-center font-bold">
+                <span className="w-4 h-4 rounded-full bg-clinical-teal text-white text-[10px] flex items-center justify-center font-bold">
                   {images.length}
                 </span>
               ) : null}
@@ -1875,14 +1896,14 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
               onClick={() => handleTabChange('followup')}
               className={`flex items-center gap-1.5 py-3 px-3.5 text-xs font-medium border-b-2 transition-all shrink-0 whitespace-nowrap cursor-pointer ${
                 activeTab === 'followup'
-                  ? 'border-[#157a6e] text-[#115e56] font-semibold bg-teal-50/40'
-                  : 'border-transparent text-[#5c7470] hover:text-[#0f2926]'
+                  ? 'border-clinical-teal text-clinical-teal font-semibold bg-clinical-teal-soft/40'
+                  : 'border-transparent text-clinical-text-muted hover:text-clinical-text'
               }`}
             >
               <Calendar className="w-3.5 h-3.5 shrink-0" />
-              <span>4. Rx &amp; Follow-up</span>
+              <span>5. Rx &amp; Follow-up</span>
               {prescriptions.length > 0 ? (
-                <span className="w-4 h-4 rounded-full bg-[#157a6e] text-white text-[10px] flex items-center justify-center font-bold">
+                <span className="w-4 h-4 rounded-full bg-clinical-teal text-white text-[10px] flex items-center justify-center font-bold">
                   {prescriptions.length}
                 </span>
               ) : null}
@@ -1894,39 +1915,18 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
               onClick={() => handleTabChange('aisummary')}
               className={`flex items-center gap-1.5 py-3 px-3.5 text-xs font-medium border-b-2 transition-all shrink-0 whitespace-nowrap cursor-pointer ${
                 activeTab === 'aisummary'
-                  ? 'border-[#157a6e] text-[#115e56] font-semibold bg-teal-50/40'
-                  : 'border-transparent text-[#5c7470] hover:text-[#0f2926]'
+                  ? 'border-clinical-teal text-clinical-teal font-semibold bg-clinical-teal-soft/40'
+                  : 'border-transparent text-clinical-text-muted hover:text-clinical-text'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>5. Review &amp; Sign</span>
-            </button>
-
-            <button
-              type="button"
-              onMouseDown={e => e.preventDefault()}
-              onClick={() => handleTabChange('notes')}
-              className={`flex items-center gap-1.5 py-3 px-3.5 text-xs font-medium border-b-2 transition-all shrink-0 whitespace-nowrap cursor-pointer ${
-                activeTab === 'notes'
-                  ? 'border-[#157a6e] text-[#115e56] font-semibold bg-teal-50/40'
-                  : 'border-transparent text-[#5c7470] hover:text-[#0f2926]'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5 shrink-0" />
-              <span>6. Clinical Notes</span>
-              {(clinicalNotes.examination.trim() ||
-                clinicalNotes.investigationsAdvised.trim() ||
-                clinicalNotes.plan.trim()) ? (
-                <span className="w-4 h-4 rounded-full bg-[#157a6e] text-white text-[10px] flex items-center justify-center font-bold">
-                  <Check className="w-2.5 h-2.5" />
-                </span>
-              ) : null}
+              <span>6. Review &amp; Sign</span>
             </button>
           </div>
         </div>
 
         {/* Tab Body Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 bg-[#fafcfb]">
+        <div className="flex-1 overflow-y-auto px-6 py-4 bg-clinical-bg">
           {draftFound && (
             <div className="mb-4 p-3.5 bg-amber-50/90 border border-amber-200/90 text-amber-900 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs animate-in fade-in duration-200">
               <div className="flex items-center gap-2.5">
@@ -2732,7 +2732,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                   onMouseDown={e => e.preventDefault()}
                   onClick={handleSignAndFinish}
                   disabled={isSigning}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold rounded-xl shadow-md transition-colors disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white text-xs font-bold rounded-xl shadow-md transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{isSigning ? 'Signing & Saving...' : 'Sign & Finish Consultation'}</span>
@@ -4932,20 +4932,20 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
         </div>
 
         {/* Modal Bottom Billing & Actions Bar */}
-        <div className="px-6 py-3.5 bg-white border-t border-[#e2ebe8] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-3.5 bg-clinical-surface border-t border-clinical-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 shrink-0">
           {/* Charges summary breakdown */}
           <div className="flex items-center gap-6 text-xs">
             <div>
-              <span className="text-[9.5px] uppercase font-bold text-[#6c857f] block tracking-wider">PROCEDURES</span>
-              <span className="font-bold text-[#0f2926] text-xs">₹{Number(proceduresTotal).toLocaleString('en-IN')}</span>
+              <span className="text-[9.5px] uppercase font-bold text-clinical-text-muted block tracking-wider">PROCEDURES</span>
+              <span className="font-bold text-clinical-text text-xs">₹{Number(proceduresTotal).toLocaleString('en-IN')}</span>
             </div>
             <div>
-              <span className="text-[9.5px] uppercase font-bold text-[#6c857f] block tracking-wider">CONSULTATION</span>
-              <span className="font-bold text-[#0f2926] text-xs">₹{Number(fee).toLocaleString('en-IN')}</span>
+              <span className="text-[9.5px] uppercase font-bold text-clinical-text-muted block tracking-wider">CONSULTATION</span>
+              <span className="font-bold text-clinical-text text-xs">₹{Number(fee).toLocaleString('en-IN')}</span>
             </div>
             <div>
-              <span className="text-[9.5px] uppercase font-bold text-[#6c857f] block tracking-wider">TOTAL</span>
-              <span className="font-extrabold text-[#115e56] text-sm">₹{Number(grandTotal).toLocaleString('en-IN')}</span>
+              <span className="text-[9.5px] uppercase font-bold text-clinical-text-muted block tracking-wider">TOTAL</span>
+              <span className="font-extrabold text-clinical-teal text-sm">₹{Number(grandTotal).toLocaleString('en-IN')}</span>
             </div>
           </div>
 
@@ -4955,7 +4955,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
               type="button"
               onMouseDown={e => e.preventDefault()}
               onClick={onClose}
-              className="px-4 py-2 bg-white border border-[#cfdeda] text-[#0f2926] hover:bg-[#f2f6f5] rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+              className="px-4 py-2 bg-clinical-surface border border-clinical-border text-clinical-text hover:bg-clinical-bg rounded-xl text-xs font-semibold transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -4964,7 +4964,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
               type="button"
               onMouseDown={e => e.preventDefault()}
               onClick={() => setShowWhatsApp(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1fae51] hover:bg-[#199945] text-white rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer"
               title="Share consultation summary and prescription to patient's WhatsApp"
             >
               <WhatsAppIcon className="w-3.5 h-3.5 fill-white" />
@@ -4986,7 +4986,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
               onMouseDown={e => e.preventDefault()}
               onClick={handleSignAndFinish}
               disabled={isSigning}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-[#157a6e] hover:bg-[#11645a] text-white shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-clinical-accent hover:bg-clinical-accent-hover text-white shadow-xs transition-all disabled:opacity-50 cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{isSigning ? 'Signing & Saving...' : 'Sign & finish'}</span>

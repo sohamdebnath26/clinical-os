@@ -414,7 +414,7 @@ function MainApp() {
   };
 
   return (
-    <div className="h-screen w-full overflow-hidden flex bg-[#f2f6f5] dark:bg-[#0b1514] text-[#0f2926] dark:text-[#ecfdf5] antialiased selection:bg-teal-600 selection:text-white transition-colors duration-150">
+    <div className="h-screen w-full overflow-hidden flex bg-clinical-bg text-clinical-text antialiased selection:bg-clinical-teal selection:text-white transition-colors duration-150">
       {/* Desktop Persistent Left Sidebar (rigidly locked in place; does not scroll with page content) */}
       <div className="hidden md:block shrink-0 h-screen sticky top-0 z-30">
         <Sidebar
@@ -435,7 +435,7 @@ function MainApp() {
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="w-[188px] bg-[#0d3f3b] h-full shadow-2xl animate-in slide-in-from-left duration-200"
+            className="w-[196px] bg-clinical-teal h-full shadow-2xl animate-in slide-in-from-left duration-200"
           >
             <Sidebar
               currentRoute={activePatientId ? 'patients' : currentRoute}
@@ -702,8 +702,8 @@ function MainApp() {
 
       {/* Floating Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-teal-800 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-teal-700 animate-in slide-in-from-bottom-5 duration-200">
-          <CheckCircle2 className="w-5 h-5 text-teal-300 shrink-0" />
+        <div className="fixed bottom-6 right-6 z-50 bg-clinical-teal text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-clinical-teal-hover animate-in slide-in-from-bottom-5 duration-200">
+          <CheckCircle2 className="w-5 h-5 text-teal-200 shrink-0" />
           <span className="text-xs font-semibold">{toastMessage}</span>
           <button
             type="button"
@@ -718,27 +718,27 @@ function MainApp() {
       {/* 15-Minute Inactivity Workstation Auto-Lock Modal */}
       {isWorkstationLocked && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#11201e] border border-slate-200 dark:border-teal-900/50 rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-5 animate-in zoom-in-95 duration-200">
-            <div className="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center mx-auto text-teal-700 dark:text-teal-400">
+          <div className="bg-clinical-surface border border-clinical-border rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-5 animate-in zoom-in-95 duration-200">
+            <div className="w-14 h-14 rounded-2xl bg-clinical-teal-soft border border-teal-200 flex items-center justify-center mx-auto text-clinical-teal">
               <Lock className="w-7 h-7" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="text-lg font-bold text-clinical-text">
                 Clinic Workstation Locked
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-xs text-clinical-text-muted mt-1">
                 Paused due to 15 minutes of inactivity to protect patient privacy (HIPAA / DPDP). Your active clinical notes and patient timelines are safely preserved.
               </p>
             </div>
-            <div className="p-3 bg-slate-50 dark:bg-[#162926] rounded-xl border border-slate-200 dark:border-teal-900/40 text-left flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-teal-700 text-white font-bold flex items-center justify-center text-xs shrink-0">
+            <div className="p-3 bg-clinical-bg rounded-xl border border-clinical-border text-left flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-clinical-teal text-white font-bold flex items-center justify-center text-xs shrink-0">
                 {doctor?.name ? doctor.name.charAt(0) : 'D'}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
+                <div className="font-bold text-xs text-clinical-text truncate">
                   {doctor?.name}
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <div className="text-[11px] text-clinical-text-muted truncate">
                   {doctor?.clinicName || 'MiuHealth Practice'} · {doctor?.email}
                 </div>
               </div>

@@ -320,7 +320,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onOpenAIAssistant}
             title={t('aiAssistant')}
             aria-label={t('aiAssistant')}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t('aiAssistant')}</span>

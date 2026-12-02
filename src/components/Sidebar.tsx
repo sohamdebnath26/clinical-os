@@ -62,18 +62,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const primaryNavItems: {
     id: NavRoute;
     label: string;
-    shortLabel: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'dashboard', label: t('dashboard'), shortLabel: 'Dashboard', icon: LayoutDashboard },
-    { id: 'appointments', label: t('appointments'), shortLabel: 'Schedule', icon: Calendar },
-    { id: 'patients', label: t('patients'), shortLabel: 'Patients', icon: Users },
+    { id: 'dashboard', label: t('dashboard'), icon: LayoutDashboard },
+    { id: 'appointments', label: t('appointments'), icon: Calendar },
+    { id: 'patients', label: t('patients'), icon: Users },
     ...(!isReceptionist
       ? [
-          { id: 'prescriptions' as NavRoute, label: t('prescriptions'), shortLabel: 'Rx Notes', icon: FileText },
-          { id: 'image-analyzer' as NavRoute, label: t('aiImageAnalyzer'), shortLabel: 'AI Vision', icon: ScanEye },
-          { id: 'messages' as NavRoute, label: 'Messages', shortLabel: 'Inbox', icon: MessageSquare },
-          { id: 'revenue' as NavRoute, label: 'Revenue', shortLabel: 'Ledger', icon: IndianRupee }
+          { id: 'prescriptions' as NavRoute, label: t('prescriptions'), icon: FileText },
+          { id: 'image-analyzer' as NavRoute, label: t('aiImageAnalyzer'), icon: ScanEye },
+          { id: 'messages' as NavRoute, label: t('messages'), icon: MessageSquare },
+          { id: 'revenue' as NavRoute, label: t('revenue'), icon: IndianRupee }
         ]
       : [])
   ];
@@ -82,8 +81,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`bg-[#0d3f3b] text-white border-r border-white/10 flex flex-col justify-between h-screen shrink-0 select-none sticky top-0 z-30 transition-all duration-200 ease-in-out ${
-        isRail ? 'w-[76px]' : 'w-[188px]'
+      className={`bg-clinical-teal text-white border-r border-white/10 flex flex-col justify-between h-screen shrink-0 select-none sticky top-0 z-30 transition-all duration-200 ease-in-out ${
+        isRail ? 'w-[92px]' : 'w-[196px]'
       }`}
     >
       {/* Top Logo & Main Navigation */}
@@ -100,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title={t('appName')}
             className="flex items-center gap-2.5 min-w-0 cursor-pointer group"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#198276] group-hover:bg-[#1f9688] text-white flex items-center justify-center shadow-xs shrink-0 transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-white/15 group-hover:bg-white/25 text-white flex items-center justify-center shadow-xs shrink-0 transition-colors">
               <Plus className="w-5 h-5 stroke-[2.5]" />
             </div>
             {!isRail && (
@@ -108,7 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="font-bold text-sm tracking-tight text-white block truncate leading-tight">
                   {t('appName')}
                 </span>
-                <span className="text-[10px] text-[#8abcb5] block truncate">
+                <span className="text-[10px] text-teal-100/80 block truncate">
                   {isReceptionist ? 'Front-Desk Mode' : 'Medical EMR'}
                 </span>
               </div>
@@ -120,7 +119,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onToggleCollapse}
               title="Compact sidebar (Ctrl+B)"
-              className="text-[#8abcb5] hover:text-white hover:bg-white/10 p-1 rounded-lg transition-colors shrink-0"
+              className="text-teal-100/80 hover:text-white hover:bg-white/10 p-1 rounded-lg transition-colors shrink-0"
             >
               <PanelLeftClose className="w-3.5 h-3.5" />
             </button>
@@ -128,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Scrollable Navigation Rail */}
-        <div className="flex-1 overflow-y-auto py-3 px-2 space-y-1 scrollbar-none">
+        <div className="flex-1 overflow-y-auto py-3 px-1.5 space-y-1 scrollbar-none">
           {primaryNavItems.map(item => {
             const Icon = item.icon;
             const isActive = currentRoute === item.id;
@@ -144,19 +143,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : 'flex items-center gap-2.5 px-3 py-2.5 text-xs'
                 } ${
                   isActive
-                    ? 'bg-[#157a6e] text-white font-semibold shadow-2xs'
-                    : 'text-[#c9e3df] hover:bg-white/8 hover:text-white font-medium'
+                    ? 'bg-clinical-teal-hover text-white font-semibold shadow-2xs'
+                    : 'text-teal-50/90 hover:bg-white/10 hover:text-white font-medium'
                 }`}
               >
                 <Icon className="w-[18px] h-[18px] shrink-0" />
                 <span
                   className={
                     isRail
-                      ? 'text-[10px] leading-tight text-center truncate max-w-full'
+                      ? 'text-[10px] leading-tight text-center break-words max-w-full'
                       : 'truncate'
                   }
                 >
-                  {isRail ? item.shortLabel : item.label}
+                  {item.label}
                 </span>
               </button>
             );
@@ -177,8 +176,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 : 'flex items-center gap-2.5 px-3 py-2 text-xs'
             } ${
               currentRoute === 'settings'
-                ? 'bg-[#157a6e] text-white font-semibold shadow-2xs'
-                : 'text-[#c9e3df] hover:bg-white/8 hover:text-white font-medium'
+                ? 'bg-clinical-teal-hover text-white font-semibold shadow-2xs'
+                : 'text-teal-50/90 hover:bg-white/10 hover:text-white font-medium'
             }`}
           >
             <Settings className="w-[18px] h-[18px] shrink-0" />
@@ -190,7 +189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Compact Doctor & Sign Out Row */}
         <div
-          className={`rounded-xl bg-[#154641] p-2 flex items-center ${
+          className={`rounded-xl bg-clinical-teal-hover p-2 flex items-center ${
             isRail ? 'flex-col gap-1.5 justify-center' : 'justify-between gap-2'
           }`}
         >
@@ -198,7 +197,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="flex items-center gap-2 min-w-0 overflow-hidden"
             title={doctorDisplayName}
           >
-            <div className="w-7 h-7 rounded-full bg-[#76d3c3] text-[#0c3c38] text-xs font-extrabold flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-clinical-teal-soft text-clinical-teal text-xs font-extrabold flex items-center justify-center shrink-0">
               {doctorInitial}
             </div>
             {!isRail && (
@@ -212,7 +211,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={() => logout()}
             title={t('signOut')}
-            className="text-[#8abcb5] hover:text-white hover:bg-white/10 p-1 rounded-lg transition-colors shrink-0 cursor-pointer"
+            className="text-teal-100/80 hover:text-white hover:bg-white/10 p-1 rounded-lg transition-colors shrink-0 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
           </button>
@@ -223,7 +222,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={onToggleCollapse}
             title="Expand sidebar (Ctrl+B)"
-            className="w-full py-1 rounded-lg text-[#8abcb5] hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center cursor-pointer"
+            className="w-full py-1 rounded-lg text-teal-100/80 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center cursor-pointer"
           >
             <PanelLeftOpen className="w-3.5 h-3.5" />
           </button>
