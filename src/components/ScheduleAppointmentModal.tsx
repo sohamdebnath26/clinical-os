@@ -20,17 +20,32 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
 }) => {
   const { t } = useLanguage();
   const [allPatients, setAllPatients] = useState<Patient[]>([]);
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(preselectedPatient || null);
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(() => {
+    if (preselectedPatient) return preselectedPatient;
+    if (initialAppointment) {
+      return {
+        id: initialAppointment.patientId,
+        patientCode: initialAppointment.patientCode || '',
+        fullName: initialAppointment.patientName,
+        age: 0,
+        gender: 'Other',
+        mobile: initialAppointment.patientMobile || '',
+        allergies: '',
+        createdAt: initialAppointment.createdAt || new Date().toISOString(),
+        updatedAt: initialAppointment.updatedAt || new Date().toISOString()
+      };
+    }
+    return null;
+  });
   const [patientSearch, setPatientSearch] = useState('');
   const [isPatientDropdownOpen, setIsPatientDropdownOpen] = useState(false);
 
-  // Form states
-  const todayStr = new Date().toISOString().split('T')[0];
-  const defaultDate = initialAppointment?.date || (() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 7);
-    return d.toISOString().split('T')[0];
-  })();
+  // Form states (aligned with clinic IST date so Today and presets save the exact expected date)
+  const getClinicDateStr = (offsetDays = 0) =>
+    new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000).toISOString().split('T')[0];
+
+  const todayStr = getClinicDateStr(0);
+  const defaultDate = initialAppointment?.date || getClinicDateStr(7);
 
   const [date, setDate] = useState<string>(defaultDate);
   const [time, setTime] = useState<string>(initialAppointment?.time || '10:00 AM');
@@ -46,6 +61,12 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
       api.patients.list()
         .then(res => setAllPatients(res.patients))
         .catch(err => console.warn('Failed to load patients for appointment:', err));
+    } else if (!preselectedPatient && initialAppointment?.patientId) {
+      api.patients.get(initialAppointment.patientId)
+        .then(res => {
+          if (res?.patient) setSelectedPatient(res.patient);
+        })
+        .catch(() => {});
     }
   }, [preselectedPatient, initialAppointment]);
 
@@ -56,9 +77,7 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
   );
 
   const applyPresetDays = (days: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    setDate(d.toISOString().split('T')[0]);
+    setDate(getClinicDateStr(days));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -68,12 +87,16 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
       setError('Please select an appointment date');
       return;
     }
+    if (!time) {
+      setError('Please select an appointment time');
+      return;
+    }
 
     setIsSubmitting(true);
     setError(null);
 
     try {
-      const patientIdToUse = selectedPatient?.id;
+      const patientIdToUse = selectedPatient?.id || initialAppointment?.patientId;
 
       if (!patientIdToUse) {
         setError('Please select a patient for this appointment');
@@ -87,7 +110,8 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
           time,
           type,
           instructions,
-          notes
+          notes,
+          ...(initialAppointment.status === 'cancelled' ? { status: 'scheduled' } : {})
         });
         if (res.appointment) onSuccess(res.appointment);
       } else {
@@ -156,10 +180,16 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
                 <div>
                   <span className="font-bold text-slate-900 text-xs block">{selectedPatient.fullName}</span>
                   <span className="text-[11px] text-slate-500">
-                    {selectedPatient.patientCode} · {selectedPatient.age}y {selectedPatient.gender} · {selectedPatient.mobile || 'No phone'}
+                    {[
+                      selectedPatient.patientCode,
+                      selectedPatient.age > 0 ? `${selectedPatient.age}y ${selectedPatient.gender}` : '',
+                      selectedPatient.mobile || 'No phone'
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                 </div>
-                {!preselectedPatient && (
+                {!preselectedPatient && !initialAppointment && (
                   <button
                     type="button"
                     onClick={() => setSelectedPatient(null)}
@@ -288,6 +318,22 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
                   onChange={e => setTime(e.target.value)}
                   className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white font-medium"
                 >
+                  {![
+                    '09:00 AM',
+                    '09:30 AM',
+                    '10:00 AM',
+                    '10:30 AM',
+                    '11:00 AM',
+                    '11:30 AM',
+                    '12:00 PM',
+                    '02:00 PM',
+                    '03:00 PM',
+                    '04:00 PM',
+                    '05:00 PM',
+                    '06:00 PM'
+                  ].includes(time) && time ? (
+                    <option value={time}>{time}</option>
+                  ) : null}
                   <option value="09:00 AM">09:00 AM (Morning OPD)</option>
                   <option value="09:30 AM">09:30 AM</option>
                   <option value="10:00 AM">10:00 AM</option>

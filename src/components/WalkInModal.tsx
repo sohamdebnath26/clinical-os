@@ -70,6 +70,7 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
   // Shared Patient Details (synced across Doctor view, Hand-to-Patient view, and Mobile Link session)
   const [fullName, setFullName] = useState('');
   const [sex, setSex] = useState<'Not specified' | 'Female' | 'Male' | 'Other'>('Not specified');
+  const [dob, setDob] = useState<string>('');
   const [age, setAge] = useState<string>('');
   const [countryCode, setCountryCode] = useState('+91');
   const [mobile, setMobile] = useState('');
@@ -112,18 +113,74 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
   // Refs for smooth Enter-to-next-field & Enter-to-next-tab navigation
   const fullNameInputRef = useRef<HTMLInputElement>(null);
   const sexSelectRef = useRef<HTMLSelectElement>(null);
+  const dobInputRef = useRef<HTMLInputElement>(null);
   const ageInputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
   const symptomSearchInputRef = useRef<HTMLInputElement>(null);
   const customSymptomInputRef = useRef<HTMLInputElement>(null);
   const notesInputRef = useRef<HTMLTextAreaElement>(null);
 
+  const todayIso = new Date().toISOString().split('T')[0];
+
+  const calculateAgeFromDob = (dobStr: string): { age: number | null; error?: string } => {
+    if (!dobStr) return { age: null };
+    const parts = dobStr.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(n => Number.isNaN(n))) {
+      return { age: null, error: 'Please enter a valid date of birth.' };
+    }
+    const [year, month, day] = parts;
+    const birthDate = new Date(year, month - 1, day);
+    if (
+      birthDate.getFullYear() !== year ||
+      birthDate.getMonth() !== month - 1 ||
+      birthDate.getDate() !== day
+    ) {
+      return { age: null, error: 'Please enter a valid calendar date of birth.' };
+    }
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (birthDate > today) {
+      return { age: null, error: 'Date of birth cannot be in the future.' };
+    }
+    let years = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      years--;
+    }
+    if (years < 0 || years > 130) {
+      return { age: null, error: 'Calculated age from date of birth must be between 0 and 130 years.' };
+    }
+    return { age: years };
+  };
+
+  const handleDobChange = (val: string) => {
+    setDob(val);
+    if (!val) {
+      return;
+    }
+    const result = calculateAgeFromDob(val);
+    if (result.error) {
+      setAge('');
+      setError(result.error);
+    } else if (result.age !== null) {
+      setAge(String(result.age));
+      setError(null);
+    }
+  };
+
+  const parsedAgeValue = age.trim() !== '' ? Number(age) : NaN;
+  const isAgeValid =
+    age.trim() !== '' &&
+    !Number.isNaN(parsedAgeValue) &&
+    Number.isInteger(parsedAgeValue) &&
+    parsedAgeValue >= 0 &&
+    parsedAgeValue <= 130;
+
   const isDetailsTabComplete =
     fullName.trim().length >= 2 &&
     sex !== 'Not specified' &&
-    age.trim() !== '' &&
-    Number(age) > 0 &&
-    mobile.replace(/\D/g, '').length === 10;
+    isAgeValid &&
+    /^\d{10}$/.test(mobile.replace(/\D/g, ''));
 
   const isClinicalTabComplete =
     selectedSymptoms.length > 0 && notes.trim().length > 0;
@@ -164,9 +221,10 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
       fullNameInputRef.current?.focus();
     } else if (sex === 'Not specified') {
       sexSelectRef.current?.focus();
-    } else if (!age.trim() || Number(age) <= 0) {
-      ageInputRef.current?.focus();
-    } else if (mobile.replace(/\D/g, '').length !== 10) {
+    } else if (!isAgeValid) {
+      if (!dob) dobInputRef.current?.focus();
+      else ageInputRef.current?.focus();
+    } else if (!/^\d{10}$/.test(mobile.replace(/\D/g, ''))) {
       mobileInputRef.current?.focus();
     }
   };
@@ -274,8 +332,7 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
 
   // Phone input handler with duplicate check
   const handleMobileChange = async (val: string) => {
-    const rawDigits = val.replace(/\D/g, '');
-    const cleaned = rawDigits.length > 10 ? rawDigits.slice(-10) : rawDigits.slice(0, 10);
+    const cleaned = val.replace(/\D/g, '').slice(0, 10);
     setMobile(cleaned);
     setExistingDuplicatePatient(null);
 
@@ -438,25 +495,98 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
     setCustomSymptom('');
   };
 
+  // Validate all required patient fields and return a clear, actionable error message if invalid
+  const validateRequiredPatientFields = (): { valid: true; resolvedAge: number; cleanPhone: string } | { valid: false; message: string; focusField?: 'name' | 'sex' | 'dob' | 'age' | 'mobile' } => {
+    if (fullName.trim().length < 2) {
+      return {
+        valid: false,
+        message: "Full name is required (please enter at least 2 characters).",
+        focusField: 'name'
+      };
+    }
+    if (sex === 'Not specified') {
+      return {
+        valid: false,
+        message: "Sex is required (please select Female, Male, or Other).",
+        focusField: 'sex'
+      };
+    }
+
+    let resolvedAge: number | null = null;
+    if (dob) {
+      const dobResult = calculateAgeFromDob(dob);
+      if (dobResult.error || dobResult.age === null) {
+        return {
+          valid: false,
+          message: dobResult.error || 'Please enter a valid date of birth.',
+          focusField: 'dob'
+        };
+      }
+      resolvedAge = dobResult.age;
+    } else if (age.trim() !== '') {
+      const numAge = Number(age);
+      if (Number.isNaN(numAge) || !Number.isInteger(numAge) || numAge < 0 || numAge > 130) {
+        return {
+          valid: false,
+          message: 'Age must be a whole number between 0 and 130 years.',
+          focusField: 'age'
+        };
+      }
+      resolvedAge = numAge;
+    } else {
+      return {
+        valid: false,
+        message: "Date of birth or age is required (select a date of birth to calculate age automatically).",
+        focusField: 'dob'
+      };
+    }
+
+    const cleanPhone = mobile.replace(/\D/g, '');
+    if (cleanPhone.length === 0) {
+      return {
+        valid: false,
+        message: "Mobile number is required (must be exactly 10 digits).",
+        focusField: 'mobile'
+      };
+    }
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      return {
+        valid: false,
+        message: `Mobile number must be exactly 10 digits (currently ${cleanPhone.length} digit${cleanPhone.length === 1 ? '' : 's'}).`,
+        focusField: 'mobile'
+      };
+    }
+
+    return { valid: true, resolvedAge, cleanPhone };
+  };
+
   // Create patient (and optionally start consultation if invoked as Walk-In)
   const handleSavePatient = async (
     forceCreate = false,
     actionMode: 'auto' | 'save_only' | 'start_consultation' = 'auto'
   ) => {
-    if (!fullName.trim()) {
-      setError("Please enter the patient's full name.");
+    const validation = validateRequiredPatientFields();
+    if (!validation.valid) {
+      setError(validation.message);
+      if (mode === 'doctor' && registerTab !== 'details') {
+        setRegisterTab('details');
+      }
+      setTimeout(() => {
+        if (validation.focusField === 'name') fullNameInputRef.current?.focus();
+        else if (validation.focusField === 'sex') sexSelectRef.current?.focus();
+        else if (validation.focusField === 'dob') dobInputRef.current?.focus();
+        else if (validation.focusField === 'age') ageInputRef.current?.focus();
+        else if (validation.focusField === 'mobile') mobileInputRef.current?.focus();
+      }, 40);
       return;
     }
-    const parsedAge = age.trim() !== '' ? Number(age) : 0;
-    if (age.trim() !== '' && (Number.isNaN(parsedAge) || parsedAge < 0 || parsedAge > 130)) {
-      setError('Please enter a valid age in years (0–130).');
+
+    if (!consentAccepted) {
+      setError('Please confirm that the patient has provided informed consent before saving.');
       return;
     }
-    const cleanPhone = mobile.replace(/\D/g, '');
-    if (cleanPhone.length > 0 && cleanPhone.length !== 10) {
-      setError('Please enter a valid 10-digit mobile number (or leave phone blank).');
-      return;
-    }
+
+    const { resolvedAge: parsedAge, cleanPhone } = validation;
 
     setIsSubmitting(true);
     setError(null);
@@ -471,6 +601,7 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
         : 'Prefer not to say';
 
     const combinedNotes = [
+      dob ? `DOB: ${dob}` : '',
       notes.trim(),
       discountPanel.trim() ? `Discount/Panel: ${discountPanel.trim()}` : ''
     ]
@@ -530,16 +661,9 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
 
   // When patient finishes filling their details in "Hand to Patient" mode
   const handleCompletePatientSelfIntake = (andSubmitImmediately = false) => {
-    if (mobile.length !== 10) {
-      setError('Please enter your 10-digit mobile number.');
-      return;
-    }
-    if (!fullName.trim()) {
-      setError('Please enter your full name.');
-      return;
-    }
-    if (!age || Number(age) <= 0 || Number(age) > 130) {
-      setError('Please enter your age in years.');
+    const validation = validateRequiredPatientFields();
+    if (!validation.valid) {
+      setError(validation.message);
       return;
     }
     setError(null);
@@ -918,8 +1042,20 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                 </div>
               </div>
 
-              {/* Age & Weight side-by-side */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* Date of Birth, Calculated Age & Weight */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Date of Birth <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    max={todayIso}
+                    value={dob}
+                    onChange={e => handleDobChange(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-[#3f6f66] focus:ring-2 focus:ring-[#3f6f66]/15"
+                  />
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1">
                     <Activity className="w-3.5 h-3.5 text-[#3f6f66]" />
@@ -928,10 +1064,13 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                   <input
                     type="number"
                     min="0"
-                    max="125"
-                    placeholder="e.g. 28"
+                    max="130"
+                    placeholder={dob ? 'Calculated' : 'e.g. 28'}
                     value={age}
-                    onChange={e => setAge(e.target.value)}
+                    onChange={e => {
+                      setAge(e.target.value);
+                      if (dob) setDob('');
+                    }}
                     className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3f6f66] focus:ring-2 focus:ring-[#3f6f66]/15"
                   />
                 </div>
@@ -1357,8 +1496,8 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                 )}
               </div>
 
-              {/* 2. Sex & Age (years) side-by-side */}
-              <div className="grid grid-cols-2 gap-3.5">
+              {/* 2. Sex, Date of Birth & Age (years) */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-[13px] font-semibold text-slate-800">
@@ -1377,7 +1516,7 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                       setSex(e.target.value as 'Not specified' | 'Female' | 'Male' | 'Other')
                     }
                     onKeyDown={handleDetailsEnterKey}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300/90 rounded-xl text-[14px] text-slate-800 focus:outline-none focus:border-[#3f6f66] focus:ring-2 focus:ring-[#3f6f66]/15 transition-all"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-300/90 rounded-xl text-[14px] text-slate-800 focus:outline-none focus:border-[#3f6f66] focus:ring-2 focus:ring-[#3f6f66]/15 transition-all"
                   >
                     <option value="Not specified">Not specified</option>
                     <option value="Female">Female</option>
@@ -1389,11 +1528,34 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-[13px] font-semibold text-slate-800">
-                      Age (years) <span className="text-rose-500">*</span>
+                      Date of birth <span className="text-rose-500">*</span>
                     </label>
-                    {age.trim() !== '' && Number(age) > 0 && (
+                    {dob && isAgeValid && (
                       <span className="text-[10px] font-bold text-emerald-700 flex items-center gap-0.5">
                         <Check className="w-3 h-3" />
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    ref={dobInputRef}
+                    type="date"
+                    max={todayIso}
+                    value={dob}
+                    onChange={e => handleDobChange(e.target.value)}
+                    onKeyDown={handleDetailsEnterKey}
+                    className="w-full px-3 py-2.5 bg-white border border-slate-300/90 rounded-xl text-[13px] text-slate-900 focus:outline-none focus:border-[#3f6f66] focus:ring-2 focus:ring-[#3f6f66]/15 transition-all"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-[13px] font-semibold text-slate-800">
+                      Age (years) <span className="text-rose-500">*</span>
+                    </label>
+                    {isAgeValid && (
+                      <span className="text-[10px] font-bold text-emerald-700 flex items-center gap-0.5">
+                        <Check className="w-3 h-3" />
+                        {dob ? 'Auto' : ''}
                       </span>
                     )}
                   </div>
@@ -1401,12 +1563,15 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                     ref={ageInputRef}
                     type="number"
                     min="0"
-                    max="125"
-                    placeholder="Age in years"
+                    max="130"
+                    placeholder="Auto from DOB"
                     value={age}
-                    onChange={e => setAge(e.target.value)}
+                    onChange={e => {
+                      setAge(e.target.value);
+                      if (dob) setDob('');
+                    }}
                     onKeyDown={handleDetailsEnterKey}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300/90 rounded-xl text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3f6f66] focus:ring-2 focus:ring-[#3f6f66]/15 transition-all"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-300/90 rounded-xl text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3f6f66] focus:ring-2 focus:ring-[#3f6f66]/15 transition-all"
                   />
                 </div>
               </div>

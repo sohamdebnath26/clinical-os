@@ -46,6 +46,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
 
   // Modals
   const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [reschedulingAppointment, setReschedulingAppointment] = useState<Appointment | null>(null);
   const [viewingAppointment, setViewingAppointment] = useState<Appointment | null>(null);
   const [deleteConfirmAppt, setDeleteConfirmAppt] = useState<Appointment | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -127,18 +128,32 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
     }
   };
 
-  const handleScheduleSuccess = (newAppt: Appointment) => {
+  const handleScheduleSuccess = (savedAppt: Appointment) => {
+    const wasReschedule = Boolean(reschedulingAppointment);
     setShowScheduleModal(false);
+    setReschedulingAppointment(null);
+    setAppointments(prev =>
+      prev.some(a => a.id === savedAppt.id)
+        ? prev.map(a => (a.id === savedAppt.id ? savedAppt : a))
+        : [savedAppt, ...prev]
+    );
+    if (viewingAppointment?.id === savedAppt.id) {
+      setViewingAppointment(savedAppt);
+    }
     loadAppointments();
     // Auto-advance view to the appropriate tab
-    if (newAppt.date === todayStr) {
+    if (savedAppt.date === todayStr) {
       setActiveTab('today');
-    } else if (newAppt.type === 'follow_up') {
+    } else if (savedAppt.type === 'follow_up') {
       setActiveTab('follow_ups');
     } else {
       setActiveTab('upcoming');
     }
-    setNotificationMessage(`Appointment scheduled for ${newAppt.patientName} on ${newAppt.date}. View advanced.`);
+    setNotificationMessage(
+      wasReschedule
+        ? `Appointment rescheduled for ${savedAppt.patientName} to ${savedAppt.date} at ${savedAppt.time}.`
+        : `Appointment scheduled for ${savedAppt.patientName} on ${savedAppt.date} at ${savedAppt.time}.`
+    );
     setTimeout(() => setNotificationMessage(null), 4000);
   };
 
@@ -158,10 +173,17 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
         } else if (nextStatus === 'checked_in') {
           setNotificationMessage(`Patient checked in.`);
           setTimeout(() => setNotificationMessage(null), 3000);
+        } else if (nextStatus === 'cancelled') {
+          setNotificationMessage(`Appointment cancelled.`);
+          setTimeout(() => setNotificationMessage(null), 3000);
         }
       }
     } catch (err) {
       console.error('Failed to update appointment status:', err);
+      setNotificationMessage(
+        err instanceof Error ? err.message : 'Failed to update appointment status'
+      );
+      setTimeout(() => setNotificationMessage(null), 4000);
     }
   };
 
@@ -605,6 +627,32 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                     </button>
                   )}
 
+                  {/* Reschedule Appointment Button */}
+                  {appt.status !== 'completed' && (
+                    <button
+                      type="button"
+                      onClick={() => setReschedulingAppointment(appt)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-900 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                      title="Reschedule appointment date or time"
+                    >
+                      <Calendar className="w-3.5 h-3.5 text-teal-700" />
+                      <span>Reschedule</span>
+                    </button>
+                  )}
+
+                  {/* Cancel Appointment Button */}
+                  {(appt.status === 'scheduled' || appt.status === 'checked_in') && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateStatus(appt.id, 'cancelled')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-amber-50 border border-amber-200 hover:border-amber-300 text-amber-800 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                      title="Cancel appointment"
+                    >
+                      <XCircle className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Cancel</span>
+                    </button>
+                  )}
+
                   {/* View Appointment Button */}
                   <button
                     type="button"
@@ -759,20 +807,48 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
 
             {/* Modal Footer */}
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  const target = viewingAppointment;
-                  setViewingAppointment(null);
-                  setDeleteConfirmAppt(target);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-rose-700 hover:bg-rose-50 rounded-xl font-semibold border border-rose-200 hover:border-rose-300 transition-colors text-xs"
-              >
-                <Trash2 className="w-4 h-4 text-rose-600" />
-                <span>Delete</span>
-              </button>
-
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = viewingAppointment;
+                    setViewingAppointment(null);
+                    setDeleteConfirmAppt(target);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-rose-700 hover:bg-rose-50 rounded-xl font-semibold border border-rose-200 hover:border-rose-300 transition-colors text-xs"
+                >
+                  <Trash2 className="w-4 h-4 text-rose-600" />
+                  <span>Delete</span>
+                </button>
+
+                {(viewingAppointment.status === 'scheduled' ||
+                  viewingAppointment.status === 'checked_in') && (
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateStatus(viewingAppointment.id, 'cancelled')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-amber-800 hover:bg-amber-50 rounded-xl font-semibold border border-amber-200 hover:border-amber-300 transition-colors text-xs"
+                  >
+                    <XCircle className="w-4 h-4 text-amber-600" />
+                    <span>Cancel Appointment</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                {viewingAppointment.status !== 'completed' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = viewingAppointment;
+                      setViewingAppointment(null);
+                      setReschedulingAppointment(target);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 rounded-xl text-xs font-semibold shadow-2xs transition-colors"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-teal-700" />
+                    <span>Reschedule</span>
+                  </button>
+                )}
                 {viewingAppointment.status === 'scheduled' && (
                   <button
                     type="button"
@@ -857,10 +933,14 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
         </div>
       )}
 
-      {/* 3. Schedule Appointment Modal */}
-      {showScheduleModal && (
+      {/* 3. Schedule / Reschedule Appointment Modal */}
+      {(showScheduleModal || reschedulingAppointment) && (
         <ScheduleAppointmentModal
-          onClose={() => setShowScheduleModal(false)}
+          initialAppointment={reschedulingAppointment}
+          onClose={() => {
+            setShowScheduleModal(false);
+            setReschedulingAppointment(null);
+          }}
           onSuccess={handleScheduleSuccess}
         />
       )}

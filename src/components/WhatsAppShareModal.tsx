@@ -10,11 +10,8 @@ import {
 import { api } from '../lib/api';
 import {
   cleanPhoneNumber,
-  getWhatsAppWebUrl,
   launchWhatsAppSynchronously,
-  WhatsAppPreferredChannel,
   getPreferredWhatsAppChannel,
-  setPreferredWhatsAppChannel,
   formatWhatsAppClinicalReport,
   formatWhatsAppPrescription,
   formatWhatsAppConsultationSummary,
@@ -22,24 +19,19 @@ import {
   formatWhatsAppPatientSummary
 } from '../lib/whatsappUtils';
 import { WhatsAppMessageRenderer } from './WhatsAppMessageRenderer';
-// PDF code (jspdf, ~400 KB) is loaded only when a report is actually generated
-type PdfReport = ReturnType<typeof import('../utils/generatePatientAiReportPdf').generatePatientMedicalReportPdf>;
 import {
   X,
   Send,
-  Copy,
-  Check,
   Phone,
-  MessageSquare,
   AlertCircle,
-  Sparkles,
-  ExternalLink,
-  ShieldCheck,
   CheckCircle2,
-  Eye,
   FileText,
   Download
 } from 'lucide-react';
+
+type PdfReport = ReturnType<
+  typeof import('../utils/generatePatientAiReportPdf').generatePatientMedicalReportPdf
+>;
 
 export type WhatsAppReportType =
   | 'clinical_image_report'
@@ -67,14 +59,14 @@ interface WhatsAppShareModalProps {
 }
 
 const COUNTRY_CODES = [
-  { code: '91', label: '🇮🇳 India (+91)' },
-  { code: '1', label: '🇺🇸 / 🇨🇦 US/Canada (+1)' },
-  { code: '44', label: '🇬🇧 UK (+44)' },
-  { code: '971', label: '🇦🇪 UAE (+971)' },
-  { code: '61', label: '🇦🇺 Australia (+61)' },
-  { code: '65', label: '🇸🇬 Singapore (+65)' },
-  { code: '49', label: '🇩🇪 Germany (+49)' },
-  { code: '966', label: '🇸🇦 Saudi Arabia (+966)' },
+  { code: '91', label: '+91 (IN)' },
+  { code: '1', label: '+1 (US/CA)' },
+  { code: '44', label: '+44 (UK)' },
+  { code: '971', label: '+971 (UAE)' },
+  { code: '61', label: '+61 (AU)' },
+  { code: '65', label: '+65 (SG)' },
+  { code: '49', label: '+49 (DE)' },
+  { code: '966', label: '+966 (SA)' }
 ];
 
 export const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
@@ -97,118 +89,49 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
   data,
   onSentSuccess
 }) => {
-  // Mobile setup (with sensible 10-digit fallback if patient record had no mobile)
   const initialMobile = patient?.mobile ? patient.mobile.replace(/\D/g, '') : '';
-  const initialCode = initialMobile.length > 10 ? initialMobile.slice(0, initialMobile.length - 10) : '91';
+  const initialCode =
+    initialMobile.length > 10 ? initialMobile.slice(0, initialMobile.length - 10) : '91';
   const initialNumber =
-    initialMobile.length >= 10
-      ? initialMobile.slice(-10)
-      : initialMobile; // no invented number: the user types it
+    initialMobile.length >= 10 ? initialMobile.slice(-10) : initialMobile;
 
   const [countryCode, setCountryCode] = useState(initialCode || '91');
   const [phoneNumber, setPhoneNumber] = useState(initialNumber);
   const [customNote, setCustomNote] = useState('');
-  const [updatePatientMobile, setUpdatePatientMobile] = useState(false);
-
-  // Option to send Medical Report as PDF
-  const [sendAsPdf, setSendAsPdf] = useState<boolean>(
-    data?.defaultSendAsPdf !== undefined ? data.defaultSendAsPdf : true
-  );
-  const [autoDownloadPdfOnSend, setAutoDownloadPdfOnSend] = useState<boolean>(true);
-
-  const [includeClinicHeader, setIncludeClinicHeader] = useState(true);
-  const [includeDoctorContact, setIncludeDoctorContact] = useState(true);
-
-  // Preferred WhatsApp dispatch channel: 'native' (Desktop/Mobile app - 0 tabs), 'web' (Single reused tab), or 'background'
-  const [dispatchChannel, setDispatchChannel] = useState<WhatsAppPreferredChannel>(() =>
-    getPreferredWhatsAppChannel()
-  );
-
-  // Preview display toggle: formatted chat vs send as PDF
-  const [previewMode, setPreviewMode] = useState<'rendered' | 'pdf'>('pdf');
-
-  // Launch & dispatch state
-  const [showAppLaunchPrompt, setShowAppLaunchPrompt] = useState(false);
-  const [dispatchedReceipt, setDispatchedReceipt] = useState<{
-    id: string;
-    recipient: string;
-    whatsappUrl: string;
-    sentAt: string;
-    pdfFilename?: string;
-  } | null>(null);
-  const [isCopied, setIsCopied] = useState(false);
-  const [isLogging, setIsLogging] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [portalUrl, setPortalUrl] = useState<string | null>(null);
 
-  // Synchronize preference to localStorage
-  const handleTogglePreferWeb = (val: boolean) => {
-    const newChannel: WhatsAppPreferredChannel = val ? 'web' : 'native';
-    setDispatchChannel(newChannel);
-    setPreferredWhatsAppChannel(newChannel);
-  };
-
-  //Compute clean normalized phone number
   const fullRawPhone = `${countryCode}${phoneNumber}`;
   const cleanedRecipient = cleanPhoneNumber(fullRawPhone, countryCode);
 
-  // Reset launch prompt when modal opens/closes, sync patient's 10-digit mobile, and pre-fetch 1-Tap Patient Reply Portal URL
   useEffect(() => {
     if (!isOpen) {
-      setShowAppLaunchPrompt(false);
-      setDispatchedReceipt(null);
       setStatusMessage(null);
       setErrorMessage(null);
-      setPortalUrl(null);
     } else {
       const digits = patient?.mobile ? patient.mobile.replace(/\D/g, '') : '';
-      const resolvedDigits =
-        digits.length >= 10
-          ? digits.slice(-10)
-          : !phoneNumber || phoneNumber.length < 10
-          ? digits
-          : phoneNumber;
+      const resolvedDigits = digits.length >= 10 ? digits.slice(-10) : digits;
       setPhoneNumber(resolvedDigits);
-      if (data?.defaultSendAsPdf !== undefined) {
-        setSendAsPdf(data.defaultSendAsPdf);
-      }
-
-      const recipientPhone = cleanPhoneNumber(`${countryCode}${resolvedDigits}`, countryCode);
-      const threadId = patient?.id ? `p-thread-${patient.id}` : `wa-thread-${resolvedDigits}`;
-      api.portal
-        .generateToken({
-          threadId,
-          patientId: patient?.id,
-          patientName: patient?.fullName || 'Patient',
-          patientPhone: `+${recipientPhone}`
-        })
-        .then(res => {
-          if (res?.portalUrl) {
-            setPortalUrl(res.portalUrl);
-          }
-        })
-        .catch(() => {});
     }
-  }, [isOpen, patient, data?.defaultSendAsPdf]);
+  }, [isOpen, patient]);
 
   const getReportTitle = () => {
     switch (reportType) {
       case 'clinical_image_report':
-        return 'AI Clinical Diagnostic Report';
+        return 'Clinical Diagnostic Report';
       case 'prescription':
-        return 'Official Prescription (Rx)';
+        return 'Prescription (Rx)';
       case 'consultation_summary':
-        return 'Clinical Visit Summary';
+        return 'Consultation Summary';
       case 'progression_report':
-        return 'Lesion Progression & Healing Report';
+        return 'Lesion Progression Report';
       case 'patient_summary':
       default:
-        return 'Patient Health Record Summary';
+        return 'Patient Medical Report';
     }
   };
 
-  // Build Official Medical Report PDF when the modal is open and a patient is available
   const [generatedPdfReport, setGeneratedPdfReport] = useState<PdfReport | null>(null);
   useEffect(() => {
     if (!isOpen || !patient) {
@@ -220,21 +143,20 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
       .then(({ generatePatientMedicalReportPdf }) => {
         if (cancelled) return;
         const report = generatePatientMedicalReportPdf({
-        patient,
-        doctor,
-        consultation: data.consultation || null,
-        prescriptions:
-          data.activePrescriptions ||
-          data.prescriptions ||
-          data.consultation?.prescriptions ||
-          [],
-        customNote,
-        reportTitle: getReportTitle()
+          patient,
+          doctor,
+          consultation: data.consultation || null,
+          prescriptions:
+            data.activePrescriptions ||
+            data.prescriptions ||
+            data.consultation?.prescriptions ||
+            [],
+          customNote,
+          reportTitle: getReportTitle()
         });
         setGeneratedPdfReport(report);
       })
-      .catch(err => {
-        console.warn('PDF generation fallback:', err);
+      .catch(() => {
         if (!cancelled) setGeneratedPdfReport(null);
       });
     return () => {
@@ -242,11 +164,10 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
     };
   }, [isOpen, patient, doctor, data, customNote, reportType]);
 
-  // Format message text based on report type
   const messageText = useMemo(() => {
     const opts = {
-      includeHeader: includeClinicHeader,
-      includeDoctorContact,
+      includeHeader: true,
+      includeDoctorContact: true,
       customNote
     };
 
@@ -262,7 +183,6 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
           options: opts
         });
         break;
-
       case 'prescription':
         if (!patient || !doctor) return '';
         baseText = formatWhatsAppPrescription({
@@ -272,7 +192,6 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
           options: opts
         });
         break;
-
       case 'consultation_summary':
         if (!patient || !data.consultation) return '';
         baseText = formatWhatsAppConsultationSummary({
@@ -282,7 +201,6 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
           options: opts
         });
         break;
-
       case 'progression_report':
         if (!patient || !data.progression) return '';
         baseText = formatWhatsAppProgressionReport({
@@ -292,7 +210,6 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
           options: opts
         });
         break;
-
       case 'patient_summary':
       default:
         if (!patient) return '';
@@ -306,266 +223,159 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
         break;
     }
 
-    let combinedText = baseText;
-    if (sendAsPdf && generatedPdfReport) {
-      combinedText = [
+    if (generatedPdfReport) {
+      return [
         baseText,
-        ``,
-        `📄 *ATTACHED MEDICAL REPORT (PDF):*`,
-        `• *Document:* ${generatedPdfReport.filename} (${generatedPdfReport.sizeLabel})`,
-        `• *Report Ref:* #${generatedPdfReport.reportId} · Digitally Signed Medical Record`
+        '',
+        `📄 *Attached PDF:* ${generatedPdfReport.filename} (${generatedPdfReport.sizeLabel})`
       ].join('\n');
     }
 
-    if (portalUrl && !combinedText.includes('replyToken=')) {
-      const cleanDocName = (doctor?.name || 'Doctor').replace(/^Dr\.?\s*/i, '');
-      combinedText = `${combinedText}\n\n💬 *Reply or share skin photos securely with Dr. ${cleanDocName}:*\n${portalUrl}`;
-    }
-
-    return combinedText;
-  }, [
-    reportType,
-    data,
-    doctor,
-    patient,
-    includeClinicHeader,
-    includeDoctorContact,
-    customNote,
-    sendAsPdf,
-    generatedPdfReport,
-    portalUrl
-  ]);
+    return baseText;
+  }, [reportType, data, doctor, patient, customNote, generatedPdfReport]);
 
   if (!isOpen) return null;
 
-  const handleCopyText = async () => {
-    try {
-      await navigator.clipboard.writeText(messageText);
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2500);
-    } catch (err) {
-      console.warn('Copy failed:', err);
-    }
-  };
-
-  const handleDownloadPdfOnly = () => {
+  const handleDownloadPdf = () => {
     if (!generatedPdfReport) return;
     generatedPdfReport.triggerDownload();
-    setStatusMessage(
-      `Downloaded Medical Report PDF: ${generatedPdfReport.filename} (${generatedPdfReport.sizeLabel})`
-    );
   };
 
-  /**
-   * Dispatches WhatsApp report (and optional Medical Report PDF) in the background via Clinic Gateway & logs it directly into the
-   * native MiuHealth Inbox thread so the doctor never leaves the MiuHealth application.
-   */
-  const handleSendWhatsApp = async (
-    targetChannel?: WhatsAppPreferredChannel,
-    forcePdfMode?: boolean
-  ) => {
+  const handleSendWhatsApp = async () => {
     setErrorMessage(null);
 
-    const includePdf = forcePdfMode !== undefined ? forcePdfMode : sendAsPdf;
-    if (forcePdfMode === true && !sendAsPdf) {
-      setSendAsPdf(true);
-    }
-
     const cleanTenDigits = phoneNumber.replace(/\D/g, '').slice(0, 10);
-    if (cleanTenDigits.length < 10) {
+    if (cleanTenDigits.length < 10 || !cleanedRecipient || cleanedRecipient.length < 10) {
       setErrorMessage('Please enter a valid 10-digit patient mobile number.');
       return;
     }
 
-    if (!cleanedRecipient || cleanedRecipient.length < 10) {
-      setErrorMessage('Please enter a valid 10-digit patient WhatsApp phone number.');
-      return;
-    }
-
-    const effectiveChannel = targetChannel || dispatchChannel;
-
-    // If sending as PDF and autoDownloadPdfOnSend is checked (or forced PDF action), trigger local PDF download
-    if (includePdf && generatedPdfReport && (autoDownloadPdfOnSend || forcePdfMode)) {
-      generatedPdfReport.triggerDownload();
-    }
-
-    // Launch WhatsApp via selected channel:
-    // - 'native': calls whatsapp:// protocol, opening WhatsApp Desktop with 0 browser tabs!
-    // - 'web': reuses dedicated single 'whatsapp_web_window' tab without creating extra tabs!
-    // - 'background': logs directly into MiuHealth Inbox without opening any window!
-    const targetWhatsAppUrl = launchWhatsAppSynchronously(
-      cleanedRecipient,
-      messageText,
-      effectiveChannel
-    );
-
-    setIsLogging(true);
-
+    setIsSending(true);
     try {
-      // 1. If doctor chose to update patient's record with this 10-digit phone number
-      if (updatePatientMobile && patient && cleanTenDigits && cleanTenDigits !== patient.mobile) {
-        try {
-          await api.patients.update(patient.id, { mobile: cleanTenDigits });
-        } catch {
-          // Non-critical
-        }
-      }
-
-      // 2. Dispatch & persist via backend WhatsApp gateway + native MiuHealth Inbox thread
-      let receiptId = `WA-${Date.now().toString(36).toUpperCase()}`;
-      try {
-        const sendRes = await api.whatsapp.send({
-          patientId: patient?.id,
-          patientName: patient?.fullName || 'Patient',
-          recipientMobile: cleanedRecipient,
-          clinicPhone: doctor?.phone || '',
-          reportType: includePdf ? `${reportType}_pdf` : reportType,
-          messageText,
-          note: customNote.trim() || undefined,
-          pdfAttachment:
-            includePdf && generatedPdfReport
-              ? {
-                  filename: generatedPdfReport.filename,
-                  reportId: generatedPdfReport.reportId,
-                  sizeLabel: generatedPdfReport.sizeLabel,
-                  generatedAt: generatedPdfReport.generatedAt,
-                  summaryPoints: generatedPdfReport.summaryPoints,
-                  pdfDataUrl: generatedPdfReport.pdfDataUrl
-                }
-              : undefined
+      let pdfToAttach = generatedPdfReport;
+      if (!pdfToAttach && patient) {
+        const { generatePatientMedicalReportPdf } = await import(
+          '../utils/generatePatientAiReportPdf'
+        );
+        pdfToAttach = generatePatientMedicalReportPdf({
+          patient,
+          doctor,
+          consultation: data.consultation || null,
+          prescriptions:
+            data.activePrescriptions ||
+            data.prescriptions ||
+            data.consultation?.prescriptions ||
+            [],
+          customNote,
+          reportTitle: getReportTitle()
         });
-        if (sendRes?.dispatch?.id) {
-          receiptId = sendRes.dispatch.id.toUpperCase();
-        }
-      } catch (err) {
-        console.warn('WhatsApp backend dispatch fallback:', err);
+        setGeneratedPdfReport(pdfToAttach);
       }
 
-      setDispatchedReceipt({
-        id: receiptId,
-        recipient: `+${cleanedRecipient}`,
-        whatsappUrl: targetWhatsAppUrl,
-        sentAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        pdfFilename: includePdf && generatedPdfReport ? generatedPdfReport.filename : undefined
+      if (patient && cleanTenDigits && !patient.mobile) {
+        api.patients.update(patient.id, { mobile: cleanTenDigits }).catch(() => {});
+      }
+
+      const sendRes = await api.whatsapp.send({
+        patientId: patient?.id,
+        patientName: patient?.fullName || 'Patient',
+        recipientMobile: cleanedRecipient,
+        clinicPhone: doctor?.phone || '',
+        reportType: pdfToAttach ? `${reportType}_pdf` : reportType,
+        messageText,
+        note: customNote.trim() || undefined,
+        pdfAttachment: pdfToAttach
+          ? {
+              filename: pdfToAttach.filename,
+              reportId: pdfToAttach.reportId,
+              sizeLabel: pdfToAttach.sizeLabel,
+              generatedAt: pdfToAttach.generatedAt,
+              summaryPoints: pdfToAttach.summaryPoints,
+              pdfDataUrl: pdfToAttach.pdfDataUrl
+            }
+          : undefined
       });
 
-      setShowAppLaunchPrompt(false);
-      setStatusMessage(
-        includePdf && generatedPdfReport
-          ? `Medical Report PDF (${generatedPdfReport.filename}) & Summary dispatched to +${cleanedRecipient} & routed to MiuHealth Inbox (${receiptId}).`
-          : `Dispatched in background to +${cleanedRecipient} & routed to MiuHealth Inbox (${receiptId}).`
-      );
+      // When Cloud API is not connected, open WhatsApp and download the PDF so it can be attached
+      if (sendRes?.dispatch?.deliveryMode !== 'cloud_api') {
+        if (pdfToAttach) {
+          pdfToAttach.triggerDownload();
+        }
+        const preferredChannel = getPreferredWhatsAppChannel();
+        launchWhatsAppSynchronously(cleanedRecipient, messageText, preferredChannel);
+      }
 
+      setStatusMessage(`Sent to +${cleanedRecipient}`);
       if (onSentSuccess) {
         onSentSuccess();
       }
+      onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to dispatch message';
+      const msg = err instanceof Error ? err.message : 'Failed to send PDF';
       setErrorMessage(msg);
     } finally {
-      setIsLogging(false);
+      setIsSending(false);
     }
   };
 
-  const directWhatsAppHref = cleanedRecipient
-    ? getWhatsAppWebUrl(cleanedRecipient, messageText)
-    : '#';
-
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col my-auto max-h-[92vh]">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="bg-[#128C7E] px-6 py-4 text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
-              <WhatsAppIcon className="w-6 h-6 fill-current" />
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#115E56] text-white flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-base tracking-tight">
-                  Send Medical Report to WhatsApp
-                </h3>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">
-                  Instant Dispatch
-                </span>
-              </div>
-              <p className="text-xs text-emerald-100 mt-0.5">
-                {getReportTitle()} · Patient: <strong>{patient?.fullName || 'Walk-in Presentation'}</strong>
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
+                Send {getReportTitle()} PDF
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {patient?.fullName || 'Patient'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-white/80 hover:text-white p-1 rounded-lg hover:bg-white/10 transition"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Status / Alerts */}
         {statusMessage && (
-          <div className="bg-emerald-50 px-6 py-3 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900 animate-in fade-in">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span className="font-semibold">{statusMessage}</span>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {portalUrl && (
-                <a
-                  href={portalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-bold shadow-2xs transition"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  <span>Open Patient Reply View</span>
-                </a>
-              )}
-              {dispatchedReceipt && (
-                <a
-                  href={dispatchedReceipt.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#128C7E] hover:bg-[#075E54] text-white text-[11px] font-bold shadow-2xs transition"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  <span>Open in WhatsApp Tab</span>
-                </a>
-              )}
-            </div>
+          <div className="bg-emerald-50 dark:bg-emerald-950/50 px-5 py-2.5 border-b border-emerald-200 dark:border-emerald-800 flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-200">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{statusMessage}</span>
           </div>
         )}
 
         {errorMessage && (
-          <div className="bg-rose-50 px-6 py-2.5 border-b border-rose-200 flex items-center gap-2 text-xs text-rose-800 animate-in fade-in">
+          <div className="bg-rose-50 dark:bg-rose-950/50 px-5 py-2.5 border-b border-rose-200 dark:border-rose-800 flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
 
-        {/* Modal Body */}
-        <div className="p-6 space-y-4 overflow-y-auto flex-1 text-slate-700">
-          {/* Recipient Phone Configuration */}
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block">
-                Patient WhatsApp Mobile Number
-              </label>
-              <span className="text-[11px] text-emerald-700 font-semibold">
-                Clinic Sender Line: {doctor?.phone || 'not set (add it in Settings)'}
-              </span>
-            </div>
+        {/* Body */}
+        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+          {/* 1. Patient Phone Number */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Patient WhatsApp number
+            </label>
             <div className="flex gap-2">
               <select
                 value={countryCode}
                 onChange={e => setCountryCode(e.target.value)}
-                className="w-40 px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#128C7E]"
+                className="w-28 px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
               >
                 {COUNTRY_CODES.map(cc => (
                   <option key={cc.code} value={cc.code}>
@@ -574,418 +384,93 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
                 ))}
               </select>
 
-              <div className="relative flex-1 flex items-center">
+              <div className="relative flex-1">
                 <Phone className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 <input
                   type="tel"
                   inputMode="numeric"
-                  pattern="[0-9]{10}"
                   maxLength={10}
-                  placeholder="e.g. 9876543210 (10 digits)"
+                  placeholder="10-digit mobile number"
                   value={phoneNumber}
                   onChange={e => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  className="w-full pl-8 pr-12 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#128C7E] font-mono font-medium"
+                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30 font-mono"
                 />
-                {phoneNumber.length > 0 && (
-                  <span className="absolute right-3 text-[10px] font-mono text-slate-400 pointer-events-none">
-                    {phoneNumber.length}/10
-                  </span>
-                )}
               </div>
-            </div>
-
-            {patient && (
-              <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={updatePatientMobile}
-                  onChange={e => setUpdatePatientMobile(e.target.checked)}
-                  className="rounded text-[#128C7E] focus:ring-[#128C7E]"
-                />
-                <span>Save and update this WhatsApp number in patient&apos;s EHR profile</span>
-              </label>
-            )}
-          </div>
-
-          {/* Medical Report as PDF Option Card */}
-          {patient && generatedPdfReport && (
-            <div
-              className={`p-4 rounded-xl border transition-all space-y-3 ${
-                sendAsPdf
-                  ? 'bg-emerald-50/70 border-emerald-300 shadow-2xs'
-                  : 'bg-slate-50 border-slate-200'
-              }`}
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <label className="flex items-start sm:items-center gap-2.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={sendAsPdf}
-                    onChange={e => setSendAsPdf(e.target.checked)}
-                    className="mt-0.5 sm:mt-0 w-4 h-4 rounded text-[#128C7E] focus:ring-[#128C7E]"
-                  />
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                        <FileText className="w-3.5 h-3.5 text-[#128C7E]" />
-                        <span>Send Medical Report as PDF</span>
-                      </span>
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-800 text-white">
-                        {generatedPdfReport.sizeLabel}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 mt-0.5">
-                      Generates &amp; attaches official A4 PDF medical report (<strong>{generatedPdfReport.filename}</strong> · Ref #{generatedPdfReport.reportId})
-                    </p>
-                  </div>
-                </label>
-
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                  <button
-                    type="button"
-                    onClick={handleDownloadPdfOnly}
-                    className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                    title="Download a local copy of the Medical Report PDF"
-                  >
-                    <Download className="w-3.5 h-3.5 text-[#128C7E]" />
-                    <span>Download PDF</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSendWhatsApp(dispatchChannel, true)}
-                    disabled={isLogging || !cleanedRecipient}
-                    className="px-3 py-1.5 rounded-lg bg-[#128C7E] hover:bg-[#075E54] text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs disabled:opacity-50"
-                    title="Generate and send Medical Report as PDF on WhatsApp"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Send PDF Report</span>
-                  </button>
-                </div>
-              </div>
-
-              {sendAsPdf && (
-                <div className="pt-2 border-t border-emerald-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-900">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={autoDownloadPdfOnSend}
-                      onChange={e => setAutoDownloadPdfOnSend(e.target.checked)}
-                      className="rounded text-[#128C7E] focus:ring-[#128C7E]"
-                    />
-                    <span>Also download PDF file to device when sending</span>
-                  </label>
-                  <span className="font-mono text-[10.5px] text-teal-800 font-semibold">
-                    ✓ Attached to MiuHealth WhatsApp Dispatch
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Preferred Dispatch Pipeline Selector */}
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                <WhatsAppIcon className="w-3.5 h-3.5 fill-[#128C7E]" />
-                <span>Dispatch Channel</span>
-              </span>
-              <span className="text-[10.5px] text-slate-500">
-                {dispatchChannel === 'web'
-                  ? 'Reuses a single persistent tab'
-                  : 'Opens Desktop / Mobile app'}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setDispatchChannel('web');
-                  setPreferredWhatsAppChannel('web');
-                }}
-                className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                  dispatchChannel === 'web'
-                    ? 'bg-teal-50/90 border-teal-400 text-teal-950 ring-1 ring-teal-400'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-xs">🌐 WhatsApp Web (Default)</span>
-                  {dispatchChannel === 'web' && <Check className="w-3.5 h-3.5 text-teal-600" />}
-                </div>
-                <span className="text-[10px] text-slate-500 mt-1">Direct web.whatsapp.com. Reuses single tab.</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setDispatchChannel('native');
-                  setPreferredWhatsAppChannel('native');
-                }}
-                className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                  dispatchChannel === 'native'
-                    ? 'bg-emerald-50/90 border-emerald-400 text-emerald-950 ring-1 ring-emerald-400'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-xs">📱 WhatsApp App</span>
-                  {dispatchChannel === 'native' && <Check className="w-3.5 h-3.5 text-emerald-600" />}
-                </div>
-                <span className="text-[10px] text-slate-500 mt-1">Native Desktop / Mobile app. Zero tab clutter!</span>
-              </button>
             </div>
           </div>
 
-          {/* Prompt banner: Directly opens WhatsApp Desktop or Prompts WhatsApp Web */}
-          {showAppLaunchPrompt && (
-            <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 space-y-2.5 animate-in slide-in-from-top-2">
-              <div className="flex items-start gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <WhatsAppIcon className="w-4 h-4 fill-white" />
+          {/* 2. PDF File Row */}
+          {generatedPdfReport && (
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-[#115E56] text-white flex items-center justify-center shrink-0 font-bold text-[10px]">
+                  PDF
                 </div>
-                <div className="space-y-0.5 flex-1 min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <span>Launching WhatsApp Application...</span>
-                  </h4>
-                  <p className="text-[11px] text-slate-600 leading-normal">
-                    The WhatsApp app URI was triggered. If installed on this device, it will launch automatically with the patient&apos;s report loaded.
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    {generatedPdfReport.filename}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {generatedPdfReport.sizeLabel}
                   </p>
                 </div>
               </div>
-
-              <div className="bg-white/80 p-3 rounded-lg border border-emerald-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="text-[11px] text-slate-700">
-                  <span className="font-semibold block">Need to open in browser instead?</span>
-                  <span className="text-slate-500">Launch directly in WhatsApp Web tab:</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleSendWhatsApp('web')}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#128C7E] hover:bg-[#075E54] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs shrink-0 cursor-pointer"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Open WhatsApp Web</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-100 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download</span>
+              </button>
             </div>
           )}
 
-          {/* Doctor Custom Note / Instructions */}
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-              <MessageSquare className="w-3.5 h-3.5 text-[#128C7E]" />
-              <span>Personalized Doctor&apos;s Note to Patient (Optional)</span>
+          {/* 3. Optional Note */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Note to patient (optional)
             </label>
             <textarea
               rows={2}
-              placeholder="e.g. Please apply the ointment twice daily after gentle bathing. Report back if redness increases."
+              placeholder="Add any extra instructions..."
               value={customNote}
               onChange={e => setCustomNote(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#128C7E] resize-none"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600/30 resize-none"
             />
           </div>
 
-          {/* Header & Options */}
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 pt-1">
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeClinicHeader}
-                onChange={e => setIncludeClinicHeader(e.target.checked)}
-                className="rounded text-[#128C7E] focus:ring-[#128C7E]"
-              />
-              <span>Clinic Header & Registration</span>
-            </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeDoctorContact}
-                onChange={e => setIncludeDoctorContact(e.target.checked)}
-                className="rounded text-[#128C7E] focus:ring-[#128C7E]"
-              />
-              <span>Clinic Helpline Number</span>
-            </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={dispatchChannel === 'web'}
-                onChange={e => handleTogglePreferWeb(e.target.checked)}
-                className="rounded text-[#128C7E] focus:ring-[#128C7E]"
-              />
-              <span className="font-medium text-slate-700">Prefer WhatsApp Web instead of Desktop App</span>
-            </label>
-          </div>
-
-          {/* WhatsApp Message Preview Section */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#128C7E]" />
-                WhatsApp Message Preview
-              </span>
-
-              {/* View Switcher: Formatted Chat vs Send as PDF */}
-              <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewMode('rendered');
-                      setSendAsPdf(false);
-                    }}
-                    className={`px-2.5 py-1 rounded-md font-semibold text-[11px] flex items-center gap-1 transition cursor-pointer ${
-                      !sendAsPdf && previewMode === 'rendered'
-                        ? 'bg-white text-slate-900 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Eye className="w-3 h-3 text-[#128C7E]" />
-                    <span>Formatted Chat</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSendAsPdf(true);
-                      setPreviewMode('pdf');
-                    }}
-                    className={`px-2.5 py-1 rounded-md font-semibold text-[11px] flex items-center gap-1 transition cursor-pointer ${
-                      sendAsPdf || previewMode === 'pdf'
-                        ? 'bg-[#128C7E] text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <FileText className="w-3 h-3" />
-                    <span>Send as PDF</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleCopyText}
-                  className="text-xs font-semibold text-teal-800 hover:text-teal-950 flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition"
-                >
-                  {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{isCopied ? 'Copied' : 'Copy Text'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Authentic WhatsApp Chat Bubble & PDF Attachment Preview Container */}
-            <div className="bg-[#efeae2] p-4 sm:p-5 rounded-2xl border border-slate-300/80 shadow-inner">
-              <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 max-w-xl mx-auto space-y-3 max-h-80 overflow-y-auto relative">
-                {sendAsPdf && generatedPdfReport && (
-                  <div className="p-3 rounded-xl bg-emerald-50/90 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-[#128C7E] text-white flex items-center justify-center shrink-0 font-bold text-[10px]">
-                        PDF
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 truncate">
-                          {generatedPdfReport.filename}
-                        </p>
-                        <p className="text-[11px] text-slate-600">
-                          {generatedPdfReport.sizeLabel} · Ref #{generatedPdfReport.reportId} · Official Medical Report
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={handleDownloadPdfOnly}
-                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer"
-                      >
-                        <Download className="w-3 h-3 text-[#128C7E]" />
-                        <span>Download</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSendWhatsApp(dispatchChannel, true)}
-                        disabled={isLogging || !cleanedRecipient}
-                        className="px-2.5 py-1 rounded-lg bg-[#128C7E] hover:bg-[#075E54] text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer disabled:opacity-50"
-                      >
-                        <Send className="w-3 h-3" />
-                        <span>Send PDF</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
+          {/* 4. Compact Message Preview */}
+          <div>
+            <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Preview
+            </span>
+            <div className="bg-[#efeae2] dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 max-h-48 overflow-y-auto">
+              <div className="bg-white dark:bg-slate-900 rounded-xl p-3 text-xs shadow-2xs">
                 <WhatsAppMessageRenderer text={messageText} />
-              </div>
-
-              <div className="text-center mt-2.5 flex items-center justify-center gap-3">
-                <span className="text-[10px] text-slate-500 font-sans inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                  End-to-end encrypted medical dispatch
-                </span>
-                <span className="text-[10px] text-slate-400">·</span>
-                <span className="text-[10px] text-slate-500">
-                  {sendAsPdf
-                    ? 'Official A4 Medical Report PDF attached to WhatsApp dispatch'
-                    : 'Formatted WhatsApp clinical message'}
-                </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
-            <span>Recipient:</span>
-            <span className="font-mono font-bold text-slate-800">
-              +{cleanedRecipient || '—'}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap justify-end">
-            <button
-              type="button"
-              onClick={handleCopyText}
-              className="flex-1 sm:flex-none px-3.5 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
-            >
-              {isCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-slate-500" />}
-              <span>{isCopied ? 'Copied' : 'Copy'}</span>
-            </button>
-
-            {/* Direct WhatsApp Web Button */}
-            <button
-              type="button"
-              onClick={() => handleSendWhatsApp('web')}
-              disabled={isLogging || !cleanedRecipient}
-              className="flex-1 sm:flex-none px-3.5 py-2.5 bg-clinical-teal hover:bg-clinical-teal-hover text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
-              title="Open directly in WhatsApp Web (Reuses a single persistent tab)"
-            >
-              <ExternalLink className="w-4 h-4" />
-              <span>WhatsApp Web</span>
-            </button>
-
-            {/* Primary Action Button */}
-            <button
-              type="button"
-              onClick={() => handleSendWhatsApp(dispatchChannel)}
-              disabled={isLogging || !cleanedRecipient}
-              className="flex-1 sm:flex-none px-5 py-2.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white text-xs font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.99] cursor-pointer"
-              title={
-                dispatchChannel === 'native'
-                  ? 'Send via WhatsApp App (0 tabs opened)'
-                  : dispatchChannel === 'web'
-                  ? 'Send via WhatsApp Web (Single tab)'
-                  : 'Send in Background'
-              }
-            >
-              <WhatsAppIcon className="w-4 h-4 fill-white" />
-              <span>
-                {isLogging
-                  ? 'Sending...'
-                  : dispatchChannel === 'native'
-                  ? (sendAsPdf ? 'Send PDF via WhatsApp App' : 'Send via WhatsApp App')
-                  : dispatchChannel === 'web'
-                  ? (sendAsPdf ? 'Send PDF via WhatsApp Web' : 'Send via WhatsApp Web')
-                  : (sendAsPdf ? 'Send PDF in Background' : 'Send in Background')}
-              </span>
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </div>
+        {/* Footer */}
+        <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleSendWhatsApp}
+            disabled={isSending || !cleanedRecipient || phoneNumber.replace(/\D/g, '').length < 10}
+            className="px-4 py-2 rounded-xl bg-clinical-accent hover:bg-clinical-accent-hover text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition cursor-pointer disabled:opacity-50"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>{isSending ? 'Sending...' : 'Send PDF'}</span>
+          </button>
         </div>
       </div>
     </div>
