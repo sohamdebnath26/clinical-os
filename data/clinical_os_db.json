@@ -136,7 +136,7 @@
     },
     {
       "fullName": "Kabir Kashyap",
-      "age": 34,
+      "age": 35,
       "gender": "Male",
       "mobile": "1212121212",
       "dateOfBirth": "1991-11-11",
@@ -521,6 +521,110 @@
     }
   ],
   "auditLogs": [
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "consultation_started",
+      "resourceType": "consultation",
+      "resourceId": "con-mx5qfsex-k1z2",
+      "metadata": {
+        "patientId": "pat-mx5qfs6l-wwwg",
+        "patientCode": "P-24620"
+      },
+      "id": "aud-mx5qfsex-0rks",
+      "timestamp": "2026-12-02T06:16:04.761Z",
+      "prevHash": "1a1c04a158ad2ce7110f90aad2a8b04c",
+      "entryHash": "5ad7114b978a82da06f4d26c64935505"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mx5qfs6l-wwwg",
+      "metadata": {
+        "patientCode": "P-24620"
+      },
+      "id": "aud-mx5qfsdx-q2hh",
+      "timestamp": "2026-12-02T06:16:04.725Z",
+      "prevHash": "b99dd80a4bd3feb3d77cdd3523519805",
+      "entryHash": "1a1c04a158ad2ce7110f90aad2a8b04c"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "patient_updated",
+      "resourceType": "patient",
+      "resourceId": "pat-mx5qfs6l-wwwg",
+      "id": "aud-mx5qfsdv-a546",
+      "timestamp": "2026-12-02T06:16:04.723Z",
+      "prevHash": "a9c61545142089eae08229bb22e7c86d",
+      "entryHash": "b99dd80a4bd3feb3d77cdd3523519805"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mx5qfs6l-wwwg",
+      "metadata": {
+        "patientCode": "P-24620"
+      },
+      "id": "aud-mx5qfsdo-8l6i",
+      "timestamp": "2026-12-02T06:16:04.716Z",
+      "prevHash": "342480db38afa8a995e2b5d3be09d3da",
+      "entryHash": "1b7cd4040e6a8afef4145b37e51a15a9"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "update_patient_vitals",
+      "resourceType": "patient",
+      "resourceId": "pat-mx5qfs6l-wwwg",
+      "metadata": {
+        "count": 1
+      },
+      "id": "aud-mx5qfs6p-v0t7",
+      "timestamp": "2026-12-02T06:16:04.465Z",
+      "prevHash": "dad486c9d3f1f3a1f2244141d2b7b87d",
+      "entryHash": "43ca6e25b30ba64cbb6221f5e2aa1744"
+    },
+    {
+      "actorId": "doc-rec-001",
+      "actorName": "Emily (Front Desk Receptionist)",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-rec-001",
+      "id": "aud-mx5qfs6g-qtgj",
+      "timestamp": "2026-12-02T06:16:04.456Z",
+      "prevHash": "86f60df52c24922aa4fae7b54dc1c104",
+      "entryHash": "0c13a08208701ddef3f18db488fbd02f"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mv0er2l2-uln3",
+      "metadata": {
+        "patientCode": "P-24619"
+      },
+      "id": "aud-mx5qfs29-sn2k",
+      "timestamp": "2026-12-02T06:16:04.305Z",
+      "prevHash": "ccb2dd9697ed3fce5e8e63f20f10bf36",
+      "entryHash": "86f60df52c24922aa4fae7b54dc1c104"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx5qfs00-l7nk",
+      "timestamp": "2026-12-02T06:16:04.224Z",
+      "prevHash": "758d31c3ee32ef5e7ca610505c583a05",
+      "entryHash": "ccb2dd9697ed3fce5e8e63f20f10bf36"
+    },
     {
       "actorId": "doc-demo-001",
       "actorName": "Dr. Demo",
@@ -1540,9 +1644,9 @@
     }
   ],
   "meta": {
-    "lastPatientNumber": 24619,
+    "lastPatientNumber": 24621,
     "version": 1,
-    "updatedAt": "2026-11-11T03:43:26.079Z"
+    "updatedAt": "2026-12-02T06:16:04.783Z"
   },
   "appointments": [
     {
@@ -1570,7 +1674,7 @@
       "patientId": "pat-mv0er2l2-uln3",
       "patientCode": "P-24619",
       "patientName": "Kabir Kashyap",
-      "patientAge": 28,
+      "patientAge": 35,
       "patientGender": "male",
       "patientMobile": "1212121212",
       "doctorId": "doc-demo-001",
@@ -3426,5 +3530,8 @@
       "doctorId": "doc-demo-001",
       "doctorName": "Dr. Demo"
     }
-  ]
+  ],
+  "revokedSessions": {
+    "6aef96e357a96fd41b3fd7a3b0befc7307ca6b663ed75f0bea54833a8a90be46": 1798784164783
+  }
 }

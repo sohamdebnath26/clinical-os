@@ -2025,9 +2025,66 @@ class DatabaseService {
     return this.getPatients(undefined, doctor.id);
   }
 
+  public updateConsultationPaymentStatus(
+    consultationId: string,
+    paymentStatus: 'paid' | 'pending',
+    actor?: { id: string; name: string },
+    patientId?: string
+  ): Consultation | null {
+    const consultation = this.data.consultations.find(
+      c => c.id === consultationId && (!patientId || c.patientId === patientId)
+    );
+    if (!consultation) return null;
+
+    const nextStatus: 'paid' | 'pending' = paymentStatus === 'pending' ? 'pending' : 'paid';
+    (consultation as Consultation & { paymentStatus?: 'paid' | 'pending' }).paymentStatus = nextStatus;
+    consultation.updatedAt = new Date().toISOString();
+    this.persist();
+
+    if (actor) {
+      this.logAudit({
+        actorId: actor.id,
+        actorName: actor.name,
+        action: nextStatus === 'paid' ? 'consultation_marked_paid' : 'consultation_marked_pending',
+        resourceType: 'consultation',
+        resourceId: consultation.id,
+        metadata: {
+          patientId: consultation.patientId,
+          patientCode: consultation.patientCode,
+          paymentStatus: nextStatus,
+          fee: consultation.fee
+        }
+      });
+    }
+
+    return consultation;
+  }
+
   public updatePatient(id: string, updates: Partial<Patient>, actor: { id: string; name: string }): Patient | null {
     const p = this.data.patients.find(item => item.id === id);
     if (!p) return null;
+
+    const rawUpdates = updates as Partial<Patient> & {
+      consultationId?: string;
+      paymentStatus?: 'paid' | 'pending';
+    };
+    if (
+      rawUpdates &&
+      typeof rawUpdates.consultationId === 'string' &&
+      (rawUpdates.paymentStatus === 'paid' || rawUpdates.paymentStatus === 'pending')
+    ) {
+      this.updateConsultationPaymentStatus(
+        rawUpdates.consultationId,
+        rawUpdates.paymentStatus,
+        actor,
+        id
+      );
+      const { consultationId: _cid, paymentStatus: _ps, ...rest } = rawUpdates;
+      if (Object.keys(rest).length === 0) {
+        return p;
+      }
+      updates = rest;
+    }
 
     if (updates.mobile !== undefined) {
       const cleaned = String(updates.mobile).replace(/\D/g, '');
@@ -2088,14 +2145,17 @@ class DatabaseService {
     if (reusable && !(params.symptoms || []).length) {
       reusable.consultationDate = new Date().toISOString();
       reusable.updatedAt = reusable.consultationDate;
+      (reusable as Consultation & { paymentStatus?: 'paid' | 'pending' }).paymentStatus = 'pending';
       this.persist();
       return reusable;
     }
 
     const id = `con-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
     const now = new Date().toISOString();
+    const doctor = this.findDoctorById(params.doctorId);
+    const defaultFee = typeof doctor?.defaultConsultationFee === 'number' ? doctor.defaultConsultationFee : 0;
 
-    const consultation: Consultation = {
+    const consultation: Consultation & { paymentStatus?: 'paid' | 'pending' } = {
       id,
       patientId: patient.id,
       patientCode: patient.patientCode,
@@ -2106,7 +2166,8 @@ class DatabaseService {
       doctorName: params.doctorName,
       consultationDate: now,
       status: 'draft',
-      fee: params.fee ?? 500,
+      paymentStatus: 'pending',
+      fee: params.fee ?? defaultFee,
       symptoms: params.symptoms || [],
       diagnoses: [],
       tests: [],
@@ -2144,10 +2205,20 @@ class DatabaseService {
     const consultation = this.data.consultations.find(c => c.id === id);
     if (!consultation) return null;
 
+    const existingPaymentStatus = (consultation as Consultation & { paymentStatus?: 'paid' | 'pending' }).paymentStatus;
+    const requestedPaymentStatus = (updates as Partial<Consultation> & { paymentStatus?: 'paid' | 'pending' }).paymentStatus;
+    const paymentStatus: 'paid' | 'pending' =
+      requestedPaymentStatus === 'paid' || requestedPaymentStatus === 'pending'
+        ? requestedPaymentStatus
+        : existingPaymentStatus === 'paid' || existingPaymentStatus === 'pending'
+        ? existingPaymentStatus
+        : 'pending';
+
     const now = new Date().toISOString();
     Object.assign(consultation, updates, {
       status: 'signed',
-      signedAt: now,
+      paymentStatus,
+      signedAt: consultation.signedAt || now,
       updatedAt: now
     });
 
@@ -2920,8 +2991,9 @@ class DatabaseService {
       visitsToday,
       visitsLast7Days,
       followUpsDue,
-      activePrescriptions
-    };
+      activePrescriptions,
+      revenue: this.getPracticeRevenueAnalytics(doctorId)
+    } as ClinicStats;
   }
 
   public getRecentVisits(limit = 10, doctorId?: string): Consultation[] {
@@ -2951,6 +3023,11 @@ class DatabaseService {
         (!accessibleIds || accessibleIds.has(c.patientId)) &&
         ((c.fee || 0) > 0 || (c.procedures && c.procedures.length > 0))
     );
+    const getPaymentStatus = (c: Consultation): 'paid' | 'pending' =>
+      (c as Consultation & { paymentStatus?: 'paid' | 'pending' }).paymentStatus === 'pending'
+        ? 'pending'
+        : 'paid';
+
     const now = new Date();
     const todayStr = now.toISOString().split('T')[0];
 
@@ -2975,7 +3052,7 @@ class DatabaseService {
     );
     const dailyChangePercent = yesterdayRevenue > 0
       ? Math.round(((dailyTotalRevenue - yesterdayRevenue) / yesterdayRevenue) * 100)
-      : (dailyTotalRevenue > 0 ? 100 : 0);
+      : 0;
 
     // Month strings
     const currentMonthPrefix = now.toISOString().substring(0, 7); // e.g. "2026-10"
@@ -3017,7 +3094,6 @@ class DatabaseService {
       0
     );
 
-    // MRR is the baseline recurring run-rate from returning patients + predictable chronic regimens
     // Real figures only (no estimates): revenue from returning patients in the last 30 days
     const monthlyRecurringRevenue = recurringRevenue30Days;
 
@@ -3031,14 +3107,21 @@ class DatabaseService {
     let totalConsultationsRevenue = 0;
     let totalProceduresRevenue = 0;
     let totalProceduresCount = 0;
+    let pendingPaymentsTotal = 0;
+    let pendingPaymentsCount = 0;
 
     for (const c of consultations) {
       const fee = c.fee || 0;
       const procCost = (c.procedures || []).reduce((sum, p) => sum + (p.cost || 0), 0);
+      const visitTotal = fee + procCost;
       totalConsultationsRevenue += fee;
       totalProceduresRevenue += procCost;
       totalProceduresCount += (c.procedures || []).length;
-      allTimeRevenue += (fee + procCost);
+      allTimeRevenue += visitTotal;
+      if (getPaymentStatus(c) === 'pending') {
+        pendingPaymentsTotal += visitTotal;
+        pendingPaymentsCount += 1;
+      }
     }
 
     // Patient Itemized Breakdown
@@ -3085,6 +3168,7 @@ class DatabaseService {
       const cProcedures = c.procedures || [];
       const procTotal = cProcedures.reduce((sum, p) => sum + (p.cost || 0), 0);
       const visitTotal = (c.fee || 0) + procTotal;
+      const paymentStatus = getPaymentStatus(c);
 
       record.totalRevenue += visitTotal;
       record.consultationRevenue += (c.fee || 0);
@@ -3103,8 +3187,9 @@ class DatabaseService {
         fee: c.fee || 0,
         diagnoses: c.diagnoses || [],
         procedures: cProcedures,
-        totalAmount: visitTotal
-      });
+        totalAmount: visitTotal,
+        paymentStatus
+      } as PatientRevenueBreakdown['visits'][number]);
 
       for (const p of cProcedures) {
         record.proceduresList.push({
@@ -3190,10 +3275,12 @@ class DatabaseService {
       totalProceduresCount,
       activeBillingPatientsCount,
       avgRevenuePerPatient,
+      pendingPaymentsTotal,
+      pendingPaymentsCount,
       dailyTrend,
       monthlyTrend,
       patientBreakdown
-    };
+    } as PracticeRevenueAnalytics;
   }
 
   // --- Audit Logging (Cryptographic SHA-256 Hash-Chained) ---

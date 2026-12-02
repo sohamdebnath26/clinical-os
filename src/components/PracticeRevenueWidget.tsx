@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
-import { PracticeRevenueAnalytics, DailyRevenuePoint, MonthlyRevenuePoint } from '../types';
+import React, { useState, useMemo, useCallback } from 'react';
+import { PracticeRevenueAnalytics, DailyRevenuePoint, MonthlyRevenuePoint, Patient } from '../types';
+import { api, fastCache } from '../lib/api';
 import {
   TrendingUp,
   TrendingDown,
@@ -13,8 +14,19 @@ import {
   FileSpreadsheet,
   Receipt,
   BarChart3,
-  ArrowRight
+  ArrowRight,
+  CheckCircle2,
+  Clock
 } from 'lucide-react';
+
+type VisitWithPaymentStatus = PracticeRevenueAnalytics['patientBreakdown'][number]['visits'][number] & {
+  paymentStatus?: 'paid' | 'pending';
+};
+
+type RevenueWithPending = PracticeRevenueAnalytics & {
+  pendingPaymentsTotal?: number;
+  pendingPaymentsCount?: number;
+};
 
 interface PracticeRevenueWidgetProps {
   revenue: PracticeRevenueAnalytics | null;
@@ -479,17 +491,83 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
 export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
   revenue,
   onSelectPatient,
+  onRefresh,
 }) => {
   const [activeTab, setActiveTab] = useState<'daily' | 'monthly' | 'mix'>('daily');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'high_value' | 'with_procedures' | 'repeat_visits'>('all');
   const [sortBy, setSortBy] = useState<'revenue_desc' | 'visits_desc' | 'recent' | 'name'>('revenue_desc');
+  const [showAllPatients, setShowAllPatients] = useState(false);
   const [expandedPatientId, setExpandedPatientId] = useState<string | null>(null);
+  const [markedPaidIds, setMarkedPaidIds] = useState<Record<string, 'paid' | 'pending'>>({});
+  const [markingId, setMarkingId] = useState<string | null>(null);
+
+  const getVisitPaymentStatus = useCallback(
+    (v: VisitWithPaymentStatus): 'paid' | 'pending' => {
+      if (markedPaidIds[v.consultationId]) {
+        return markedPaidIds[v.consultationId];
+      }
+      return v.paymentStatus === 'pending' ? 'pending' : 'paid';
+    },
+    [markedPaidIds]
+  );
+
+  const handleMarkVisitPaid = async (patientId: string, consultationId: string) => {
+    setMarkingId(consultationId);
+    setMarkedPaidIds(prev => ({ ...prev, [consultationId]: 'paid' }));
+    try {
+      await api.patients.update(
+        patientId,
+        { consultationId, paymentStatus: 'paid' } as unknown as Partial<Patient>
+      );
+      fastCache.invalidate('api_/api/dashboard');
+      onRefresh?.();
+    } catch (err) {
+      console.warn('Failed to mark visit paid:', err);
+      setMarkedPaidIds(prev => {
+        const next = { ...prev };
+        delete next[consultationId];
+        return next;
+      });
+    } finally {
+      setMarkingId(null);
+    }
+  };
+
+  const { pendingPaymentsTotal, pendingPaymentsCount } = useMemo(() => {
+    if (!revenue) return { pendingPaymentsTotal: 0, pendingPaymentsCount: 0 };
+    const breakdown = revenue.patientBreakdown || [];
+    const hasVisitRows = breakdown.some(p => (p.visits || []).length > 0);
+    if (hasVisitRows) {
+      let total = 0;
+      let count = 0;
+      for (const p of breakdown) {
+        for (const rawV of p.visits || []) {
+          const v = rawV as VisitWithPaymentStatus;
+          if (getVisitPaymentStatus(v) === 'pending') {
+            total += v.totalAmount || 0;
+            count += 1;
+          }
+        }
+      }
+      return { pendingPaymentsTotal: total, pendingPaymentsCount: count };
+    }
+    const revWithPending = revenue as RevenueWithPending;
+    return {
+      pendingPaymentsTotal: revWithPending.pendingPaymentsTotal ?? 0,
+      pendingPaymentsCount: revWithPending.pendingPaymentsCount ?? 0
+    };
+  }, [revenue, getVisitPaymentStatus]);
 
   // Filter and sort patient breakdown - Must be called before any early return to satisfy React Rules of Hooks
   const filteredPatients = useMemo(() => {
     if (!revenue || !revenue.patientBreakdown) return [];
     let list = [...revenue.patientBreakdown];
+
+    // By default hide patients with ₹0 revenue and 0 visits unless "Show all patients" is enabled
+    if (!showAllPatients) {
+      list = list.filter(p => p.totalRevenue > 0 || p.visitCount > 0);
+    }
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -517,7 +595,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
     });
 
     return list;
-  }, [revenue, searchQuery, filterType, sortBy]);
+  }, [revenue, showAllPatients, searchQuery, filterType, sortBy]);
 
   if (!revenue) {
     return (
@@ -589,10 +667,12 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
     }
   };
 
-  // Consultation vs Procedure share
-  const totalRev = Math.max(1, revenue.allTimeRevenue);
-  const consultPct = Math.round((revenue.totalConsultationsRevenue / totalRev) * 100);
-  const procPct = 100 - consultPct;
+  // Consultation vs Procedure share (never invent 100% when allTimeRevenue is 0)
+  const hasAnyRevenue = revenue.allTimeRevenue > 0;
+  const consultPct = hasAnyRevenue
+    ? Math.round((revenue.totalConsultationsRevenue / revenue.allTimeRevenue) * 100)
+    : 0;
+  const procPct = hasAnyRevenue ? 100 - consultPct : 0;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-6 space-y-6 animate-in fade-in duration-200">
@@ -641,7 +721,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
       </div>
 
       {/* KPI Metric Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
         {/* 1. Daily Total Revenue */}
         <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100/80 space-y-1">
           <div className="flex items-center justify-between text-emerald-800">
@@ -653,19 +733,21 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
           <div className="text-2xl font-black text-emerald-950 tracking-tight tabular-nums">
             ₹{revenue.dailyTotalRevenue.toLocaleString('en-IN')}
           </div>
-          <div className="flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-            {revenue.dailyChangePercent >= 0 ? (
-              <>
-                <TrendingUp className="w-3 h-3 text-emerald-600" />
-                <span>+{revenue.dailyChangePercent}% vs y&apos;day</span>
-              </>
-            ) : (
-              <>
-                <TrendingDown className="w-3 h-3 text-rose-600" />
-                <span>{revenue.dailyChangePercent}% vs y&apos;day</span>
-              </>
-            )}
-          </div>
+          {revenue.yesterdayRevenue > 0 && (
+            <div className="flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+              {revenue.dailyChangePercent >= 0 ? (
+                <>
+                  <TrendingUp className="w-3 h-3 text-emerald-600" />
+                  <span>+{revenue.dailyChangePercent}% vs yesterday</span>
+                </>
+              ) : (
+                <>
+                  <TrendingDown className="w-3 h-3 text-rose-600" />
+                  <span>{revenue.dailyChangePercent}% vs yesterday</span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* 2. Revenue from returning patients (last 30 days) */}
@@ -695,9 +777,11 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
           <div className="text-2xl font-black text-indigo-950 tracking-tight tabular-nums">
             ₹{revenue.currentMonthRevenue.toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] font-medium text-indigo-700">
-            {revenue.mrrGrowthPercent >= 0 ? `+${revenue.mrrGrowthPercent}%` : `${revenue.mrrGrowthPercent}%`} vs last month
-          </div>
+          {revenue.lastMonthRevenue > 0 && (
+            <div className="text-[11px] font-medium text-indigo-700">
+              {revenue.mrrGrowthPercent >= 0 ? `+${revenue.mrrGrowthPercent}%` : `${revenue.mrrGrowthPercent}%`} vs last month
+            </div>
+          )}
         </div>
 
         {/* 4. Procedures Revenue */}
@@ -717,7 +801,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
         </div>
 
         {/* 5. Avg Revenue Per Patient (ARPP) */}
-        <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100/80 space-y-1 col-span-2 md:col-span-1">
+        <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100/80 space-y-1">
           <div className="flex items-center justify-between text-blue-800">
             <span className="text-[10px] font-bold uppercase tracking-wider block">
               Avg Rev / Patient
@@ -729,6 +813,22 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
           </div>
           <div className="text-[11px] font-medium text-blue-700">
             All time, across {revenue.activeBillingPatientsCount} billed patient(s)
+          </div>
+        </div>
+
+        {/* 6. Pending Payments Total Card */}
+        <div className="p-4 rounded-xl bg-orange-50/50 border border-orange-100/80 space-y-1">
+          <div className="flex items-center justify-between text-orange-800">
+            <span className="text-[10px] font-bold uppercase tracking-wider block">
+              Pending payments
+            </span>
+            <Clock className="w-3.5 h-3.5 text-orange-600" />
+          </div>
+          <div className="text-2xl font-black text-orange-950 tracking-tight tabular-nums">
+            ₹{pendingPaymentsTotal.toLocaleString('en-IN')}
+          </div>
+          <div className="text-[11px] font-medium text-orange-700">
+            {pendingPaymentsCount} pending visit(s)
           </div>
         </div>
       </div>
@@ -849,6 +949,16 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
 
           {/* Search & Sort Controls */}
           <div className="flex items-center gap-2 flex-wrap">
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={showAllPatients}
+                onChange={e => setShowAllPatients(e.target.checked)}
+                className="rounded border-slate-300 text-teal-700 focus:ring-teal-500"
+              />
+              <span>Show all patients</span>
+            </label>
+
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
               <input
@@ -903,6 +1013,9 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
             {/* Table Rows */}
             {filteredPatients.map(p => {
               const isExpanded = expandedPatientId === p.patientId;
+              const patientPendingVisits = (p.visits || []).filter(
+                rawV => getVisitPaymentStatus(rawV as VisitWithPaymentStatus) === 'pending'
+              );
 
               return (
                 <div key={p.patientId} className="transition-colors hover:bg-slate-50/70">
@@ -910,11 +1023,24 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
                   <div className="px-4 py-3.5 grid grid-cols-12 gap-3 items-center text-xs">
                     {/* Patient Name & Code */}
                     <div className="col-span-4 sm:col-span-3">
-                      <div
-                        onClick={() => onSelectPatient(p.patientId)}
-                        className="font-bold text-slate-900 hover:text-teal-800 cursor-pointer truncate transition-colors"
-                      >
-                        {p.patientName}
+                      <div className="flex items-center gap-1.5">
+                        <div
+                          onClick={() => onSelectPatient(p.patientId)}
+                          className="font-bold text-slate-900 hover:text-teal-800 cursor-pointer truncate transition-colors"
+                        >
+                          {p.patientName}
+                        </div>
+                        {p.visitCount > 0 && (
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 ${
+                              patientPendingVisits.length > 0
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            }`}
+                          >
+                            {patientPendingVisits.length > 0 ? 'Pending' : 'Paid'}
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
                         <span className="font-mono text-teal-800 bg-slate-100 px-1 rounded">{p.patientCode}</span>
@@ -961,6 +1087,19 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
 
                     {/* Actions */}
                     <div className="col-span-5 sm:col-span-2 flex items-center justify-end gap-1.5">
+                      {!isExpanded && patientPendingVisits.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={markingId === patientPendingVisits[0].consultationId}
+                          onClick={() =>
+                            handleMarkVisitPaid(p.patientId, patientPendingVisits[0].consultationId)
+                          }
+                          className="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-2xs transition disabled:opacity-50"
+                        >
+                          {markingId === patientPendingVisits[0].consultationId ? 'Saving...' : 'Mark paid'}
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => toggleExpand(p.patientId)}
@@ -1007,38 +1146,73 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
                           <p className="text-xs text-slate-400 italic">No past visits recorded.</p>
                         ) : (
                           <div className="space-y-1.5">
-                            {p.visits.map((v, i) => (
-                              <div
-                                key={v.consultationId}
-                                className="p-3 rounded-xl bg-white border border-slate-200/80 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs"
-                              >
-                                <div>
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-bold text-slate-900">
-                                      Visit #{p.visits.length - i} · {formatDate(v.date)}
-                                    </span>
-                                    <span className="text-[11px] text-slate-500">
-                                      Attending: {v.doctorName}
-                                    </span>
-                                  </div>
-                                  <div className="text-[11px] text-slate-500 mt-0.5">
-                                    Diagnoses: {v.diagnoses.join(', ') || 'General encounter'}
-                                  </div>
-                                </div>
+                            {p.visits.map((v, i) => {
+                              const visitStatus = getVisitPaymentStatus(v as VisitWithPaymentStatus);
 
-                                <div className="text-right sm:text-right flex sm:flex-col items-center sm:items-end justify-between gap-1 pt-1 sm:pt-0 border-t sm:border-0 border-slate-100">
-                                  <div className="text-slate-600 text-[11px]">
-                                    Consultation Fee: <strong className="text-slate-800 font-bold">₹{v.fee}</strong>
-                                    {v.procedures.length > 0 && (
-                                      <span> + Procedures: <strong className="text-amber-700 font-bold">₹{v.procedures.reduce((s, pr) => s + pr.cost, 0)}</strong></span>
-                                    )}
+                              return (
+                                <div
+                                  key={v.consultationId}
+                                  className="p-3 rounded-xl bg-white border border-slate-200/80 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs"
+                                >
+                                  <div>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="font-bold text-slate-900">
+                                        Visit #{p.visits.length - i} · {formatDate(v.date)}
+                                      </span>
+                                      <span className="text-[11px] text-slate-500">
+                                        Attending: {v.doctorName}
+                                      </span>
+                                      <span
+                                        className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                          visitStatus === 'paid'
+                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                                        }`}
+                                      >
+                                        {visitStatus === 'paid' ? (
+                                          <>
+                                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                            <span>Paid</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Clock className="w-3 h-3 text-amber-600" />
+                                            <span>Pending</span>
+                                          </>
+                                        )}
+                                      </span>
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 mt-0.5">
+                                      Diagnoses: {v.diagnoses.join(', ') || 'General encounter'}
+                                    </div>
                                   </div>
-                                  <span className="text-xs font-black text-slate-900 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-200">
-                                    Visit Total: ₹{v.totalAmount}
-                                  </span>
+
+                                  <div className="text-right sm:text-right flex sm:flex-col items-center sm:items-end justify-between gap-1 pt-1 sm:pt-0 border-t sm:border-0 border-slate-100">
+                                    <div className="text-slate-600 text-[11px]">
+                                      Consultation Fee: <strong className="text-slate-800 font-bold">₹{v.fee}</strong>
+                                      {v.procedures.length > 0 && (
+                                        <span> + Procedures: <strong className="text-amber-700 font-bold">₹{v.procedures.reduce((s, pr) => s + pr.cost, 0)}</strong></span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-black text-slate-900 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-200">
+                                        Visit Total: ₹{v.totalAmount}
+                                      </span>
+                                      {visitStatus === 'pending' && (
+                                        <button
+                                          type="button"
+                                          disabled={markingId === v.consultationId}
+                                          onClick={() => handleMarkVisitPaid(p.patientId, v.consultationId)}
+                                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-2xs transition disabled:opacity-50"
+                                        >
+                                          {markingId === v.consultationId ? 'Saving...' : 'Mark paid'}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
                                 </div>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </div>
