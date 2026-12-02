@@ -30,11 +30,6 @@ Clinical OS ("Cliniq") is a cloud EMR + clinic-management web app, mainly for de
 - Verify every change: `npm run lint`, `npm run build`, `npm run test:smoke`, `npm run test:whatsapp`, `npm run test:e2e`,
   then CI on push, then a live smoke test after Render deploys.
 
-## Google AI Studio (decided 2 Dec 2026)
-AI Studio app "clinical-os" (imported from GitHub 2 Dec) is a PRACTICE COPY only: it is not synced and must never
-"Force push" to this repo. When Soham likes a change there, Claude copies it into this repo, runs all tests, pushes.
-Its preview should not get DATABASE_URL / SUPABASE_* secrets (would write to the live database).
-
 ## Automation built
 - `npm run test:smoke` (scripts/smoke.mjs): ~41 checks (incl. API 404, robots.txt, ages from DOB, follow-ups count); `BASE_URL=https://clinical-os.onrender.com` for live (read-only).
 - GitHub Actions CI (.github/workflows/ci.yml): npm audit gate (high+), type-check, build, start server, e2e, smoke,
