@@ -59,9 +59,93 @@ body,
   width: 100%;
   margin: 0;
   padding: 0;
-  background-color: var(--clinical-bg);
+  background-color: #1c1715;
   color: var(--clinical-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: -0.011em;
   transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* =========================================================
+   GLASS DASHBOARD SYSTEM (Warm Taupe Room + Floating Glass)
+   ========================================================= */
+.glass-app-bg {
+  background-color: #1c1715;
+  background-image:
+    radial-gradient(ellipse 75% 65% at 28% 22%, rgba(92, 74, 66, 0.58) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 60% at 78% 28%, rgba(72, 58, 52, 0.48) 0%, transparent 62%),
+    radial-gradient(ellipse 85% 75% at 50% 82%, rgba(58, 48, 44, 0.52) 0%, transparent 70%),
+    radial-gradient(circle at 50% 45%, #3a302c 0%, #261f1c 55%, #1c1715 100%);
+}
+
+.glass-window-shell {
+  border-radius: 28px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 30px 80px -15px rgba(0, 0, 0, 0.72);
+}
+
+.glass-card {
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 16px 40px -12px rgba(0, 0, 0, 0.45);
+}
+
+@keyframes glassConicSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ai-conic-orb {
+  background: conic-gradient(
+    from 0deg,
+    #3B5BFF,
+    #8B5CF6,
+    #EC4899,
+    #F43F5E,
+    #38BDF8,
+    #3B5BFF
+  );
+  animation: glassConicSpin 6s linear infinite;
+}
+
+@keyframes glassShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.glass-shimmer-sweep {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 50%,
+    transparent 100%
+  );
+  animation: glassShimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-conic-orb,
+  .glass-shimmer-sweep {
+    animation: none !important;
+  }
+  .glass-window-shell,
+  .glass-card {
+    backdrop-filter: none !important;
+  }
 }
 
 /* Comprehensive Clinical Dark Mode (Deep Slate 60% Main Surfaces & Input Adaptation) */
@@ -501,3 +585,94 @@ html.dark .hover\:bg-\[\#163d37\]:hover {
     min-width: 40px;
   }
 }
+
+/* =========================================================
+   MIUHEALTH GLASS DASHBOARD SYSTEM (Warm Taupe / Frosted Window)
+   ========================================================= */
+.glass-app-bg {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(92, 74, 66, 0.55) 0%, transparent 48%),
+    radial-gradient(circle at 82% 76%, rgba(68, 55, 49, 0.45) 0%, transparent 52%),
+    radial-gradient(ellipse at 50% 45%, #3a302c 0%, #261f1c 58%, #1c1715 100%);
+}
+
+.glass-window,
+.glass-window-shell {
+  border-radius: 28px;
+  background-color: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 32px 64px -16px rgba(0, 0, 0, 0.65);
+}
+
+.glass-card {
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass-dock {
+  background-color: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 20px 45px -10px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes glassOrbSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.glass-conic-orb {
+  background: conic-gradient(from 0deg, #3B5BFF, #8B5CF6, #F43F5E, #34D399, #3B5BFF);
+  animation: glassOrbSpin 6s linear infinite;
+}
+
+@keyframes glassShimmerSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.glass-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+  animation: glassShimmerSweep 1.4s infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-conic-orb,
+  .glass-shimmer::after {
+    animation: none !important;
+  }
+}
+

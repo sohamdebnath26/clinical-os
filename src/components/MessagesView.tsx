@@ -28,6 +28,21 @@ import { WhatsAppShareModal, WhatsAppIcon } from './WhatsAppShareModal';
 import { WhatsAppTemplatePicker } from './WhatsAppTemplatePicker';
 import { WhatsAppSettingsCard } from './WhatsAppSettingsCard';
 import { WhatsAppMessageRenderer } from './WhatsAppMessageRenderer';
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  getPageStaggerVariants,
+  getListContainerVariants,
+  getListRowVariants,
+  getChatListVariants,
+  getChatBubbleVariants,
+  getModalVariants,
+  GlassCard,
+  StatusPill,
+  LiveBadge,
+  GlassSkeleton
+} from '../lib/motion';
 
 interface ChatMessageAttachmentPdf {
   filename: string;
@@ -94,6 +109,7 @@ const formatFileSize = (bytes: number): string => {
 
 export const MessagesView: React.FC = () => {
   const { doctor } = useAuth();
+  const reduced = useReducedMotion();
 
   const [threads, setThreads] = useState<Thread[]>([]);
   const [selectedId, setSelectedId] = useState<string>('');
@@ -592,84 +608,130 @@ export const MessagesView: React.FC = () => {
     }
   };
 
-  return (
-    <div className="max-w-7xl mx-auto h-[calc(100vh-7.5rem)] min-h-[560px] flex flex-col">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 dark:bg-slate-800 text-white px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs font-medium">
-          <WhatsAppIcon className="w-4 h-4 fill-[#25D366] shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+  const pageVariants = getPageStaggerVariants(reduced);
+  const listContainerVariants = getListContainerVariants(reduced);
+  const listRowVariants = getListRowVariants(reduced);
+  const chatListVariants = getChatListVariants(reduced);
+  const chatBubbleVariants = getChatBubbleVariants(reduced);
+  const modalVariants = getModalVariants(reduced);
 
-      {/* Main Two-Column WhatsApp Layout */}
-      <div className="flex-1 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden flex min-h-0">
-        {/* LEFT PANE: Patient List */}
+  return (
+    <motion.div
+      variants={pageVariants}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      className="max-w-7xl mx-auto h-[calc(100vh-11.5rem)] min-h-[560px] flex flex-col"
+    >
+      {/* Toast Notification */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.95 }}
+            className="fixed bottom-6 right-6 z-50 bg-black/85 backdrop-blur-xl text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-white/15 flex items-center gap-2.5 text-xs font-medium"
+          >
+            <WhatsAppIcon className="w-4 h-4 fill-[#34D399] shrink-0" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Two-Column Glass WhatsApp Layout */}
+      <GlassCard
+        noPadding
+        className="flex-1 overflow-hidden flex min-h-0"
+      >
+        {/* LEFT PANE: Patient Conversation List */}
         <div
-          className={`w-full lg:w-80 xl:w-96 border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0 ${
+          className={`w-full lg:w-80 xl:w-96 border-r border-white/10 flex flex-col bg-white/[0.02] shrink-0 ${
             mobileChatOpen && activeThread ? 'hidden lg:flex' : 'flex'
           }`}
         >
           {/* Left Header: Title, Unread Count & New Chat Button */}
-          <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900">
-            <div className="flex items-center gap-2 min-w-0">
-              <WhatsAppIcon className="w-5 h-5 fill-[#25D366] shrink-0" />
-              <h1 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
-                WhatsApp
-              </h1>
-              {totalUnreadCount > 0 && (
-                <span
-                  className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#25D366] text-white"
-                  aria-label={`${totalUnreadCount} unread`}
-                >
-                  {totalUnreadCount}
-                </span>
-              )}
+          <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 bg-white/[0.03]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 flex items-center justify-center shrink-0">
+                <WhatsAppIcon className="w-4 h-4 fill-[#34D399]" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="text-sm font-semibold text-white truncate tracking-tight">
+                    Messages
+                  </h1>
+                  <LiveBadge label={waConnected ? 'CLOUD' : 'LIVE'} showGreenOrb />
+                </div>
+              </div>
+              <AnimatePresence>
+                {totalUnreadCount > 0 && (
+                  <motion.span
+                    key={totalUnreadCount}
+                    initial={{ scale: 0 }}
+                    animate={{ scale: [0, 1.2, 1] }}
+                    exit={{ scale: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#F43F5E] text-white shadow-[0_0_12px_rgba(244,63,94,0.5)]"
+                    aria-label={`${totalUnreadCount} unread`}
+                  >
+                    {totalUnreadCount}
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </div>
 
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.95 }}
               onClick={() => setShowNewMessageModal(true)}
               title="New chat"
               aria-label="New chat"
-              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white shadow-[0_4px_14px_rgba(59,91,255,0.4)] transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-            </button>
+            </motion.button>
           </div>
 
           {/* Search Box */}
-          <div className="p-2.5 border-b border-slate-100 dark:border-slate-800/80">
+          <div className="p-3 border-b border-white/10">
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search patients or messages..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:bg-white dark:focus:bg-slate-800 transition-all"
+                className="w-full pl-9 pr-3 py-2 bg-white/[0.06] border border-white/10 rounded-xl text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-white/25 focus:bg-white/[0.09] transition-all"
               />
             </div>
           </div>
 
-          {/* Patient Thread List */}
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
+          {/* Patient Thread List (3.10: Conversation list items stagger in from the left) */}
+          <motion.div
+            variants={listContainerVariants}
+            initial="hidden"
+            animate="visible"
+            className="flex-1 overflow-y-auto divide-y divide-white/[0.06]"
+          >
             {filteredThreads.length === 0 ? (
-              <div className="p-8 text-center space-y-2">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="p-8 text-center space-y-3">
+                <p className="text-xs text-white/50">
                   {searchQuery.trim()
                     ? 'No matching chats found.'
                     : 'No WhatsApp chats yet.'}
                 </p>
                 {!searchQuery.trim() && (
-                  <button
+                  <motion.button
                     type="button"
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => setShowNewMessageModal(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#115E56] hover:bg-[#0d4a44] text-white text-xs font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white text-xs font-semibold shadow-[0_4px_16px_rgba(59,91,255,0.35)] transition cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Start a chat</span>
-                  </button>
+                  </motion.button>
                 )}
               </div>
             ) : (
@@ -681,18 +743,50 @@ export const MessagesView: React.FC = () => {
                   : 'No messages yet';
 
                 return (
-                  <button
+                  <motion.button
                     key={thread.id}
+                    variants={listRowVariants}
+                    layout
                     type="button"
                     onClick={() => handleSelectThread(thread.id)}
-                    className={`w-full px-3.5 py-3 text-left transition-colors flex items-start gap-3 cursor-pointer ${
+                    className={`w-full px-3.5 py-3 text-left transition-colors duration-120 flex items-start gap-3 cursor-pointer ${
                       isSelected
-                        ? 'bg-teal-50/70 dark:bg-slate-800/90'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                        ? 'bg-[#3B5BFF]/20 border-l-2 border-l-[#3B5BFF]'
+                        : 'hover:bg-white/[0.06]'
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-full bg-[#115E56] text-white font-bold text-xs flex items-center justify-center shrink-0">
-                      {thread.avatar || getInitials(thread.name)}
+                    {/* Avatar with pulsing green online dot (3.10: scale 1->1.3->1, opacity loop, 2s) */}
+                    <div className="relative shrink-0">
+                      <div
+                        className={`w-10 h-10 rounded-full font-semibold text-xs flex items-center justify-center border ${
+                          isSelected
+                            ? 'bg-[#3B5BFF] text-white border-white/25 shadow-[0_0_14px_rgba(59,91,255,0.45)]'
+                            : 'bg-white/[0.08] text-white border-white/15'
+                        }`}
+                      >
+                        {thread.avatar || getInitials(thread.name)}
+                      </div>
+                      {!thread.optedOut && (
+                        <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3 items-center justify-center">
+                          <motion.span
+                            animate={
+                              reduced
+                                ? undefined
+                                : {
+                                    scale: [1, 1.3, 1],
+                                    opacity: [1, 0.35, 1]
+                                  }
+                            }
+                            transition={{
+                              duration: 2,
+                              repeat: Infinity,
+                              ease: 'easeInOut'
+                            }}
+                            className="absolute inline-flex h-full w-full rounded-full bg-[#34D399]"
+                          />
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#34D399] border-2 border-[#231d1a]" />
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -700,17 +794,17 @@ export const MessagesView: React.FC = () => {
                         <span
                           className={`text-sm truncate ${
                             thread.unread
-                              ? 'font-bold text-slate-900 dark:text-white'
-                              : 'font-semibold text-slate-800 dark:text-slate-200'
+                              ? 'font-semibold text-white'
+                              : 'font-medium text-white/85'
                           }`}
                         >
                           {thread.name}
                         </span>
                         <span
-                          className={`text-[11px] shrink-0 ${
+                          className={`text-[11px] shrink-0 tabular-nums ${
                             thread.unread
-                              ? 'font-semibold text-[#25D366]'
-                              : 'text-slate-400 dark:text-slate-500'
+                              ? 'font-semibold text-[#34D399]'
+                              : 'text-white/40'
                           }`}
                         >
                           {thread.time}
@@ -721,68 +815,86 @@ export const MessagesView: React.FC = () => {
                         <p
                           className={`text-xs truncate ${
                             thread.unread
-                              ? 'font-semibold text-slate-800 dark:text-slate-200'
-                              : 'text-slate-500 dark:text-slate-400'
+                              ? 'font-medium text-white/90'
+                              : 'text-white/50'
                           }`}
                         >
                           {lastPreview}
                         </p>
 
                         {thread.optedOut ? (
-                          <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 shrink-0">
+                          <span className="text-[10px] font-semibold text-[#F43F5E] shrink-0">
                             STOP
                           </span>
                         ) : thread.unread ? (
-                          <span
-                            className="w-2.5 h-2.5 rounded-full bg-[#25D366] shrink-0"
+                          <motion.span
+                            initial={{ scale: 0 }}
+                            animate={{ scale: [0, 1.2, 1] }}
+                            className="w-2.5 h-2.5 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399] shrink-0"
                             aria-label="Unread"
                           />
                         ) : null}
                       </div>
                     </div>
-                  </button>
+                  </motion.button>
                 );
               })
             )}
-          </div>
+          </motion.div>
         </div>
 
         {/* RIGHT PANE: Open Chat */}
         <div
-          className={`flex-1 flex flex-col bg-[#efeae2] dark:bg-slate-950 min-w-0 ${
+          className={`flex-1 flex flex-col bg-black/20 min-w-0 ${
             !mobileChatOpen && activeThread ? 'hidden lg:flex' : 'flex'
           }`}
         >
           {activeThread ? (
             <>
               {/* Chat Header */}
-              <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 shrink-0">
+              <div className="px-5 py-3.5 border-b border-white/10 bg-white/[0.04] backdrop-blur-xl flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
                     onClick={() => setMobileChatOpen(false)}
                     aria-label="Back to patient list"
-                    className="lg:hidden p-1.5 -ml-1 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="lg:hidden p-1.5 -ml-1 rounded-xl text-white/70 hover:text-white hover:bg-white/10 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
 
-                  <div className="w-9 h-9 rounded-full bg-[#115E56] text-white font-bold text-xs flex items-center justify-center shrink-0">
-                    {activeThread.avatar || getInitials(activeThread.name)}
+                  <div className="relative shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-[#3B5BFF] text-white font-semibold text-xs flex items-center justify-center border border-white/20 shadow-[0_0_12px_rgba(59,91,255,0.4)]">
+                      {activeThread.avatar || getInitials(activeThread.name)}
+                    </div>
+                    {!activeThread.optedOut && (
+                      <motion.span
+                        animate={
+                          reduced
+                            ? undefined
+                            : {
+                                scale: [1, 1.3, 1],
+                                opacity: [1, 0.4, 1]
+                              }
+                        }
+                        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                        className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] border-2 border-[#231d1a]"
+                      />
+                    )}
                   </div>
 
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="text-sm font-semibold text-white truncate">
                         {activeThread.name}
                       </h2>
-                      {activeThread.optedOut && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                          Opted out (STOP)
-                        </span>
+                      {activeThread.optedOut ? (
+                        <StatusPill tone="pink" label="Opted out (STOP)" />
+                      ) : (
+                        <StatusPill tone="green" label="Active" pulseDot />
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-xs text-white/50 truncate mt-0.5">
                       {[
                         activeThread.phone,
                         activeThread.subtitle,
@@ -802,217 +914,249 @@ export const MessagesView: React.FC = () => {
                     aria-label="More"
                     aria-expanded={moreMenuOpen}
                     title="More"
-                    className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/70 hover:text-white transition-colors cursor-pointer"
                   >
-                    <MoreHorizontal className="w-5 h-5" />
+                    <MoreHorizontal className="w-4 h-4" />
                   </button>
 
-                  {moreMenuOpen && (
-                    <div className="absolute right-0 mt-1.5 w-64 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 z-30 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoreMenuOpen(false);
-                          setTemplatePicker({ draftText: customReply.trim() });
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                  <AnimatePresence>
+                    {moreMenuOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                        transition={{ duration: 0.14 }}
+                        className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#1e1917]/95 backdrop-blur-2xl border border-white/15 shadow-2xl py-1.5 z-30 text-xs text-white"
                       >
-                        <MessageSquare className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                        <span>Choose template</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMoreMenuOpen(false);
+                            setTemplatePicker({ draftText: customReply.trim() });
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <MessageSquare className="w-4 h-4 text-[#7C93FF] shrink-0" />
+                          <span>Choose template</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={handleOpenSharePdfModal}
-                        className="w-full px-3.5 py-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
-                      >
-                        <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                        <span>Share report or prescription PDF</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={handleOpenSharePdfModal}
+                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <FileText className="w-4 h-4 text-[#34D399] shrink-0" />
+                          <span>Share report or prescription PDF</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={handleSendAppointmentReminder}
-                        disabled={isSendingReminders}
-                        className="w-full px-3.5 py-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 disabled:opacity-50 cursor-pointer"
-                      >
-                        <Bell className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                        <span>
-                          {isSendingReminders
-                            ? 'Sending reminders...'
-                            : 'Send appointment reminders'}
-                        </span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={handleSendAppointmentReminder}
+                          disabled={isSendingReminders}
+                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Bell className="w-4 h-4 text-amber-400 shrink-0" />
+                          <span>
+                            {isSendingReminders
+                              ? 'Sending reminders...'
+                              : 'Send appointment reminders'}
+                          </span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={handleDraftAiReply}
-                        disabled={isGeneratingAiReply}
-                        className="w-full px-3.5 py-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 disabled:opacity-50 cursor-pointer"
-                      >
-                        <Sparkles className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                        <span>
-                          {isGeneratingAiReply ? 'Drafting AI reply...' : 'Draft AI reply'}
-                        </span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={handleDraftAiReply}
+                          disabled={isGeneratingAiReply}
+                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Sparkles className="w-4 h-4 text-[#3B5BFF] shrink-0" />
+                          <span>
+                            {isGeneratingAiReply ? 'Drafting AI reply...' : 'Draft AI reply'}
+                          </span>
+                        </button>
 
-                      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                        <div className="my-1 border-t border-white/10" />
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoreMenuOpen(false);
-                          setShowSettingsModal(true);
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
-                      >
-                        <Settings className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                        <span>WhatsApp settings</span>
-                      </button>
-                    </div>
-                  )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMoreMenuOpen(false);
+                            setShowSettingsModal(true);
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <Settings className="w-4 h-4 text-white/50 shrink-0" />
+                          <span>WhatsApp settings</span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
 
-              {/* Scrollable Messages Area */}
-              <div className="flex-1 p-4 overflow-y-auto space-y-3">
+              {/* Scrollable Messages Area (3.10: incoming = glass grey bubble left, outgoing = solid blue bubble right) */}
+              <div className="flex-1 p-5 overflow-y-auto">
                 {activeThread.messages.length === 0 ? (
                   <div className="h-full flex items-center justify-center">
-                    <p className="text-xs text-slate-500 dark:text-slate-400 bg-white/80 dark:bg-slate-900/80 px-4 py-2 rounded-lg">
+                    <p className="text-xs text-white/50 bg-white/[0.06] border border-white/10 px-4 py-2 rounded-full">
                       No messages in this conversation yet.
                     </p>
                   </div>
                 ) : (
-                  activeThread.messages.map(msg => {
-                    const isMe = msg.sender === 'me';
-                    return (
-                      <div
-                        key={msg.id}
-                        className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
-                      >
-                        <div
-                          className={`max-w-lg rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-2xs ${
-                            isMe
-                              ? 'bg-[#d9fdd3] dark:bg-teal-900/80 text-slate-900 dark:text-slate-100 rounded-br-none'
-                              : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-bl-none'
-                          }`}
+                  <motion.div
+                    key={activeThread.id}
+                    variants={chatListVariants}
+                    initial="hidden"
+                    animate="visible"
+                    className="space-y-3"
+                  >
+                    {activeThread.messages.map(msg => {
+                      const isMe = msg.sender === 'me';
+                      return (
+                        <motion.div
+                          key={msg.id}
+                          variants={chatBubbleVariants}
+                          layout
+                          className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                         >
-                          {/* Image Attachment */}
-                          {msg.imageUrl && (
-                            <div className="mb-2 rounded-xl overflow-hidden border border-slate-200/80 dark:border-slate-700 bg-slate-900/5">
-                              <img
-                                src={msg.imageUrl}
-                                alt={msg.imageCaption || 'Attached photo'}
-                                onClick={() => setPreviewImageModalUrl(msg.imageUrl || null)}
-                                className="max-h-56 w-full object-cover cursor-pointer hover:opacity-95 transition"
-                              />
-                            </div>
-                          )}
-
-                          {/* PDF Attachment */}
-                          {msg.pdfAttachment && (
-                            <div className="mb-2 p-2.5 rounded-xl bg-white/90 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-8 h-8 rounded-lg bg-[#115E56] text-white flex items-center justify-center shrink-0 font-bold text-[10px]">
-                                  PDF
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-xs text-slate-900 dark:text-slate-100 truncate">
-                                    {msg.pdfAttachment.filename}
-                                  </div>
-                                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                                    {msg.pdfAttachment.sizeLabel}
-                                  </div>
-                                </div>
+                          <div
+                            className={`max-w-lg rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${
+                              isMe
+                                ? 'bg-[#3B5BFF] text-white border border-white/20 shadow-[0_10px_28px_rgba(59,91,255,0.35)] rounded-br-xs'
+                                : 'bg-white/[0.08] backdrop-blur-xl text-white border border-white/10 shadow-lg rounded-bl-xs'
+                            }`}
+                          >
+                            {/* Image Attachment */}
+                            {msg.imageUrl && (
+                              <div className="mb-2 rounded-xl overflow-hidden border border-white/15 bg-black/20">
+                                <img
+                                  src={msg.imageUrl}
+                                  alt={msg.imageCaption || 'Attached photo'}
+                                  onClick={() => setPreviewImageModalUrl(msg.imageUrl || null)}
+                                  className="max-h-56 w-full object-cover cursor-pointer hover:opacity-95 transition"
+                                />
                               </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  msg.pdfAttachment &&
-                                  handleDownloadAttachedPdf(msg.pdfAttachment)
-                                }
-                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 text-[11px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
-                              >
-                                <Download className="w-3 h-3" />
-                                <span>Download</span>
-                              </button>
-                            </div>
-                          )}
-
-                          {/* Formatted Message Body */}
-                          <WhatsAppMessageRenderer text={msg.text} />
-
-                          {/* Timestamp & Delivery Ticks */}
-                          <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500 dark:text-slate-400">
-                            <span>{msg.time}</span>
-                            {isMe && (
-                              <span
-                                className="inline-flex items-center"
-                                title={
-                                  msg.status === 'failed'
-                                    ? `Not delivered${msg.error ? `: ${msg.error}` : ''}`
-                                    : msg.status || 'sent'
-                                }
-                              >
-                                {msg.status === 'failed' ? (
-                                  <span className="text-rose-600 font-semibold">
-                                    ⚠ {msg.error ? msg.error.slice(0, 40) : 'failed'}
-                                  </span>
-                                ) : msg.status === 'read' ? (
-                                  <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
-                                ) : msg.status === 'delivered' ? (
-                                  <CheckCheck className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                                ) : (
-                                  <span>✓</span>
-                                )}
-                              </span>
                             )}
+
+                            {/* PDF Attachment */}
+                            {msg.pdfAttachment && (
+                              <div
+                                className={`mb-2 p-2.5 rounded-xl border flex items-center justify-between gap-3 ${
+                                  isMe
+                                    ? 'bg-black/20 border-white/20'
+                                    : 'bg-white/[0.06] border-white/10'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-8 h-8 rounded-lg bg-[#34D399]/20 border border-[#34D399]/40 text-[#34D399] flex items-center justify-center shrink-0 font-bold text-[10px]">
+                                    PDF
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-xs text-white truncate">
+                                      {msg.pdfAttachment.filename}
+                                    </div>
+                                    <div className="text-[10px] text-white/60">
+                                      {msg.pdfAttachment.sizeLabel}
+                                    </div>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    msg.pdfAttachment &&
+                                    handleDownloadAttachedPdf(msg.pdfAttachment)
+                                  }
+                                  className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  <span>Download</span>
+                                </button>
+                              </div>
+                            )}
+
+                            {/* Formatted Message Body */}
+                            <div className="text-white [&_strong]:text-white [&_a]:underline">
+                              <WhatsAppMessageRenderer text={msg.text} />
+                            </div>
+
+                            {/* Timestamp & Delivery Ticks */}
+                            <div
+                              className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
+                                isMe ? 'text-white/75' : 'text-white/45'
+                              }`}
+                            >
+                              <span>{msg.time}</span>
+                              {isMe && (
+                                <span
+                                  className="inline-flex items-center"
+                                  title={
+                                    msg.status === 'failed'
+                                      ? `Not delivered${msg.error ? `: ${msg.error}` : ''}`
+                                      : msg.status || 'sent'
+                                  }
+                                >
+                                  {msg.status === 'failed' ? (
+                                    <span className="text-[#F43F5E] bg-white/90 px-1.5 py-0.2 rounded font-semibold">
+                                      ⚠ {msg.error ? msg.error.slice(0, 40) : 'failed'}
+                                    </span>
+                                  ) : msg.status === 'read' ? (
+                                    <CheckCheck className="w-3.5 h-3.5 text-[#34D399]" />
+                                  ) : msg.status === 'delivered' ? (
+                                    <CheckCheck className="w-3.5 h-3.5 text-white/80" />
+                                  ) : (
+                                    <span>✓</span>
+                                  )}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    );
-                  })
+                        </motion.div>
+                      );
+                    })}
+                  </motion.div>
                 )}
                 <div ref={chatEndRef} />
               </div>
 
               {/* Bottom Composer / Opt-Out Notice / 24-Hour Window Closed Banner */}
-              <div className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shrink-0">
+              <div className="p-3.5 bg-white/[0.04] border-t border-white/10 shrink-0">
                 {activeThread.optedOut ? (
-                  <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-200 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <div className="px-3.5 py-2.5 rounded-xl bg-[#F43F5E]/15 border border-[#F43F5E]/30 text-xs text-[#F43F5E] flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>
                       Patient replied STOP · messaging paused until they send START
                     </span>
                   </div>
                 ) : is24hWindowClosed ? (
-                  <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-amber-400/15 border border-amber-400/30 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-3">
                     <span>
                       Patient hasn&apos;t messaged in 24 hours. Send a template to restart the chat.
                     </span>
-                    <button
+                    <motion.button
                       type="button"
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.95 }}
                       onClick={() => setTemplatePicker({ draftText: customReply.trim() })}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#115E56] hover:bg-[#0d4a44] text-white font-semibold text-xs cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white font-semibold text-xs cursor-pointer shrink-0"
                     >
                       Choose template
-                    </button>
+                    </motion.button>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {/* Pending Attachment Preview Chip */}
                     {pendingAttachment && (
-                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                        <FileText className="w-3.5 h-3.5 text-[#115E56] shrink-0" />
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.08] text-xs text-white border border-white/15">
+                        <FileText className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
                         <span className="font-medium truncate max-w-xs">
                           {pendingAttachment.name}
                         </span>
-                        <span className="text-slate-400">({pendingAttachment.sizeLabel})</span>
+                        <span className="text-white/45">({pendingAttachment.sizeLabel})</span>
                         <button
                           type="button"
                           onClick={() => setPendingAttachment(null)}
                           aria-label="Remove attachment"
-                          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                          className="text-white/50 hover:text-white cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1029,15 +1173,17 @@ export const MessagesView: React.FC = () => {
                         className="hidden"
                       />
 
-                      <button
+                      <motion.button
                         type="button"
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
                         onClick={() => fileInputRef.current?.click()}
                         title="Attach photo or PDF"
                         aria-label="Attach photo or PDF"
-                        className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                        className="p-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/70 hover:text-white transition-colors cursor-pointer shrink-0"
                       >
                         <Paperclip className="w-4 h-4" />
-                      </button>
+                      </motion.button>
 
                       <textarea
                         ref={composerInputRef}
@@ -1057,18 +1203,20 @@ export const MessagesView: React.FC = () => {
                           }
                         }}
                         style={{ maxHeight: '160px' }}
-                        className="flex-1 px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:bg-white dark:focus:bg-slate-800 resize-none overflow-y-auto leading-5"
+                        className="flex-1 px-3.5 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-white/25 focus:bg-white/[0.09] resize-none overflow-y-auto leading-5 transition"
                       />
 
-                      <button
+                      <motion.button
                         type="button"
+                        whileHover={{ scale: 1.03 }}
+                        whileTap={{ scale: 0.95 }}
                         onClick={handleSendMessage}
                         disabled={!customReply.trim() && !pendingAttachment}
-                        className="px-4 py-2.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                        className="px-4 py-2.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-[0_6px_20px_rgba(59,91,255,0.4)] transition cursor-pointer shrink-0 disabled:opacity-40"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Send</span>
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 )}
@@ -1076,17 +1224,19 @@ export const MessagesView: React.FC = () => {
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <WhatsAppIcon className="w-10 h-10 fill-[#25D366] mb-3 opacity-80" />
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <div className="w-12 h-12 rounded-2xl bg-[#34D399]/15 border border-[#34D399]/25 flex items-center justify-center mb-3">
+                <WhatsAppIcon className="w-6 h-6 fill-[#34D399]" />
+              </div>
+              <p className="text-sm font-semibold text-white">
                 Select a patient chat
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-xs text-white/50 mt-1 max-w-xs">
                 Choose a conversation on the left or start a new chat with a registered patient.
               </p>
             </div>
           )}
         </div>
-      </div>
+      </GlassCard>
 
       {/* Modal: Approved WhatsApp Template Picker */}
       {templatePicker && activeThread && (
@@ -1121,76 +1271,90 @@ export const MessagesView: React.FC = () => {
       )}
 
       {/* Modal: Start Chat with Registered Clinic Patient */}
-      {showNewMessageModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={e => {
-            if (e.target === e.currentTarget) setShowNewMessageModal(false);
-          }}
-        >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  New WhatsApp Chat
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Select a registered patient from your clinic
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNewMessageModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoadingPatients ? (
-                <div className="p-6 text-center text-xs text-slate-500">Loading patients...</div>
-              ) : realPatients.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500">
-                  No registered patients found.
+      <AnimatePresence>
+        {showNewMessageModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={e => {
+              if (e.target === e.currentTarget) setShowNewMessageModal(false);
+            }}
+          >
+            <motion.div
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="glass-card rounded-2xl bg-[#221c19]/95 backdrop-blur-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-white/15 text-white"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div>
+                  <h3 className="text-base font-semibold text-white">
+                    New WhatsApp Chat
+                  </h3>
+                  <p className="text-xs text-white/50">
+                    Select a registered patient from your clinic
+                  </p>
                 </div>
-              ) : (
-                realPatients.map(p => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => handleSelectPatientForMessaging(p)}
-                    className="w-full p-3 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors rounded-xl cursor-pointer flex items-center justify-between gap-3 text-left"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="font-bold text-slate-900 dark:text-slate-100">
-                          {p.fullName}
-                        </span>
-                        {p.patientCode && (
-                          <span className="font-mono text-slate-500">{p.patientCode}</span>
-                        )}
+                <button
+                  type="button"
+                  onClick={() => setShowNewMessageModal(false)}
+                  className="text-white/50 hover:text-white p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="max-h-80 overflow-y-auto divide-y divide-white/[0.06]">
+                {isLoadingPatients ? (
+                  <div className="space-y-2 py-2">
+                    <GlassSkeleton className="h-12 w-full rounded-xl" />
+                    <GlassSkeleton className="h-12 w-full rounded-xl" />
+                  </div>
+                ) : realPatients.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-white/50">
+                    No registered patients found.
+                  </div>
+                ) : (
+                  realPatients.map(p => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSelectPatientForMessaging(p)}
+                      className="w-full p-3 hover:bg-white/[0.06] transition-colors rounded-xl cursor-pointer flex items-center justify-between gap-3 text-left"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-semibold text-white">
+                            {p.fullName}
+                          </span>
+                          {p.patientCode && (
+                            <span className="font-mono text-white/45">{p.patientCode}</span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-white/50 mt-0.5">
+                          {[
+                            p.age ? `${p.age}y` : '',
+                            p.gender,
+                            p.mobile || 'No phone number'
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {[
-                          p.age ? `${p.age}y` : '',
-                          p.gender,
-                          p.mobile || 'No phone number'
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                    </div>
-                    <span className="px-3 py-1.5 bg-[#115E56] text-white rounded-lg text-xs font-semibold shrink-0">
-                      Open chat
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+                      <span className="px-3 py-1.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shrink-0">
+                        Open chat
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Modal: Share Medical Report or Prescription PDF */}
       {showWhatsAppReportModal && selectedPatientForReport && (
@@ -1216,59 +1380,81 @@ export const MessagesView: React.FC = () => {
       )}
 
       {/* Modal: Per-Clinic WhatsApp Settings */}
-      {showSettingsModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={e => {
-            if (e.target === e.currentTarget) {
-              setShowSettingsModal(false);
-              refreshWaAccountStatus();
-            }
-          }}
-        >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                WhatsApp Settings
-              </h3>
+      <AnimatePresence>
+        {showSettingsModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={e => {
+              if (e.target === e.currentTarget) {
+                setShowSettingsModal(false);
+                refreshWaAccountStatus();
+              }
+            }}
+          >
+            <motion.div
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="glass-card rounded-2xl bg-[#221c19]/95 backdrop-blur-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-white/15 max-h-[90vh] overflow-y-auto text-white"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 className="text-base font-semibold text-white">
+                  WhatsApp Settings
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSettingsModal(false);
+                    refreshWaAccountStatus();
+                  }}
+                  className="text-white/50 hover:text-white p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <WhatsAppSettingsCard />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Full-Screen Photo Preview Modal */}
+      <AnimatePresence>
+        {previewImageModalUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
+            onClick={() => setPreviewImageModalUrl(null)}
+          >
+            <motion.div
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="relative max-w-2xl max-h-[85vh] flex items-center justify-center"
+            >
+              <img
+                src={previewImageModalUrl}
+                alt="Patient clinical photo"
+                className="max-w-full max-h-[82vh] rounded-2xl border border-white/15 object-contain shadow-2xl"
+              />
               <button
                 type="button"
-                onClick={() => {
-                  setShowSettingsModal(false);
-                  refreshWaAccountStatus();
-                }}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer"
+                onClick={() => setPreviewImageModalUrl(null)}
+                className="absolute -top-10 right-0 text-white bg-white/15 hover:bg-white/25 rounded-full p-2 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
-            </div>
-            <WhatsAppSettingsCard />
-          </div>
-        </div>
-      )}
-
-      {/* Full-Screen Photo Preview Modal */}
-      {previewImageModalUrl && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
-          onClick={() => setPreviewImageModalUrl(null)}
-        >
-          <div className="relative max-w-2xl max-h-[85vh] flex items-center justify-center">
-            <img
-              src={previewImageModalUrl}
-              alt="Patient clinical photo"
-              className="max-w-full max-h-[82vh] rounded-xl object-contain shadow-2xl"
-            />
-            <button
-              type="button"
-              onClick={() => setPreviewImageModalUrl(null)}
-              className="absolute -top-10 right-0 text-white bg-white/20 hover:bg-white/30 rounded-full p-2 cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 };

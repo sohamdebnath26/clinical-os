@@ -1,20 +1,36 @@
 import React, { useState, useEffect } from 'react';
-import { Patient, Gender } from '../types';
+import { Patient } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { EditPatientModal } from './EditPatientModal';
 import { AddPatientModal } from './AddPatientModal';
 import { api } from '../lib/api';
 import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  getPageStaggerVariants,
+  getListContainerVariants,
+  getListRowVariants,
+  getDetailPanelVariants,
+  GlassCard,
+  AnimatedNumber,
+  GlassFilterTabs,
+  StatusPill,
+  GlassSkeleton
+} from '../lib/motion';
+import {
   Search,
   Users,
   UserPlus,
-  Filter,
   Stethoscope,
   ChevronRight,
   UserCheck,
   Phone,
-  Pencil
+  Pencil,
+  Calendar,
+  FileText,
+  ArrowUpRight
 } from 'lucide-react';
 
 interface PatientsListViewProps {
@@ -23,6 +39,8 @@ interface PatientsListViewProps {
   onStartConsultationForPatient: (patient: Patient) => void;
 }
 
+type GenderTab = 'all' | 'Male' | 'Female' | 'Other';
+
 export const PatientsListView: React.FC<PatientsListViewProps> = ({
   onSelectPatient,
   onOpenWalkIn,
@@ -30,20 +48,28 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
 }) => {
   const { t } = useLanguage();
   const { doctor } = useAuth();
+  const reduced = useReducedMotion();
   const isReceptionist = doctor?.role === 'receptionist';
   const cachedPatients = api.patients.getCachedList();
   const [patients, setPatients] = useState<Patient[]>(() => cachedPatients);
   const [searchQuery, setSearchQuery] = useState('');
-  const [genderFilter, setGenderFilter] = useState<string>('all');
+  const [genderFilter, setGenderFilter] = useState<GenderTab>('all');
   const [isLoading, setIsLoading] = useState(() => cachedPatients.length === 0);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedPreviewId, setSelectedPreviewId] = useState<string | null>(
+    () => cachedPatients[0]?.id ?? null
+  );
 
   const fetchPatients = async (query?: string) => {
     setIsLoading(true);
     try {
       const res = await api.patients.list(query);
       setPatients(res.patients);
+      setSelectedPreviewId(prev => {
+        if (prev && res.patients.some(p => p.id === prev)) return prev;
+        return res.patients[0]?.id ?? null;
+      });
     } catch (err) {
       console.warn('Failed to fetch patients:', err);
     } finally {
@@ -71,43 +97,94 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
     return true;
   });
 
-  const avatarColors = ['bg-clinical-teal'];
+  const activePreviewPatient =
+    filteredPatients.find(p => p.id === selectedPreviewId) || filteredPatients[0] || null;
+
+  const maleCount = patients.filter(p => p.gender === 'Male').length;
+  const femaleCount = patients.filter(p => p.gender === 'Female').length;
+  const otherCount = patients.filter(p => p.gender === 'Other').length;
+  const withVisitsCount = patients.filter(p => Boolean(p.lastVisitAt)).length;
+
+  const staggerVariants = getPageStaggerVariants(reduced);
+  const listContainerVariants = getListContainerVariants(reduced);
+  const listRowVariants = getListRowVariants(reduced);
+  const detailPanelVariants = getDetailPanelVariants(reduced);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-150">
-      {/* Page Title & Add Button */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-clinical-text tracking-tight">{t('patients')}</h1>
-          <p className="text-xs text-clinical-text-muted mt-0.5">
-            ({filteredPatients.length} {t('patients')})
-          </p>
-        </div>
+    <motion.div
+      variants={staggerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-5 text-white"
+    >
+      {/* Top Header & KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <GlassCard className="p-5 flex items-center justify-between">
+          <div>
+            <span className="text-xs text-white/40 uppercase tracking-wider font-medium block">
+              {t('patients')}
+            </span>
+            <div className="text-4xl font-semibold text-white mt-1">
+              <AnimatedNumber value={patients.length} />
+            </div>
+            <span className="text-xs text-white/50 mt-1 block">
+              Registered clinic records
+            </span>
+          </div>
+          <StatusPill tone="blue" label={`${filteredPatients.length} shown`} />
+        </GlassCard>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-clinical-surface hover:bg-clinical-bg border border-clinical-border text-clinical-text rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-          >
-            <UserPlus className="w-3.5 h-3.5 text-clinical-teal" />
-            <span>Add Patient</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenWalkIn}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>{t('walkIn')}</span>
-          </button>
-        </div>
+        <GlassCard className="p-5 flex items-center justify-between">
+          <div>
+            <span className="text-xs text-white/40 uppercase tracking-wider font-medium block">
+              Consulted Patients
+            </span>
+            <div className="text-4xl font-semibold text-white mt-1">
+              <AnimatedNumber value={withVisitsCount} />
+            </div>
+            <span className="text-xs text-white/50 mt-1 block">
+              Active clinical history
+            </span>
+          </div>
+          <StatusPill tone="green" label="EMR Active" />
+        </GlassCard>
+
+        <GlassCard className="p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-white/40 uppercase tracking-wider font-medium">
+              Quick Registration
+            </span>
+            <StatusPill tone="amber" label="Front Desk" />
+          </div>
+          <div className="flex items-center gap-2">
+            <motion.button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              whileHover={reduced ? undefined : { scale: 1.03 }}
+              whileTap={reduced ? undefined : { scale: 0.95 }}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white rounded-xl text-xs font-semibold transition cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5 text-[#34D399]" />
+              <span>Add Patient</span>
+            </motion.button>
+            <motion.button
+              type="button"
+              onClick={onOpenWalkIn}
+              whileHover={reduced ? undefined : { scale: 1.03 }}
+              whileTap={reduced ? undefined : { scale: 0.95 }}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_8px_20px_rgba(59,91,255,0.35)] transition cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>{t('walkIn')}</span>
+            </motion.button>
+          </div>
+        </GlassCard>
       </div>
 
-      {/* Search & Filter Bar */}
-      <div className="bg-clinical-surface p-4 rounded-2xl border border-clinical-border shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+      {/* Search & Sliding Pill Filter Bar */}
+      <GlassCard className="p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div className="relative w-full lg:w-80">
+          <Search className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder={t('searchPlaceholder')}
@@ -119,181 +196,374 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
               }
               setSearchQuery(val);
             }}
-            className="w-full text-xs pl-9 pr-12 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-1 focus:ring-teal-500 focus:bg-white"
+            className="w-full text-xs pl-9 pr-12 py-2 bg-white/[0.06] border border-white/10 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-white/30 focus:bg-white/[0.10] transition"
           />
           {/^\d+$/.test(searchQuery) && searchQuery.length > 0 && (
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-white/40 pointer-events-none">
               {searchQuery.length}/10
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
-          <span className="text-xs font-semibold text-slate-600">{t('gender')}:</span>
-          <select
-            value={genderFilter}
-            onChange={e => setGenderFilter(e.target.value)}
-            className="text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-1 focus:ring-teal-500"
-          >
-            <option value="all">{t('filter')}: All</option>
-            <option value="Male">{t('male')}</option>
-            <option value="Female">{t('female')}</option>
-            <option value="Other">{t('other')}</option>
-          </select>
+        <div className="flex items-center justify-between sm:justify-end gap-3 overflow-x-auto scrollbar-none">
+          <span className="text-xs text-white/45 font-medium hidden sm:inline">
+            {t('gender')}:
+          </span>
+          <GlassFilterTabs<GenderTab>
+            layoutGroupId="patients-gender"
+            activeTab={genderFilter}
+            onChange={setGenderFilter}
+            tabs={[
+              { id: 'all', label: 'All', count: patients.length },
+              { id: 'Male', label: t('male'), count: maleCount },
+              { id: 'Female', label: t('female'), count: femaleCount },
+              { id: 'Other', label: t('other'), count: otherCount }
+            ]}
+          />
         </div>
-      </div>
+      </GlassCard>
 
-      {/* Patients Table */}
-      <div className="bg-clinical-surface rounded-2xl border border-clinical-border shadow-2xs overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center text-xs text-slate-500 flex flex-col items-center justify-center">
-            <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mb-2" />
-            <span>{t('loading')}</span>
-          </div>
-        ) : filteredPatients.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-400">
-            {t('noPatientsYet')}
-          </div>
-        ) : (
-          <>
-          {/* Phones: one card per patient instead of a wide table */}
-          <ul className="md:hidden divide-y divide-slate-100">
-            {filteredPatients.map((p, idx) => (
-              <li
-                key={p.id}
-                onClick={() => onSelectPatient(p.id)}
-                className="px-4 py-3 flex items-center gap-3 active:bg-slate-50 cursor-pointer"
+      {/* Main Content Split: Glass Table (Left) + Solid White Detail Panel (Right, Section 3.7) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Table / List Card */}
+        <GlassCard
+          noPadding
+          className={`${
+            activePreviewPatient ? 'lg:col-span-8' : 'lg:col-span-12'
+          } overflow-hidden`}
+        >
+          {isLoading ? (
+            <div className="p-6 space-y-3">
+              <GlassSkeleton className="h-12 w-full rounded-xl" />
+              <GlassSkeleton className="h-12 w-full rounded-xl" />
+              <GlassSkeleton className="h-12 w-full rounded-xl" />
+              <GlassSkeleton className="h-12 w-full rounded-xl" />
+            </div>
+          ) : filteredPatients.length === 0 ? (
+            <div className="p-12 text-center text-xs text-white/50">
+              {t('noPatientsYet')}
+            </div>
+          ) : (
+            <>
+              {/* Mobile List */}
+              <motion.ul
+                variants={listContainerVariants}
+                initial="hidden"
+                animate="visible"
+                className="md:hidden divide-y divide-white/10"
               >
-                <div className={`w-9 h-9 rounded-full ${avatarColors[idx % avatarColors.length]} text-white text-xs font-bold flex items-center justify-center shrink-0`}>
-                  {p.fullName.charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-sm text-slate-800 truncate">{p.fullName}</span>
-                    <span className="font-mono text-[11px] font-semibold text-teal-800 shrink-0">{p.patientCode}</span>
+                {filteredPatients.map(p => {
+                  const isSelected = activePreviewPatient?.id === p.id;
+                  return (
+                    <motion.li
+                      key={p.id}
+                      variants={listRowVariants}
+                      layout
+                      onClick={() => onSelectPatient(p.id)}
+                      className={`px-4 py-3.5 flex items-center gap-3 cursor-pointer transition-colors duration-120 ${
+                        isSelected ? 'bg-white/[0.09]' : 'hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <div className="w-9 h-9 rounded-full bg-[#3B5BFF]/20 border border-[#3B5BFF]/40 text-[#7C93FF] text-xs font-bold flex items-center justify-center shrink-0">
+                        {p.fullName.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-sm text-white truncate">
+                            {p.fullName}
+                          </span>
+                          <span className="font-mono text-[11px] font-semibold text-[#34D399] shrink-0">
+                            {p.patientCode}
+                          </span>
+                        </div>
+                        <p className="text-[11.5px] text-white/60 truncate tabular-nums">
+                          {[`${p.age}y`, p.gender, p.mobile].filter(Boolean).join(' · ')}
+                        </p>
+                        <p className="text-[11px] text-white/40 truncate">
+                          {p.lastVisitAt
+                            ? `Last visit ${new Date(p.lastVisitAt).toLocaleDateString('en-IN', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric'
+                              })}`
+                            : 'No visits yet'}
+                          {!isReceptionist && p.primaryDiagnosis ? ` · ${p.primaryDiagnosis}` : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={e => {
+                          e.stopPropagation();
+                          if (isReceptionist) onSelectPatient(p.id);
+                          else onStartConsultationForPatient(p);
+                        }}
+                        className="px-2.5 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+                        aria-label={
+                          isReceptionist
+                            ? `Book or view ${p.fullName}`
+                            : `Start consultation for ${p.fullName}`
+                        }
+                      >
+                        {isReceptionist ? (
+                          <UserCheck className="w-3.5 h-3.5" />
+                        ) : (
+                          <Stethoscope className="w-3.5 h-3.5" />
+                        )}
+                        {isReceptionist ? 'Book' : 'Consult'}
+                      </button>
+                    </motion.li>
+                  );
+                })}
+              </motion.ul>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-white/[0.04] border-b border-white/10 text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                    <tr>
+                      <th className="py-3.5 px-4">{t('patientName')}</th>
+                      <th className="py-3.5 px-4">{t('patientId')}</th>
+                      <th className="py-3.5 px-4">
+                        {t('age')} / {t('gender')}
+                      </th>
+                      <th className="py-3.5 px-4">{t('mobile')}</th>
+                      <th className="py-3.5 px-4">{t('consultation')}</th>
+                      {!isReceptionist && <th className="py-3.5 px-4">{t('diagnosis')}</th>}
+                      <th className="py-3.5 px-4 text-right">{t('actions')}</th>
+                    </tr>
+                  </thead>
+                  <AnimatePresence mode="popLayout">
+                    <motion.tbody
+                      key={`patients-tbody-${genderFilter}`}
+                      variants={listContainerVariants}
+                      initial="hidden"
+                      animate="visible"
+                      className="divide-y divide-white/10"
+                    >
+                      {filteredPatients.map(p => {
+                        const isSelected = activePreviewPatient?.id === p.id;
+                        return (
+                          <motion.tr
+                            key={p.id}
+                            variants={listRowVariants}
+                            layout
+                            onMouseEnter={() => setSelectedPreviewId(p.id)}
+                            onClick={() => onSelectPatient(p.id)}
+                            className={`transition-colors duration-120 cursor-pointer group ${
+                              isSelected ? 'bg-white/[0.08]' : 'hover:bg-white/[0.06]'
+                            }`}
+                          >
+                            <td className="py-3.5 px-4 font-semibold text-white group-hover:text-[#7C93FF]">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-[#3B5BFF]/20 border border-[#3B5BFF]/40 text-[#7C93FF] text-xs font-bold flex items-center justify-center shrink-0">
+                                  {p.fullName.charAt(0).toUpperCase()}
+                                </div>
+                                <span>{p.fullName}</span>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 font-mono font-semibold text-[#34D399] whitespace-nowrap">
+                              {p.patientCode}
+                            </td>
+                            <td className="py-3.5 px-4 text-white/60 tabular-nums">
+                              {p.age}y · {p.gender}
+                            </td>
+                            <td className="py-3.5 px-4 font-mono text-white/60 tabular-nums">
+                              {p.mobile}
+                            </td>
+                            <td className="py-3.5 px-4 text-white/50">
+                              {p.lastVisitAt
+                                ? new Date(p.lastVisitAt).toLocaleDateString('en-IN', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric'
+                                  })
+                                : 'Never'}
+                            </td>
+                            {!isReceptionist && (
+                              <td className="py-3.5 px-4 text-white/80">
+                                {p.primaryDiagnosis || (
+                                  <span className="text-white/35 italic">None recorded</span>
+                                )}
+                              </td>
+                            )}
+                            <td className="py-3.5 px-4 text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    setEditingPatient(p);
+                                  }}
+                                  className="p-1.5 text-white/45 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+                                  title="Edit patient details"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                {isReceptionist ? (
+                                  <button
+                                    type="button"
+                                    onClick={e => {
+                                      e.stopPropagation();
+                                      onSelectPatient(p.id);
+                                    }}
+                                    className="px-2.5 py-1 bg-white/[0.08] hover:bg-white/[0.15] text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                                  >
+                                    <UserCheck className="w-3.5 h-3.5 text-[#34D399]" />
+                                    Book / View
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={e => {
+                                      e.stopPropagation();
+                                      onStartConsultationForPatient(p);
+                                    }}
+                                    className="px-2.5 py-1 bg-[#3B5BFF]/20 hover:bg-[#3B5BFF] border border-[#3B5BFF]/40 text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                                  >
+                                    <Stethoscope className="w-3.5 h-3.5" />
+                                    Consult
+                                  </button>
+                                )}
+                                <ChevronRight className="w-4 h-4 text-white/30 group-hover:text-white" />
+                              </div>
+                            </td>
+                          </motion.tr>
+                        );
+                      })}
+                    </motion.tbody>
+                  </AnimatePresence>
+                </table>
+              </div>
+            </>
+          )}
+        </GlassCard>
+
+        {/* Right Solid White Detail Panel (Section 3.7: bg-white, text-neutral-900, rounded-2xl, slides in from right) */}
+        <AnimatePresence mode="wait">
+          {activePreviewPatient && (
+            <motion.aside
+              key={activePreviewPatient.id}
+              variants={detailPanelVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="lg:col-span-4 space-y-3"
+            >
+              <div className="bg-white text-neutral-900 rounded-2xl p-6 shadow-2xl border border-white/20 space-y-4">
+                <div className="flex items-start justify-between gap-3 pb-4 border-b border-neutral-100">
+                  <div>
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-400 block">
+                      PATIENT RECORD · {activePreviewPatient.patientCode}
+                    </span>
+                    <h3 className="text-lg font-bold text-neutral-900 mt-0.5">
+                      {activePreviewPatient.fullName}
+                    </h3>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      {activePreviewPatient.age} yrs · {activePreviewPatient.gender}
+                      {activePreviewPatient.bloodGroup
+                        ? ` · Blood ${activePreviewPatient.bloodGroup}`
+                        : ''}
+                    </p>
                   </div>
-                  <p className="text-[11.5px] text-slate-500 truncate">
-                    {[`${p.age}y`, p.gender, p.mobile].filter(Boolean).join(' • ')}
-                  </p>
-                  <p className="text-[11px] text-slate-400 truncate">
-                    {p.lastVisitAt
-                      ? `Last visit ${new Date(p.lastVisitAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                      : 'No visits yet'}
-                    {!isReceptionist && p.primaryDiagnosis ? ` · ${p.primaryDiagnosis}` : ''}
-                  </p>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Active
+                  </span>
                 </div>
+
+                <div className="space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between py-1.5 border-b border-neutral-100">
+                    <span className="text-neutral-500 flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-neutral-400" />
+                      Mobile
+                    </span>
+                    <span className="font-mono font-semibold text-neutral-900 tabular-nums">
+                      {activePreviewPatient.mobile || 'Not provided'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between py-1.5 border-b border-neutral-100">
+                    <span className="text-neutral-500 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-neutral-400" />
+                      Last Visit
+                    </span>
+                    <span className="font-semibold text-neutral-900">
+                      {activePreviewPatient.lastVisitAt
+                        ? new Date(activePreviewPatient.lastVisitAt).toLocaleDateString(
+                            'en-IN',
+                            { month: 'short', day: 'numeric', year: 'numeric' }
+                          )
+                        : 'First visit pending'}
+                    </span>
+                  </div>
+
+                  {!isReceptionist && (
+                    <div className="pt-1">
+                      <span className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider flex items-center gap-1 mb-1">
+                        <FileText className="w-3 h-3" />
+                        Primary Diagnosis
+                      </span>
+                      <div className="p-3 rounded-xl bg-neutral-50 border border-neutral-200/80 text-neutral-800 font-medium">
+                        {activePreviewPatient.primaryDiagnosis || 'No primary diagnosis logged yet'}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-3 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400">
+                  <span>Clinical images: {activePreviewPatient.clinicalImages?.length ?? 0}</span>
+                  <span>ID: {activePreviewPatient.id.slice(0, 8)}</span>
+                </div>
+              </div>
+
+              {/* Action buttons below the white card fade up after the panel (3.7) */}
+              <motion.div
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                transition={{ delay: 0.08, duration: 0.22 }}
+                className="grid grid-cols-3 gap-2"
+              >
+                {!isReceptionist ? (
+                  <button
+                    type="button"
+                    onClick={() => onStartConsultationForPatient(activePreviewPatient)}
+                    className="py-2.5 px-3 rounded-xl bg-[#22C55E] hover:brightness-110 text-neutral-950 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer"
+                  >
+                    <Stethoscope className="w-3.5 h-3.5" />
+                    <span>Consult</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onSelectPatient(activePreviewPatient.id)}
+                    className="py-2.5 px-3 rounded-xl bg-[#22C55E] hover:brightness-110 text-neutral-950 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Book</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (isReceptionist) onSelectPatient(p.id);
-                    else onStartConsultationForPatient(p);
-                  }}
-                  className="px-2.5 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg text-xs font-semibold flex items-center gap-1 shrink-0"
-                  aria-label={isReceptionist ? `Book or view ${p.fullName}` : `Start consultation for ${p.fullName}`}
+                  onClick={() => setEditingPatient(activePreviewPatient)}
+                  className="py-2.5 px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
-                  {isReceptionist ? <UserCheck className="w-3.5 h-3.5" /> : <Stethoscope className="w-3.5 h-3.5" />}
-                  {isReceptionist ? 'Book' : 'Consult'}
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit</span>
                 </button>
-              </li>
-            ))}
-          </ul>
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                <tr>
-                  <th className="py-3 px-4">{t('patientName')}</th>
-                  <th className="py-3 px-4">{t('patientId')}</th>
-                  <th className="py-3 px-4">{t('age')} / {t('gender')}</th>
-                  <th className="py-3 px-4">{t('mobile')}</th>
-                  <th className="py-3 px-4">{t('consultation')}</th>
-                  {!isReceptionist && <th className="py-3 px-4">{t('diagnosis')}</th>}
-                  <th className="py-3 px-4 text-right">{t('actions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredPatients.map((p, idx) => (
-                  <tr
-                    key={p.id}
-                    onClick={() => onSelectPatient(p.id)}
-                    className="hover:bg-slate-50/70 transition-colors cursor-pointer group"
-                  >
-                    <td className="py-3.5 px-4 font-bold text-slate-800 group-hover:text-teal-800">
-                      <div className="flex items-center gap-2.5">
-                        <div className={`w-8 h-8 rounded-full ${avatarColors[idx % avatarColors.length]} text-white text-xs font-bold flex items-center justify-center shrink-0`}>
-                          {p.fullName.charAt(0).toUpperCase()}
-                        </div>
-                        <span>{p.fullName}</span>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono font-semibold text-teal-800 whitespace-nowrap">
-                      {p.patientCode}
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-600">
-                      {p.age}y • {p.gender}
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-600">
-                      {p.mobile}
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-500">
-                      {p.lastVisitAt
-                        ? new Date(p.lastVisitAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })
-                        : 'Never'}
-                    </td>
-                    {!isReceptionist && (
-                      <td className="py-3.5 px-4 text-slate-700">
-                        {p.primaryDiagnosis || <span className="text-slate-400 italic">None recorded</span>}
-                      </td>
-                    )}
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingPatient(p);
-                          }}
-                          className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-slate-100 rounded-lg transition-colors"
-                          title="Edit patient details"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        {isReceptionist ? (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onSelectPatient(p.id);
-                            }}
-                            className="px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
-                          >
-                            <UserCheck className="w-3.5 h-3.5 text-teal-700" />
-                            Book / View
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onStartConsultationForPatient(p);
-                            }}
-                            className="px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
-                          >
-                            <Stethoscope className="w-3.5 h-3.5" />
-                            Consult
-                          </button>
-                        )}
-                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600" />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          </>
-        )}
+
+                <button
+                  type="button"
+                  onClick={() => onSelectPatient(activePreviewPatient.id)}
+                  className="py-2.5 px-3 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+                >
+                  <span>Chart</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </motion.div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Edit Patient Modal */}
@@ -301,10 +571,9 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
         <EditPatientModal
           patient={editingPatient}
           onClose={() => setEditingPatient(null)}
-          onPatientUpdated={(updated) => {
-            setPatients(prev => prev.map(p => p.id === updated.id ? updated : p));
+          onPatientUpdated={updated => {
+            setPatients(prev => prev.map(p => (p.id === updated.id ? updated : p)));
             setEditingPatient(null);
-            // Auto-advance view to the updated patient's profile
             onSelectPatient(updated.id);
           }}
         />
@@ -314,14 +583,13 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
       {showAddModal && (
         <AddPatientModal
           onClose={() => setShowAddModal(false)}
-          onPatientCreated={(newPatient) => {
+          onPatientCreated={newPatient => {
             setPatients(prev => [newPatient, ...prev]);
             setShowAddModal(false);
-            // Auto-advance user view directly to newly created patient profile
             onSelectPatient(newPatient.id);
           }}
         />
       )}
-    </div>
+    </motion.div>
   );
 };

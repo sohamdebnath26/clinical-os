@@ -377,18 +377,23 @@ async function fetchWithAuth<T>(
 
     // Transparently re-establish session if server restarted or token expired mid-workflow
     if (!isRetry && !isAuthCredentialRoute && storedDoctor && token) {
+      const latestToken = authStorage.getToken();
+      if (latestToken && latestToken !== token) {
+        return fetchWithAuth<T>(url, options, true);
+      }
       try {
         // Many requests can hit 401 at once: share ONE restore call between them
         if (!inFlightRestore) {
+          const activeToken = authStorage.getToken() || token;
           inFlightRestore = (async () => {
             const restoreRes = await fetch('/api/auth/restore', {
               method: 'POST',
               credentials: 'include',
               headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
+                Authorization: `Bearer ${activeToken}`,
               },
-              body: JSON.stringify({ ...storedDoctor, token }),
+              body: JSON.stringify({ ...storedDoctor, token: activeToken }),
             });
             if (!restoreRes.ok) return false;
             const restoredData = (await restoreRes.json()) as { token: string; doctor: Doctor };
@@ -400,9 +405,7 @@ async function fetchWithAuth<T>(
             }
             return Boolean(restoredData.token);
           })().finally(() => {
-            setTimeout(() => {
-              inFlightRestore = null;
-            }, 2000);
+            inFlightRestore = null;
           });
         }
         if (await inFlightRestore) {

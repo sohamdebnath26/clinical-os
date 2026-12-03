@@ -6,7 +6,6 @@ import {
   ABCDEScoreResult,
   BodyMarker,
   VisualMorphologyMetrics,
-  ClinicSubscriptionState,
   ClinicalImage
 } from '../types';
 import { api } from '../lib/api';
@@ -25,43 +24,46 @@ import { MarkdownView, renderInlineMarkdown } from './MarkdownView';
 import {
   Camera,
   QrCode,
-  Smartphone,
   Bot,
   Upload,
   Sparkles,
   AlertTriangle,
   FileText,
-  Clock,
   User,
-  CheckCircle2,
   Stethoscope,
   ChevronRight,
   RefreshCw,
   Search,
-  ExternalLink,
   Copy,
   Check,
   Eye,
   ShieldAlert,
-  HelpCircle,
-  X,
-  Plus,
   BookmarkPlus,
   BookmarkCheck,
   Printer,
   Ruler,
-  MapPin,
-  Pill,
-  CreditCard,
-  Zap,
-  Lock
+  MapPin
 } from 'lucide-react';
 import { AiSuggestionNotice } from './AiSuggestionNotice';
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  getPageStaggerVariants,
+  GlassCard,
+  StatusPill,
+  LiveBadge,
+  AnimatedBar,
+  GlassFilterTabs
+} from '../lib/motion';
 
 interface ImageAnalyzerViewProps {
   initialPatientId?: string | null;
   onSelectPatient?: (patientId: string) => void;
-  onStartConsultationForPatient?: (patient: Patient, prefill?: { diagnosis: string; notes: string }) => void;
+  onStartConsultationForPatient?: (
+    patient: Patient,
+    prefill?: { diagnosis: string; notes: string }
+  ) => void;
 }
 
 export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
@@ -70,6 +72,8 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
   onStartConsultationForPatient
 }) => {
   const { doctor } = useAuth();
+  const reduced = useReducedMotion();
+
   const [patients, setPatients] = useState<Patient[]>([]);
   const [selectedPatientId, setSelectedPatientId] = useState<string>(initialPatientId || '');
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
@@ -116,7 +120,8 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
 
   // Load patients on mount
   useEffect(() => {
-    api.patients.list()
+    api.patients
+      .list()
       .then(res => setPatients(res.patients || []))
       .catch(err => console.warn('Failed to load patients:', err));
   }, []);
@@ -205,7 +210,6 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
       return;
     }
 
-    // Immediately clear ALL previous analysis, ABCDE scores, metrics, feedback, and notes
     setErrorMsg(null);
     setAnalysisResult(null);
     setVisualMetrics(null);
@@ -242,7 +246,6 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
     setAnalysisResult(null);
     setSavedToGallery(true);
 
-    // Fast visual telemetry extraction
     setIsExtractingFeatures(true);
     try {
       const metrics = await analyzeImageVisualFeatures(uploadedImage.url);
@@ -312,7 +315,7 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
       ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       setErrorMsg(null);
-      setAnalysisResult(null); // Clear previous result
+      setAnalysisResult(null);
       setVisualMetrics(null);
       setAbcdeResult(null);
       setPinnedSuccess(null);
@@ -353,7 +356,9 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
       const fullQuery = [
         anatomicalSite ? `Anatomical site: ${anatomicalSite}.` : '',
         clinicalNotes ? `Doctor observation: ${clinicalNotes}` : ''
-      ].filter(Boolean).join(' ');
+      ]
+        .filter(Boolean)
+        .join(' ');
 
       let metricsToSend = visualMetrics;
       if (!metricsToSend && imageSrc) {
@@ -395,15 +400,26 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
     if (!analysisResult) return;
     const lines = [
       `CLINICAL IMAGE DIAGNOSTIC REPORT`,
-      `Date: ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`,
-      selectedPatient ? `Patient: ${selectedPatient.fullName} (${selectedPatient.patientCode}, ${selectedPatient.age}y/${selectedPatient.gender})` : 'Patient: Unlinked Presentation',
+      `Date: ${new Date().toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      })}`,
+      selectedPatient
+        ? `Patient: ${selectedPatient.fullName} (${selectedPatient.patientCode}, ${selectedPatient.age}y/${selectedPatient.gender})`
+        : 'Patient: Unlinked Presentation',
       anatomicalSite ? `Anatomical Site: ${anatomicalSite}` : '',
       '',
       `PRIMARY DIAGNOSIS / IMPRESSION:`,
       `${analysisResult.primaryImpression}`,
       '',
       `01. DIFFERENTIAL DIAGNOSIS:`,
-      ...analysisResult.differentials.map((d, i) => `${i + 1}. ${d.condition} (${d.confidence} Likelihood${d.icdCode ? ` · ICD-10: ${d.icdCode}` : ''})\n   ${d.rationale}`),
+      ...analysisResult.differentials.map(
+        (d, i) =>
+          `${i + 1}. ${d.condition} (${d.confidence} Likelihood${
+            d.icdCode ? ` · ICD-10: ${d.icdCode}` : ''
+          })\n   ${d.rationale}`
+      ),
       '',
       `02. KEY VISUAL FINDINGS & PATIENT CONTEXT:`,
       ...analysisResult.visualFindings.map(v => `• ${v}`),
@@ -419,7 +435,9 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
       ...analysisResult.redFlags.map(f => `• ${f}`),
       '',
       `Note: ${analysisResult.disclaimer}`
-    ].filter(Boolean).join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
 
     navigator.clipboard.writeText(lines).then(() => {
       setCopied(true);
@@ -432,7 +450,9 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
     setIsSavingToGallery(true);
     try {
       const extractedText = analysisResult
-        ? `${analysisResult.primaryImpression}: ${analysisResult.visualFindings.slice(0, 2).join('; ')}`
+        ? `${analysisResult.primaryImpression}: ${analysisResult.visualFindings
+            .slice(0, 2)
+            .join('; ')}`
         : undefined;
       const res = await api.images.upload({
         patientId: selectedPatient.id,
@@ -440,7 +460,9 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
         url: imageSrc,
         mimeType: mimeType || 'image/jpeg',
         filename: `ai_eval_${Date.now()}.jpg`,
-        caption: analysisResult ? `${analysisResult.primaryImpression} (AI Evaluated)` : 'Clinical Image',
+        caption: analysisResult
+          ? `${analysisResult.primaryImpression} (AI Evaluated)`
+          : 'Clinical Image',
         bodyArea: anatomicalSite || undefined,
         modality: 'Clinical Photo',
         imageRole: 'current',
@@ -461,58 +483,63 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
     }
   };
 
-
-  const filteredPatients = patients.filter(p =>
-    p.fullName.toLowerCase().includes(patientSearch.toLowerCase()) ||
-    p.patientCode.toLowerCase().includes(patientSearch.toLowerCase()) ||
-    (p.mobile && p.mobile.includes(patientSearch))
+  const filteredPatients = patients.filter(
+    p =>
+      p.fullName.toLowerCase().includes(patientSearch.toLowerCase()) ||
+      p.patientCode.toLowerCase().includes(patientSearch.toLowerCase()) ||
+      (p.mobile && p.mobile.includes(patientSearch))
   );
 
+  const pageVariants = getPageStaggerVariants(reduced);
+
   return (
-    <div className="space-y-6">
+    <motion.div
+      variants={pageVariants}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      className="space-y-6"
+    >
       {/* Clean Workspace Header + Mode Switcher */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <GlassCard className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 block mb-1">
-            MULTIMODAL CLINICAL VISION · TIMELINE-GROUNDED
-          </span>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
+              MULTIMODAL CLINICAL VISION · TIMELINE-GROUNDED
+            </span>
+            <LiveBadge label="VISION AI" showGreenOrb />
+          </div>
+          <h1 className="text-2xl font-semibold text-white tracking-tight">
             AI Clinical Image Analyzer &amp; Lesion Progression
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 mt-0.5 max-w-2xl">
+          <p className="text-xs sm:text-sm text-white/60 mt-0.5 max-w-2xl">
             Analyze single cutaneous specimens or compare Old vs. New clinical photographs side-by-side with objective delta telemetry.
           </p>
         </div>
 
-        {/* Clean 2-Segment Mode Switcher */}
-        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200 self-start lg:self-center shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowComparePrevCurrModal(false)}
-            className="px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition cursor-pointer"
-          >
-            Single Lesion Analysis
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowComparePrevCurrModal(true)}
-            className="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-teal-800 flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-            <span>Old vs. New Progression</span>
-          </button>
+        {/* Clean 2-Segment Sliding Mode Switcher */}
+        <div className="self-start lg:self-center shrink-0">
+          <GlassFilterTabs
+            layoutGroupId="image-analyzer-mode"
+            activeTab={showComparePrevCurrModal ? 'progression' : 'single'}
+            onChange={id => setShowComparePrevCurrModal(id === 'progression')}
+            tabs={[
+              { id: 'single', label: 'Single Lesion Analysis' },
+              { id: 'progression', label: 'Old vs. New Progression' }
+            ]}
+          />
         </div>
-      </div>
+      </GlassCard>
 
       {/* Main Grid: Left = Input & Timeline, Right = Results */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Patient Context & Upload (5 cols) */}
         <div className="lg:col-span-5 space-y-5">
           {/* 1. Patient Selector Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <GlassCard>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-teal-700" />
+              <label className="text-xs font-semibold uppercase tracking-wider text-white/45 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-[#34D399]" />
                 Linked Patient Profile
               </label>
               {selectedPatient && (
@@ -522,7 +549,7 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                     setSelectedPatientId('');
                     setSelectedPatient(null);
                   }}
-                  className="text-xs text-slate-500 hover:text-slate-800"
+                  className="text-xs text-white/50 hover:text-white cursor-pointer"
                 >
                   Unlink
                 </button>
@@ -533,108 +560,129 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
             <div className="relative">
               <div
                 onClick={() => setShowPatientDropdown(!showPatientDropdown)}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 cursor-pointer transition text-sm"
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-white/10 bg-white/[0.06] hover:bg-white/[0.1] cursor-pointer transition text-sm"
               >
                 {selectedPatient ? (
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-semibold text-slate-900 truncate">
+                    <span className="font-semibold text-white truncate">
                       {selectedPatient.fullName}
                     </span>
-                    <span className="text-xs px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-medium shrink-0">
-                      {selectedPatient.patientCode}
-                    </span>
-                    <span className="text-xs text-slate-500 shrink-0">
+                    <StatusPill tone="blue" label={selectedPatient.patientCode} />
+                    <span className="text-xs text-white/55 shrink-0">
                       ({selectedPatient.age}y, {selectedPatient.gender})
                     </span>
                   </div>
                 ) : (
-                  <span className="text-slate-400">
-                    Select a patient (or analyze unlinked)...
-                  </span>
+                  <span className="text-white/40">Select a patient (or analyze unlinked)...</span>
                 )}
-                <ChevronRight className={`w-4 h-4 text-slate-400 transition-transform ${showPatientDropdown ? 'rotate-90' : ''}`} />
+                <ChevronRight
+                  className={`w-4 h-4 text-white/40 transition-transform ${
+                    showPatientDropdown ? 'rotate-90' : ''
+                  }`}
+                />
               </div>
 
-              {showPatientDropdown && (
-                <div className="absolute z-30 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl max-h-64 overflow-y-auto p-2">
-                  <div className="relative mb-2">
-                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-3 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder="Search patient name, code, phone..."
-                      value={patientSearch}
-                      onChange={e => setPatientSearch(e.target.value)}
-                      className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-teal-500"
-                      onClick={e => e.stopPropagation()}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedPatientId('');
-                      setSelectedPatient(null);
-                      setShowPatientDropdown(false);
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition"
+              <AnimatePresence>
+                {showPatientDropdown && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    className="absolute z-30 left-0 right-0 mt-1.5 bg-[#221c19]/95 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl max-h-64 overflow-y-auto p-2 text-white"
                   >
-                    • No patient linked (Evaluate as isolated presentation)
-                  </button>
-
-                  {filteredPatients.length === 0 ? (
-                    <div className="p-3 text-center text-xs text-slate-400">
-                      No matching patients found
+                    <div className="relative mb-2">
+                      <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-white/40" />
+                      <input
+                        type="text"
+                        placeholder="Search patient name, code, phone..."
+                        value={patientSearch}
+                        onChange={e => setPatientSearch(e.target.value)}
+                        className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder:text-white/40 focus:outline-none focus:border-white/25"
+                        onClick={e => e.stopPropagation()}
+                      />
                     </div>
-                  ) : (
-                    filteredPatients.map(p => (
-                      <div
-                        key={p.id}
-                        onClick={() => {
-                          setSelectedPatientId(p.id);
-                          setShowPatientDropdown(false);
-                        }}
-                        className={`px-3 py-2 rounded-lg cursor-pointer text-xs flex items-center justify-between transition ${
-                          selectedPatientId === p.id ? 'bg-teal-50 text-teal-900 font-semibold' : 'hover:bg-slate-50 text-slate-800'
-                        }`}
-                      >
-                        <div>
-                          <div className="font-medium text-slate-900">{p.fullName}</div>
-                          <div className="text-[11px] text-slate-500">{p.patientCode} · {p.age}y, {p.gender}</div>
-                        </div>
-                        {p.primaryDiagnosis && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 max-w-[120px] truncate">
-                            {p.primaryDiagnosis}
-                          </span>
-                        )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPatientId('');
+                        setSelectedPatient(null);
+                        setShowPatientDropdown(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-white/60 hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
+                    >
+                      • No patient linked (Evaluate as isolated presentation)
+                    </button>
+
+                    {filteredPatients.length === 0 ? (
+                      <div className="p-3 text-center text-xs text-white/40">
+                        No matching patients found
                       </div>
-                    ))
-                  )}
-                </div>
-              )}
+                    ) : (
+                      filteredPatients.map(p => (
+                        <div
+                          key={p.id}
+                          onClick={() => {
+                            setSelectedPatientId(p.id);
+                            setShowPatientDropdown(false);
+                          }}
+                          className={`px-3 py-2 rounded-xl cursor-pointer text-xs flex items-center justify-between transition ${
+                            selectedPatientId === p.id
+                              ? 'bg-[#3B5BFF]/25 text-white font-semibold border border-[#3B5BFF]/40'
+                              : 'hover:bg-white/[0.06] text-white/80'
+                          }`}
+                        >
+                          <div>
+                            <div className="font-medium text-white">{p.fullName}</div>
+                            <div className="text-[11px] text-white/50">
+                              {p.patientCode} · {p.age}y, {p.gender}
+                            </div>
+                          </div>
+                          {p.primaryDiagnosis && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/75 max-w-[120px] truncate">
+                              {p.primaryDiagnosis}
+                            </span>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Selected Patient Highlights & Timeline Brief */}
             {selectedPatient && (
-              <div className="mt-3 pt-3 border-t border-slate-100 text-xs space-y-2">
-                <div className="grid grid-cols-2 gap-2 text-slate-600">
-                  <div className="bg-slate-50 p-2 rounded-lg">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Allergies</span>
-                    <span className={`font-semibold ${selectedPatient.allergies ? 'text-rose-600' : 'text-slate-700'}`}>
+              <div className="mt-3 pt-3 border-t border-white/10 text-xs space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-white/[0.05] border border-white/10 p-2.5 rounded-xl">
+                    <span className="text-[10px] uppercase font-bold text-white/40 block">
+                      Allergies
+                    </span>
+                    <span
+                      className={`font-semibold ${
+                        selectedPatient.allergies ? 'text-[#F43F5E]' : 'text-white/80'
+                      }`}
+                    >
                       {selectedPatient.allergies || 'NKDA (None documented)'}
                     </span>
                   </div>
-                  <div className="bg-slate-50 p-2 rounded-lg">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Past Visits</span>
-                    <span className="font-semibold text-slate-700">
+                  <div className="bg-white/[0.05] border border-white/10 p-2.5 rounded-xl">
+                    <span className="text-[10px] uppercase font-bold text-white/40 block">
+                      Past Visits
+                    </span>
+                    <span className="font-semibold text-white/80">
                       {patientHistory.length} consultation(s)
                     </span>
                   </div>
                 </div>
 
                 {selectedPatient.currentMedications && (
-                  <div className="bg-slate-50 p-2 rounded-lg text-slate-600">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Current Medications</span>
-                    <span className="text-slate-800 font-medium">
+                  <div className="bg-white/[0.05] border border-white/10 p-2.5 rounded-xl">
+                    <span className="text-[10px] uppercase font-bold text-white/40 block">
+                      Current Medications
+                    </span>
+                    <span className="text-white/85 font-medium">
                       {selectedPatient.currentMedications}
                     </span>
                   </div>
@@ -643,23 +691,26 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                 {/* Timeline History Pill Drawer */}
                 {patientHistory.length > 0 && (
                   <div className="mt-2">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                    <span className="text-[10px] uppercase font-bold text-white/40 block mb-1">
                       Timeline History Ingested by AI:
                     </span>
                     <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                      {patientHistory.slice(0, 3).map((c, i) => (
-                        <div key={c.id} className="p-2 rounded-lg bg-teal-50/50 border border-teal-100 text-[11px] text-slate-700">
-                          <div className="flex items-center justify-between font-semibold text-teal-900">
+                      {patientHistory.slice(0, 3).map(c => (
+                        <div
+                          key={c.id}
+                          className="p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-[11px] text-white/80"
+                        >
+                          <div className="flex items-center justify-between font-semibold text-[#34D399]">
                             <span>Visit on {c.consultationDate.split('T')[0]}</span>
-                            {c.fee > 0 && <span className="text-[10px] text-teal-700">Signed</span>}
+                            {c.fee > 0 && <span className="text-[10px]">Signed</span>}
                           </div>
                           {c.diagnoses.length > 0 && (
-                            <div className="text-slate-800 font-medium mt-0.5">
+                            <div className="text-white font-medium mt-0.5">
                               Diagnosis: {c.diagnoses.join(', ')}
                             </div>
                           )}
                           {c.prescriptions.length > 0 && (
-                            <div className="text-slate-500 text-[10px] mt-0.5 truncate">
+                            <div className="text-white/50 text-[10px] mt-0.5 truncate">
                               Rx: {c.prescriptions.map(p => p.medicineName).join(', ')}
                             </div>
                           )}
@@ -670,56 +721,58 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                 )}
               </div>
             )}
-
-          </div>
+          </GlassCard>
 
           {/* 2. Image Capture / Upload Area */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <GlassCard className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Camera className="w-3.5 h-3.5 text-teal-700" />
+              <label className="text-xs font-semibold uppercase tracking-wider text-white/45 flex items-center gap-1.5">
+                <Camera className="w-3.5 h-3.5 text-[#34D399]" />
                 Clinical Specimen Input
               </label>
               {imageSrc && (
-                <span className="text-[11px] font-medium text-slate-500">
-                  {analysisResult ? 'Analyzed' : 'Ready for Analysis'}
-                </span>
+                <StatusPill
+                  tone={analysisResult ? 'green' : 'blue'}
+                  label={analysisResult ? 'Analyzed' : 'Ready for Analysis'}
+                />
               )}
             </div>
 
-            {/* Quick Clinical Presets for instant testing of diverse dermatological conditions */}
-            <div className="bg-slate-50/80 rounded-xl p-3 border border-slate-200/80">
+            {/* Quick Clinical Presets */}
+            <div className="bg-white/[0.04] rounded-xl p-3 border border-white/10">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-teal-600" />
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-white/60 flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3 text-[#7C93FF]" />
                   Quick Specimen Presets
                 </span>
-                <span className="text-[10px] text-slate-500 font-medium">Click any to test diagnosis</span>
+                <span className="text-[10px] text-white/40 font-medium">
+                  Click any to test diagnosis
+                </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                {CLINICAL_SAMPLE_CASES.map((preset) => {
+                {CLINICAL_SAMPLE_CASES.map(preset => {
                   const isActive = activePresetId === preset.id;
                   return (
                     <button
                       key={preset.id}
                       type="button"
                       onClick={() => handleSelectPreset(preset)}
-                      className={`text-left p-1.5 rounded-lg border transition flex items-center gap-2 ${
+                      className={`text-left p-1.5 rounded-xl border transition flex items-center gap-2 cursor-pointer ${
                         isActive
-                          ? 'border-teal-500 bg-teal-50 ring-2 ring-teal-500/20 shadow-2xs'
-                          : 'border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300'
+                          ? 'border-[#3B5BFF] bg-[#3B5BFF]/20 shadow-[0_0_12px_rgba(59,91,255,0.3)]'
+                          : 'border-white/10 bg-white/[0.04] hover:bg-white/[0.09]'
                       }`}
                     >
                       <img
                         src={preset.dataUrl}
                         alt={preset.name}
-                        className="w-6 h-6 rounded object-cover border border-slate-200 shrink-0"
+                        className="w-6 h-6 rounded object-cover border border-white/15 shrink-0"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-bold text-slate-800 truncate">
+                        <div className="text-[10px] font-semibold text-white truncate">
                           {preset.shortName}
                         </div>
-                        <div className="text-[9px] text-slate-500 truncate">
+                        <div className="text-[9px] text-white/45 truncate">
                           {preset.anatomicalSite}
                         </div>
                       </div>
@@ -731,13 +784,13 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
 
             {/* Camera Viewport or Upload Dropzone */}
             {isCameraActive ? (
-              <div className="relative rounded-xl overflow-hidden bg-black aspect-4/3 flex flex-col items-center justify-center">
+              <div className="relative rounded-xl overflow-hidden bg-black aspect-4/3 flex flex-col items-center justify-center border border-white/15">
                 <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover" />
                 <div className="absolute bottom-3 flex items-center gap-3">
                   <button
                     type="button"
                     onClick={capturePhoto}
-                    className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-lg flex items-center gap-2"
+                    className="px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white font-semibold text-xs rounded-xl shadow-lg flex items-center gap-2 cursor-pointer"
                   >
                     <Camera className="w-4 h-4" />
                     Capture Photo
@@ -745,7 +798,7 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                   <button
                     type="button"
                     onClick={stopCamera}
-                    className="px-3 py-2 bg-slate-800/80 hover:bg-slate-900 text-white text-xs rounded-xl"
+                    className="px-3 py-2 bg-black/70 hover:bg-black text-white text-xs rounded-xl border border-white/15 cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -756,48 +809,50 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
-                className={`relative rounded-xl overflow-hidden border transition bg-slate-100 ${
-                  isDragging ? 'border-teal-500 ring-2 ring-teal-400 bg-teal-50/30' : 'border-slate-200'
+                className={`relative rounded-xl overflow-hidden border transition bg-black/30 ${
+                  isDragging
+                    ? 'border-[#3B5BFF] ring-2 ring-[#3B5BFF]/40'
+                    : 'border-white/10'
                 }`}
               >
                 <img
                   src={imageSrc}
                   alt="Clinical specimen"
-                  className="w-full max-h-72 object-contain mx-auto bg-slate-900/5 p-2"
+                  className="w-full max-h-72 object-contain mx-auto p-2"
                 />
 
                 {/* Single Clean Image Toolbar */}
-                <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="p-2.5 bg-white/[0.04] border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-[11px] flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium text-[11px] flex items-center gap-1 cursor-pointer"
                     >
-                      <Upload className="w-3 h-3 text-teal-600" />
+                      <Upload className="w-3 h-3 text-[#7C93FF]" />
                       Replace
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowMobileQrModal(true)}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-[11px] flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium text-[11px] flex items-center gap-1 cursor-pointer"
                     >
-                      <QrCode className="w-3 h-3 text-teal-700" />
+                      <QrCode className="w-3 h-3 text-[#34D399]" />
                       Mobile QR
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowDermoscopicModal(true)}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-[11px] flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium text-[11px] flex items-center gap-1 cursor-pointer"
                     >
-                      <Ruler className="w-3 h-3 text-teal-700" />
+                      <Ruler className="w-3 h-3 text-amber-400" />
                       Dermoscope
                     </button>
                   </div>
                   <button
                     type="button"
                     onClick={resetImageState}
-                    className="text-[11px] text-rose-600 hover:text-rose-800 font-medium px-2 py-1 cursor-pointer"
+                    className="text-[11px] text-[#F43F5E] hover:underline font-medium px-2 py-1 cursor-pointer"
                   >
                     Clear
                   </button>
@@ -809,45 +864,47 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center ${
+                className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center ${
                   isDragging
-                    ? 'border-teal-500 bg-teal-50/50 ring-2 ring-teal-400'
-                    : 'border-slate-200 hover:border-teal-500 hover:bg-teal-50/20'
+                    ? 'border-[#3B5BFF] bg-[#3B5BFF]/10'
+                    : 'border-white/15 hover:border-white/30 hover:bg-white/[0.04]'
                 }`}
               >
-                <div className="w-12 h-12 rounded-full bg-teal-50 text-teal-700 flex items-center justify-center mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#3B5BFF]/20 border border-[#3B5BFF]/30 text-[#7C93FF] flex items-center justify-center mb-3">
                   <Upload className="w-6 h-6" />
                 </div>
-                <p className="text-sm font-semibold text-slate-800">
-                  Click to upload or drag & drop photograph
+                <p className="text-sm font-semibold text-white">
+                  Click to upload or drag &amp; drop photograph
                 </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  JPG, PNG, or WebP up to 12 MB
-                </p>
+                <p className="text-xs text-white/45 mt-1">JPG, PNG, or WebP up to 12 MB</p>
 
                 <div className="mt-4 flex items-center gap-2 flex-wrap justify-center">
-                  <button
+                  <motion.button
                     type="button"
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={e => {
                       e.stopPropagation();
                       setShowMobileQrModal(true);
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white text-xs font-semibold flex items-center gap-1.5 shadow-[0_6px_20px_rgba(59,91,255,0.4)] transition cursor-pointer"
                   >
                     <QrCode className="w-4 h-4" />
                     <span>Scan QR from Mobile</span>
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={e => {
                       e.stopPropagation();
                       startCamera();
                     }}
-                    className="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                   >
-                    <Camera className="w-3.5 h-3.5 text-teal-700" />
+                    <Camera className="w-3.5 h-3.5 text-[#34D399]" />
                     Use Webcam
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             )}
@@ -862,52 +919,54 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
 
             {/* Live Visual Feature Telemetry Card */}
             {isExtractingFeatures && (
-              <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200 text-xs text-teal-800 flex items-center justify-center gap-2">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-teal-600" />
-                <span>Extracting specimen color palette, asymmetry & erythema telemetry...</span>
+              <div className="p-3 rounded-xl bg-[#3B5BFF]/15 border border-[#3B5BFF]/30 text-xs text-white/80 flex items-center justify-center gap-2">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#7C93FF]" />
+                <span>Extracting specimen color palette, asymmetry &amp; erythema telemetry...</span>
               </div>
             )}
 
             {visualMetrics && !isExtractingFeatures && (
-              <div className={`p-3 rounded-xl border space-y-2.5 ${
-                visualMetrics.isSkinSpecimen === false
-                  ? 'bg-rose-50/70 border-rose-300'
-                  : visualMetrics.lightingStatus && visualMetrics.lightingStatus !== 'Optimal'
-                  ? 'bg-amber-50/60 border-amber-200'
-                  : 'bg-slate-50 border-slate-200'
-              }`}>
+              <div className="p-3.5 rounded-2xl border border-white/10 bg-white/[0.04] space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-white">
                     Image Pre-Scan &amp; Quality Gatekeeper
                   </span>
-                  <span className="text-slate-500 font-medium capitalize">
+                  <span className="text-white/55 font-medium capitalize">
                     {visualMetrics.isSkinSpecimen === false
                       ? 'Non-Skin Specimen'
                       : visualMetrics.morphologyCategory.replace(/_/g, ' ')}
-                    {visualMetrics.isSkinSpecimen !== false && visualMetrics.fitzpatrickType ? ` · Fitzpatrick ${visualMetrics.fitzpatrickType}` : ''}
+                    {visualMetrics.isSkinSpecimen !== false && visualMetrics.fitzpatrickType
+                      ? ` · Fitzpatrick ${visualMetrics.fitzpatrickType}`
+                      : ''}
                   </span>
                 </div>
 
                 {/* Skin Specimen & Lighting Verification Pills */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
-                  <div className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-between font-medium ${
-                    visualMetrics.isSkinSpecimen === false
-                      ? 'bg-rose-100/80 border-rose-300 text-rose-800'
-                      : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                  }`}>
+                  <div
+                    className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between font-medium ${
+                      visualMetrics.isSkinSpecimen === false
+                        ? 'bg-[#F43F5E]/15 border-[#F43F5E]/30 text-[#F43F5E]'
+                        : 'bg-[#34D399]/15 border-[#34D399]/30 text-[#34D399]'
+                    }`}
+                  >
                     <span>
-                      {visualMetrics.isSkinSpecimen === false ? '⚠ Non-Skin / Object' : '✓ Human Skin Verified'}
+                      {visualMetrics.isSkinSpecimen === false
+                        ? '⚠ Non-Skin / Object'
+                        : '✓ Human Skin Verified'}
                     </span>
                     <span className="font-mono font-bold">
                       {visualMetrics.skinPixelRatio ?? 85}% skin
                     </span>
                   </div>
 
-                  <div className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-between font-medium ${
-                    !visualMetrics.lightingStatus || visualMetrics.lightingStatus === 'Optimal'
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-amber-100/80 border-amber-300 text-amber-900'
-                  }`}>
+                  <div
+                    className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between font-medium ${
+                      !visualMetrics.lightingStatus || visualMetrics.lightingStatus === 'Optimal'
+                        ? 'bg-[#34D399]/15 border-[#34D399]/30 text-[#34D399]'
+                        : 'bg-amber-400/15 border-amber-400/30 text-amber-300'
+                    }`}
+                  >
                     <span>
                       {!visualMetrics.lightingStatus || visualMetrics.lightingStatus === 'Optimal'
                         ? '✓ Lighting: Optimal'
@@ -919,47 +978,35 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                   </div>
                 </div>
 
-                {/* Rejection or Lighting Warning Messages */}
-                {(visualMetrics.rejectionReason || (visualMetrics.qualityWarnings && visualMetrics.qualityWarnings.length > 0)) && (
-                  <div className={`p-2 rounded-lg text-[11px] leading-relaxed border ${
-                    visualMetrics.isSkinSpecimen === false
-                      ? 'bg-white/90 border-rose-200 text-rose-700'
-                      : 'bg-white/90 border-amber-200 text-amber-800'
-                  }`}>
-                    {visualMetrics.rejectionReason && (
-                      <p className="font-semibold mb-0.5">{visualMetrics.rejectionReason}</p>
-                    )}
-                    {visualMetrics.qualityWarnings?.map((warn, idx) => (
-                      <p key={idx}>• {warn}</p>
-                    ))}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-4 gap-2 text-center bg-white rounded-lg p-2 border border-slate-200/80 text-xs">
-                  <div>
-                    <div className="text-[10px] text-slate-400">Redness</div>
-                    <div className="font-bold text-rose-600 font-mono">{visualMetrics.erythemaIndex}/100</div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-slate-400">Pigment</div>
-                    <div className="font-bold text-amber-700 font-mono">{visualMetrics.pigmentationIndex}/100</div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-slate-400">Border</div>
-                    <div className="font-bold text-slate-800 font-mono">{visualMetrics.borderIrregularity}/100</div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-slate-400">Size</div>
-                    <div className="font-semibold text-slate-500 text-[11px]" title="A photo has no scale, so size in mm can't be measured from it. Use the dermoscopy caliper.">
-                      Needs a scale
-                    </div>
-                  </div>
+                {/* Animated Telemetry Bars (Section 3.5) */}
+                <div className="space-y-2 pt-1">
+                  <AnimatedBar
+                    index={0}
+                    tone="pink"
+                    value={visualMetrics.erythemaIndex}
+                    label="Redness (Erythema)"
+                    rightLabel={`${visualMetrics.erythemaIndex}/100`}
+                  />
+                  <AnimatedBar
+                    index={1}
+                    tone="amber"
+                    value={visualMetrics.pigmentationIndex}
+                    label="Pigmentation"
+                    rightLabel={`${visualMetrics.pigmentationIndex}/100`}
+                  />
+                  <AnimatedBar
+                    index={2}
+                    tone="blue"
+                    value={visualMetrics.borderIrregularity}
+                    label="Border Irregularity"
+                    rightLabel={`${visualMetrics.borderIrregularity}/100`}
+                  />
                 </div>
               </div>
             )}
 
             {cameraError && (
-              <p className="text-xs text-rose-600 bg-rose-50 p-2 rounded-lg border border-rose-200">
+              <p className="text-xs text-[#F43F5E] bg-[#F43F5E]/15 p-2.5 rounded-xl border border-[#F43F5E]/30">
                 {cameraError}
               </p>
             )}
@@ -968,7 +1015,7 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
             <div className="space-y-3 pt-1">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-slate-700">
+                  <label className="text-xs font-medium text-white/70">
                     Anatomical Site / Location (Optional)
                   </label>
                   <VoiceDictationButton
@@ -983,13 +1030,13 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                   placeholder="e.g. Left volar forearm, malar cheek, dorsal foot"
                   value={anatomicalSite}
                   onChange={e => setAnatomicalSite(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-teal-500 bg-slate-50/50"
+                  className="w-full px-3 py-2 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-white/25"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-slate-700">
+                  <label className="text-xs font-medium text-white/70">
                     Doctor&apos;s Observation / Query (Optional)
                   </label>
                   <VoiceDictationButton
@@ -1005,137 +1052,162 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                   placeholder="e.g. Erythematous papules appearing 2 weeks ago, itching at night, no response to mild hydrocortisone."
                   value={clinicalNotes}
                   onChange={e => setClinicalNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-teal-500 bg-slate-50/50 resize-none"
+                  className="w-full px-3 py-2 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-white/25 resize-none"
                 />
               </div>
             </div>
 
             {/* Error Message */}
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+              <div className="p-3 rounded-xl bg-[#F43F5E]/15 border border-[#F43F5E]/30 text-xs text-[#F43F5E] flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {/* Primary Analyze Action Button */}
-            <button
+            <motion.button
               type="button"
+              whileHover={!imageSrc || isAnalyzing ? undefined : { scale: 1.01 }}
+              whileTap={!imageSrc || isAnalyzing ? undefined : { scale: 0.98 }}
               disabled={!imageSrc || isAnalyzing}
               onClick={handleAnalyze}
-              className={`w-full py-3 px-4 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 shadow-sm transition ${
+              className={`w-full py-3 px-4 rounded-xl font-semibold text-sm text-white flex items-center justify-center gap-2 transition ${
                 !imageSrc || isAnalyzing
-                  ? 'bg-slate-300 cursor-not-allowed text-slate-500'
-                  : 'bg-teal-800 hover:bg-teal-900 active:scale-[0.99] cursor-pointer'
+                  ? 'bg-white/10 cursor-not-allowed text-white/40'
+                  : 'bg-[#3B5BFF] hover:brightness-110 shadow-[0_8px_24px_rgba(59,91,255,0.4)] cursor-pointer'
               }`}
             >
               {isAnalyzing ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin text-teal-200" />
+                  <RefreshCw className="w-4 h-4 animate-spin text-white/80" />
                   <span>Analyzing Clinical Image...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4 text-teal-200" />
+                  <Sparkles className="w-4 h-4 text-white" />
                   <span>Analyze Clinical Image with AI</span>
                 </>
               )}
-            </button>
+            </motion.button>
 
             {isAnalyzing && analysisStep && (
-              <p className="text-center text-xs text-teal-700 font-medium animate-pulse">
+              <p className="text-center text-xs text-[#34D399] font-medium animate-pulse">
                 {analysisStep}
               </p>
             )}
-          </div>
+          </GlassCard>
         </div>
 
         {/* RIGHT COLUMN: Diagnostic Results Card (7 cols) */}
         <div className="lg:col-span-7 space-y-5">
           {!analysisResult ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs">
-              <div className="w-16 h-16 rounded-2xl bg-teal-50 text-teal-700 mx-auto flex items-center justify-center mb-4">
+            <GlassCard className="p-12 text-center">
+              <div className="w-16 h-16 rounded-2xl bg-[#3B5BFF]/20 border border-[#3B5BFF]/30 text-[#7C93FF] mx-auto flex items-center justify-center mb-4">
                 <Eye className="w-8 h-8" />
               </div>
-              <h3 className="text-base font-bold text-slate-800">
-                Awaiting Clinical Photograph
-              </h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed">
-                Upload or capture an image of the patient's lesion, rash, or anatomical manifestation, then click <strong className="text-slate-700">"Analyze Clinical Image with AI"</strong>. The neural vision engine will generate an evidence-based differential diagnosis integrated with the patient's timeline history.
+              <h3 className="text-base font-semibold text-white">Awaiting Clinical Photograph</h3>
+              <p className="text-xs text-white/55 max-w-md mx-auto mt-1.5 leading-relaxed">
+                Upload or capture an image of the patient&apos;s lesion, rash, or anatomical manifestation, then click{' '}
+                <strong className="text-white">&quot;Analyze Clinical Image with AI&quot;</strong>.
+                The neural vision engine will generate an evidence-based differential diagnosis integrated with the patient&apos;s timeline history.
               </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs text-slate-400">
-                <span className="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200">✓ Differential Diagnoses</span>
-                <span className="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200">✓ Timeline History Correlation</span>
-                <span className="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200">✓ Red Flag Alerts</span>
-                <span className="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200">✓ Recommended Workup</span>
+              <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs">
+                <StatusPill tone="green" label="Differential Diagnoses" />
+                <StatusPill tone="blue" label="Timeline History Correlation" />
+                <StatusPill tone="pink" label="Red Flag Alerts" />
+                <StatusPill tone="amber" label="Recommended Workup" />
               </div>
-            </div>
+            </GlassCard>
           ) : (
-            <div id="analysis-results-section" className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden animate-in fade-in duration-300">
-              <AiSuggestionNotice className="m-4" />
+            <GlassCard id="analysis-results-section" noPadding className="overflow-hidden">
+              <div className="p-4 pb-0">
+                <AiSuggestionNotice />
+              </div>
               {/* TOP BANNER: Primary Diagnosis & Action Bar */}
-              <div className="bg-slate-900 text-white p-6 border-b border-slate-800">
+              <div className="p-6 border-b border-white/10 bg-white/[0.03]">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2 text-xs text-teal-300 font-medium mb-1">
+                    <div className="flex items-center gap-2 text-xs text-[#34D399] font-medium mb-1">
                       <span>Primary Clinical Impression</span>
                       {selectedPatient && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-slate-300">{selectedPatient.fullName} ({selectedPatient.patientCode})</span>
+                          <span className="text-white/75">
+                            {selectedPatient.fullName} ({selectedPatient.patientCode})
+                          </span>
                         </>
                       )}
                       {anatomicalSite && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-slate-300">{anatomicalSite}</span>
+                          <span className="text-white/75">{anatomicalSite}</span>
                         </>
                       )}
                     </div>
-                    <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white">
+                    <h2 className="text-xl md:text-2xl font-semibold tracking-tight text-white">
                       {analysisResult.primaryImpression}
                     </h2>
                     {/* Specimen & Lighting Verification Badges in Report Banner */}
                     <div className="flex flex-wrap items-center gap-2 mt-2.5">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                        analysisResult.isValidSkinSpecimen === false || analysisResult.visualMetrics?.isSkinSpecimen === false
-                          ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
-                          : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
-                      }`}>
-                        {analysisResult.isValidSkinSpecimen === false || analysisResult.visualMetrics?.isSkinSpecimen === false
-                          ? `⚠ Non-Skin / Invalid Specimen (${analysisResult.visualMetrics?.skinPixelRatio ?? 0}% skin)`
-                          : `✓ Cutaneous Specimen Verified (${analysisResult.visualMetrics?.skinPixelRatio ?? 85}% skin)`}
-                      </span>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                        (analysisResult.lightingQuality || analysisResult.visualMetrics?.lightingStatus || 'Optimal') === 'Optimal'
-                          ? 'bg-teal-500/20 border-teal-400/40 text-teal-200'
-                          : 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                      }`}>
-                        Lighting: {analysisResult.lightingQuality || analysisResult.visualMetrics?.lightingStatus || 'Optimal'}
-                        {analysisResult.visualMetrics?.meanLuminance !== undefined ? ` (${analysisResult.visualMetrics.meanLuminance}/255)` : ''}
-                      </span>
+                      <StatusPill
+                        tone={
+                          analysisResult.isValidSkinSpecimen === false ||
+                          analysisResult.visualMetrics?.isSkinSpecimen === false
+                            ? 'pink'
+                            : 'green'
+                        }
+                        label={
+                          analysisResult.isValidSkinSpecimen === false ||
+                          analysisResult.visualMetrics?.isSkinSpecimen === false
+                            ? `Non-Skin / Invalid (${
+                                analysisResult.visualMetrics?.skinPixelRatio ?? 0
+                              }% skin)`
+                            : `Cutaneous Specimen Verified (${
+                                analysisResult.visualMetrics?.skinPixelRatio ?? 85
+                              }% skin)`
+                        }
+                      />
+                      <StatusPill
+                        tone={
+                          (analysisResult.lightingQuality ||
+                            analysisResult.visualMetrics?.lightingStatus ||
+                            'Optimal') === 'Optimal'
+                            ? 'blue'
+                            : 'amber'
+                        }
+                        label={`Lighting: ${
+                          analysisResult.lightingQuality ||
+                          analysisResult.visualMetrics?.lightingStatus ||
+                          'Optimal'
+                        }`}
+                      />
                     </div>
                   </div>
 
                   {selectedPatient && onStartConsultationForPatient && (
-                    <button
+                    <motion.button
                       type="button"
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.95 }}
                       onClick={() => {
                         onStartConsultationForPatient(selectedPatient, {
                           diagnosis: analysisResult.primaryImpression,
-                          notes: `Visual Findings: ${analysisResult.visualFindings.join('; ')}. Suggested Plan: ${analysisResult.suggestedManagementPlan}`
+                          notes: `Visual Findings: ${analysisResult.visualFindings.join(
+                            '; '
+                          )}. Suggested Plan: ${analysisResult.suggestedManagementPlan}`
                         });
                       }}
-                      className="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-xs transition shrink-0 self-start"
+                      className="px-4 py-2 rounded-xl bg-[#34D399] hover:brightness-110 text-neutral-950 text-xs font-semibold flex items-center gap-1.5 shadow-lg transition shrink-0 self-start cursor-pointer"
                     >
                       <Stethoscope className="w-4 h-4" />
                       <span>Use in Consultation</span>
-                    </button>
+                    </motion.button>
                   )}
                 </div>
 
                 {/* Action Toolbar */}
-                <div className="flex items-center gap-2 flex-wrap mt-4 pt-4 border-t border-slate-800">
+                <div className="flex items-center gap-2 flex-wrap mt-4 pt-4 border-t border-white/10">
                   <button
                     type="button"
                     onClick={() => {
@@ -1144,36 +1216,36 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                       setTimeout(() => reportChatInputRef.current?.focus(), 350);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                   >
-                    <Bot className="w-3.5 h-3.5 text-teal-100" />
+                    <Bot className="w-3.5 h-3.5" />
                     <span>Ask AI About Report</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setShowReportModal(true)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium flex items-center gap-1.5 transition border border-slate-700"
+                    className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white text-xs font-medium flex items-center gap-1.5 transition border border-white/10 cursor-pointer"
                   >
-                    <Printer className="w-3.5 h-3.5 text-teal-300" />
+                    <Printer className="w-3.5 h-3.5 text-[#34D399]" />
                     <span>Print / PDF</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setShowWhatsAppModal(true)}
-                    className="px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-semibold flex items-center gap-1.5 transition"
+                    className="px-3 py-1.5 rounded-xl bg-[#34D399]/20 hover:bg-[#34D399]/30 border border-[#34D399]/35 text-[#34D399] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                   >
-                    <WhatsAppIcon className="w-3.5 h-3.5 fill-white" />
+                    <WhatsAppIcon className="w-3.5 h-3.5 fill-[#34D399]" />
                     <span>WhatsApp</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setShowDermoscopicModal(true)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition border border-slate-700"
+                    className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/85 text-xs font-medium flex items-center gap-1.5 transition border border-white/10 cursor-pointer"
                   >
-                    <Ruler className="w-3.5 h-3.5 text-teal-300" />
+                    <Ruler className="w-3.5 h-3.5 text-amber-400" />
                     <span>ABCDE Caliper</span>
                   </button>
 
@@ -1181,9 +1253,9 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowPinModal(true)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition border border-slate-700"
+                      className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/85 text-xs font-medium flex items-center gap-1.5 transition border border-white/10 cursor-pointer"
                     >
-                      <MapPin className="w-3.5 h-3.5 text-teal-300" />
+                      <MapPin className="w-3.5 h-3.5 text-[#7C93FF]" />
                       <span>Pin to Body Map</span>
                     </button>
                   )}
@@ -1193,16 +1265,16 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                       type="button"
                       onClick={handleSaveToGallery}
                       disabled={isSavingToGallery || savedToGallery}
-                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition border border-slate-700 disabled:opacity-60"
+                      className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/85 text-xs font-medium flex items-center gap-1.5 transition border border-white/10 disabled:opacity-60 cursor-pointer"
                     >
                       {savedToGallery ? (
                         <>
-                          <BookmarkCheck className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="text-emerald-300">Saved</span>
+                          <BookmarkCheck className="w-3.5 h-3.5 text-[#34D399]" />
+                          <span className="text-[#34D399]">Saved</span>
                         </>
                       ) : (
                         <>
-                          <BookmarkPlus className="w-3.5 h-3.5 text-teal-300" />
+                          <BookmarkPlus className="w-3.5 h-3.5 text-[#34D399]" />
                           <span>{isSavingToGallery ? 'Saving...' : 'Save to Record'}</span>
                         </>
                       )}
@@ -1212,23 +1284,33 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyReport}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition border border-slate-700 ml-auto"
+                    className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/85 text-xs font-medium flex items-center gap-1.5 transition border border-white/10 ml-auto cursor-pointer"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? (
+                      <Check className="w-3.5 h-3.5 text-[#34D399]" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
                     <span>{copied ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
 
                 {/* Optional ABCDE or Body Map notification strip */}
                 {abcdeResult && (
-                  <div className="mt-3 px-3 py-2 rounded-lg bg-slate-800/90 border border-slate-700 text-xs flex items-center justify-between">
+                  <div className="mt-3 px-3 py-2 rounded-xl bg-white/[0.06] border border-white/10 text-xs flex items-center justify-between">
                     <span>
-                      <strong className="text-teal-300">ABCDE Score: {abcdeResult.totalScore}/9</strong> · {abcdeResult.riskLevel} · Diameter: {abcdeResult.diameterMm > 0 ? `${abcdeResult.diameterMm.toFixed(1)} mm` : 'not measured'}
+                      <strong className="text-[#34D399]">
+                        ABCDE Score: {abcdeResult.totalScore}/9
+                      </strong>{' '}
+                      · {abcdeResult.riskLevel} · Diameter:{' '}
+                      {abcdeResult.diameterMm > 0
+                        ? `${abcdeResult.diameterMm.toFixed(1)} mm`
+                        : 'not measured'}
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowDermoscopicModal(true)}
-                      className="text-teal-300 underline hover:text-white"
+                      className="text-[#7C93FF] underline hover:text-white cursor-pointer"
                     >
                       Edit
                     </button>
@@ -1236,13 +1318,13 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                 )}
 
                 {pinnedSuccess && (
-                  <div className="mt-3 px-3 py-2 rounded-lg bg-emerald-950/90 border border-emerald-700/60 text-xs text-emerald-200 flex items-center justify-between">
+                  <div className="mt-3 px-3 py-2 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 text-xs text-[#34D399] flex items-center justify-between">
                     <span>{pinnedSuccess}</span>
                     {selectedPatient && onSelectPatient && (
                       <button
                         type="button"
                         onClick={() => onSelectPatient(selectedPatient.id)}
-                        className="text-emerald-300 underline font-semibold"
+                        className="underline font-semibold cursor-pointer"
                       >
                         Open Body Map →
                       </button>
@@ -1252,44 +1334,45 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
               </div>
 
               {/* STRUCTURED REPORT BODY (SECTIONS 01 - 03) */}
-              <div className="divide-y divide-slate-200">
+              <div className="divide-y divide-white/10">
                 {/* SECTION 01: Key Visual Findings & Patient Context */}
                 <div className="p-6 space-y-4">
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-semibold text-white">
                     01. Key Visual Findings &amp; Patient History
                   </h3>
 
                   {/* Compact Metrics Bar */}
                   {analysisResult.visualMetrics && (
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 p-3.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs">
                       <div>
-                        <span className="text-slate-500 block text-[11px]">Pattern</span>
-                        <strong className="text-slate-900 capitalize">
+                        <span className="text-white/45 block text-[11px]">Pattern</span>
+                        <strong className="text-white capitalize">
                           {analysisResult.visualMetrics.morphologyCategory.replace(/_/g, ' ')}
                         </strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[11px]">Skin Phototype</span>
-                        <strong className="text-slate-900">
+                        <span className="text-white/45 block text-[11px]">Skin Phototype</span>
+                        <strong className="text-white">
                           Fitzpatrick {analysisResult.visualMetrics.fitzpatrickType || 'Type IV'}
                         </strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[11px]">Redness (Erythema)</span>
-                        <strong className="text-rose-600 font-mono">
+                        <span className="text-white/45 block text-[11px]">Redness (Erythema)</span>
+                        <strong className="text-[#F43F5E] font-mono">
                           {analysisResult.visualMetrics.erythemaIndex}/100
                         </strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[11px]">Pigmentation</span>
-                        <strong className="text-amber-700 font-mono">
+                        <span className="text-white/45 block text-[11px]">Pigmentation</span>
+                        <strong className="text-amber-300 font-mono">
                           {analysisResult.visualMetrics.pigmentationIndex}/100
                         </strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[11px]">Asymmetry / Border</span>
-                        <strong className="text-slate-900 font-mono">
-                          {analysisResult.visualMetrics.asymmetryScore} / {analysisResult.visualMetrics.borderIrregularity}
+                        <span className="text-white/45 block text-[11px]">Asymmetry / Border</span>
+                        <strong className="text-white font-mono">
+                          {analysisResult.visualMetrics.asymmetryScore} /{' '}
+                          {analysisResult.visualMetrics.borderIrregularity}
                         </strong>
                       </div>
                     </div>
@@ -1297,13 +1380,13 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                      <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                      <h4 className="text-xs font-semibold text-white/45 uppercase tracking-wider mb-2">
                         Visual Observations
                       </h4>
-                      <ul className="space-y-1.5 text-xs text-slate-700">
+                      <ul className="space-y-1.5 text-xs text-white/80">
                         {analysisResult.visualFindings.map((finding, idx) => (
                           <li key={idx} className="flex items-start gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-teal-600 shrink-0 mt-1.5" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shrink-0 mt-1.5" />
                             <span>{renderInlineMarkdown(finding, `vf-${idx}`)}</span>
                           </li>
                         ))}
@@ -1311,10 +1394,10 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                     </div>
 
                     <div>
-                      <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                      <h4 className="text-xs font-semibold text-white/45 uppercase tracking-wider mb-2">
                         Patient History &amp; Lab Correlation
                       </h4>
-                      <div className="text-xs text-slate-700 leading-relaxed bg-teal-50/50 border border-teal-100 rounded-xl p-3.5">
+                      <div className="text-xs text-white/80 leading-relaxed bg-white/[0.04] border border-white/10 rounded-xl p-3.5">
                         <MarkdownView content={analysisResult.timelineCorrelation} />
                       </div>
                     </div>
@@ -1323,32 +1406,34 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
 
                 {/* SECTION 02: Action Plan (Tests & Treatment) */}
                 <div className="p-6">
-                  <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  <h3 className="text-sm font-semibold text-white mb-3">
                     02. Recommended Workup &amp; Treatment Plan
                   </h3>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80">
-                      <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <FileText className="w-3.5 h-3.5 text-teal-700" />
+                    <div className="p-4 rounded-xl bg-white/[0.04] border border-white/10">
+                      <h4 className="text-xs font-semibold text-white/60 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-[#34D399]" />
                         <span>Recommended Tests / Workup</span>
                       </h4>
-                      <ul className="space-y-1.5 text-xs text-slate-700">
+                      <ul className="space-y-1.5 text-xs text-white/80">
                         {analysisResult.recommendedInvestigations.map((inv, idx) => (
                           <li key={idx} className="flex items-start gap-2">
-                            <span className="font-mono text-slate-400 font-semibold">{idx + 1}.</span>
+                            <span className="font-mono text-white/40 font-semibold">
+                              {idx + 1}.
+                            </span>
                             <span>{renderInlineMarkdown(inv, `inv-${idx}`)}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80">
-                      <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <Stethoscope className="w-3.5 h-3.5 text-teal-700" />
+                    <div className="p-4 rounded-xl bg-white/[0.04] border border-white/10">
+                      <h4 className="text-xs font-semibold text-white/60 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <Stethoscope className="w-3.5 h-3.5 text-[#7C93FF]" />
                         <span>Suggested Treatment Regimen</span>
                       </h4>
-                      <div className="text-xs text-slate-700 leading-relaxed">
+                      <div className="text-xs text-white/80 leading-relaxed">
                         <MarkdownView content={analysisResult.suggestedManagementPlan} />
                       </div>
                     </div>
@@ -1357,15 +1442,15 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
 
                 {/* SECTION 03: Red Flags & Disclaimer */}
                 {analysisResult.redFlags.length > 0 && (
-                  <div className="p-6 bg-rose-50/40">
-                    <h3 className="text-sm font-bold text-rose-900 mb-2 flex items-center gap-1.5">
-                      <ShieldAlert className="w-4 h-4 text-rose-600" />
+                  <div className="p-6 bg-[#F43F5E]/10">
+                    <h3 className="text-sm font-semibold text-[#F43F5E] mb-2 flex items-center gap-1.5">
+                      <ShieldAlert className="w-4 h-4 text-[#F43F5E]" />
                       <span>03. Red Flags to Watch / Rule Out</span>
                     </h3>
-                    <ul className="space-y-1 text-xs text-rose-800">
+                    <ul className="space-y-1 text-xs text-white/85">
                       {analysisResult.redFlags.map((flag, idx) => (
                         <li key={idx} className="flex items-start gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0 mt-1.5" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#F43F5E] shrink-0 mt-1.5" />
                           <span>{renderInlineMarkdown(flag, `rf-${idx}`)}</span>
                         </li>
                       ))}
@@ -1373,16 +1458,17 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                   </div>
                 )}
 
-                <div className="px-6 py-3 bg-slate-50 text-[11px] text-slate-500 flex items-center justify-between gap-2">
+                <div className="px-6 py-3 bg-white/[0.03] text-[11px] text-white/50 flex items-center justify-between gap-2">
                   <span>
-                    <strong>Clinical Decision Support:</strong> {analysisResult.disclaimer}
+                    <strong className="text-white/75">Clinical Decision Support:</strong>{' '}
+                    {analysisResult.disclaimer}
                   </span>
                 </div>
               </div>
-            </div>
+            </GlassCard>
           )}
 
-          {/* AI Clinical Report Chatbot — Communicate & Extract Insights from Generated Report */}
+          {/* AI Clinical Report Chatbot */}
           <ImageReportChatbot
             report={analysisResult}
             patient={selectedPatient}
@@ -1441,14 +1527,14 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
           onSuccess={(marker: BodyMarker) => {
             setShowPinModal(false);
             setPinnedSuccess(
-              `Successfully pinned ${marker.type.toUpperCase()} lesion at (${marker.x}%, ${marker.y}%) to ${marker.view.toUpperCase()} body map`
+              `Successfully pinned ${marker.type.toUpperCase()} lesion at (${marker.x}%, ${
+                marker.y
+              }%) to ${marker.view.toUpperCase()} body map`
             );
             setTimeout(() => setPinnedSuccess(null), 5000);
           }}
         />
       )}
-
-
 
       {/* Compare Stored Past Medical Image vs. Current Uploaded Image Modal */}
       {showComparePrevCurrModal && (
@@ -1475,20 +1561,24 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
                   dataUrl: imageSrc,
                   filename: 'current_specimen.jpg',
                   mimeType: mimeType || 'image/jpeg',
-                  caption: anatomicalSite ? `Current Image (${anatomicalSite})` : 'Current Uploaded Image',
+                  caption: anatomicalSite
+                    ? `Current Image (${anatomicalSite})`
+                    : 'Current Uploaded Image',
                   bodyArea: anatomicalSite || 'Target Clinical Site',
                   modality: 'Clinical Photo',
                   imageRole: 'current',
                   examDate: new Date().toISOString().split('T')[0],
                   extractedFindings: analysisResult
-                    ? `${analysisResult.primaryImpression}: ${analysisResult.visualFindings.slice(0, 2).join('; ')}`
+                    ? `${analysisResult.primaryImpression}: ${analysisResult.visualFindings
+                        .slice(0, 2)
+                        .join('; ')}`
                     : undefined,
                   visualMetrics: visualMetrics || undefined,
                   createdAt: new Date().toISOString()
                 }
               : null
           }
-          onImagesUpdated={(updatedImgs) => setPatientImages(updatedImgs)}
+          onImagesUpdated={updatedImgs => setPatientImages(updatedImgs)}
           onClose={() => setShowComparePrevCurrModal(false)}
         />
       )}
@@ -1504,6 +1594,6 @@ export const ImageAnalyzerView: React.FC<ImageAnalyzerViewProps> = ({
         slotLabel="AI Diagnostic Image Analysis"
         onImageUploaded={handleMobileImageUploaded}
       />
-    </div>
+    </motion.div>
   );
 };

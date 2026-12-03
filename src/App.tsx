@@ -4,11 +4,21 @@ import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthView } from './components/AuthView';
 import { Sidebar, NavRoute } from './components/Sidebar';
+import { Dock } from './components/Dock';
 import { Navbar } from './components/Navbar';
+import { BottomNav } from './components/BottomNav';
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  getGlassWindowVariants,
+  getPageStaggerVariants,
+  GlassSkeleton
+} from './lib/motion';
 import type { TabType } from './components/PatientProfileView';
 import { Patient, Consultation } from './types';
 import { api, fastCache, subscribeToClinicRealtimeEvents } from './lib/api';
-import { CheckCircle2, X, Lock, ShieldCheck, LogOut, Loader2 } from 'lucide-react';
+import { CheckCircle2, X, Lock, ShieldCheck, LogOut } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Lazy-loaded heavy clinical views & modals (reduces initial bundle weight by >60%)
@@ -62,9 +72,14 @@ const PatientReplyPortalView = lazy(() =>
 
 function ClinicalWorkspaceFallback({ label = 'Loading clinical module...' }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 gap-3 text-slate-500">
-      <Loader2 className="w-6 h-6 text-teal-700 animate-spin" />
-      <span className="text-xs font-semibold tracking-wide">{label}</span>
+    <div className="space-y-4 py-6" aria-label={label}>
+      <GlassSkeleton className="h-16 w-full rounded-2xl" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <GlassSkeleton className="h-40 w-full rounded-2xl" />
+        <GlassSkeleton className="h-40 w-full rounded-2xl" />
+        <GlassSkeleton className="h-40 w-full rounded-2xl" />
+      </div>
+      <GlassSkeleton className="h-56 w-full rounded-2xl" />
     </div>
   );
 }
@@ -99,6 +114,7 @@ function parseAppPath(pathname: string): { route: NavRoute; patientId: string | 
 
 function MainApp() {
   const { doctor, switchRoleSession, logout } = useAuth();
+  const reducedMotion = useReducedMotion();
   const isReceptionist = doctor?.role === 'receptionist';
 
   // Workstation Auto-Lock (15-minute inactivity guard for clinical privacy compliance)
@@ -413,243 +429,269 @@ function MainApp() {
     }
   };
 
+  const activeRouteKey = activePatientId ? `patient-${activePatientId}` : `route-${currentRoute}`;
+  const glassWindowVariants = getGlassWindowVariants(reducedMotion);
+  const pageStaggerVariants = getPageStaggerVariants(reducedMotion);
+
   return (
-    <div className="h-screen w-full overflow-hidden flex bg-clinical-bg text-clinical-text antialiased selection:bg-clinical-teal selection:text-white transition-colors duration-150">
-      {/* Desktop Persistent Left Sidebar (rigidly locked in place; does not scroll with page content) */}
-      <div className="hidden md:block shrink-0 h-screen sticky top-0 z-30">
-        <Sidebar
+    <div className="glass-app-bg h-screen w-full overflow-hidden flex items-center justify-center p-2 sm:p-4 md:p-5 text-white antialiased selection:bg-[#3B5BFF] selection:text-white">
+      <div className="w-full h-full max-w-[1600px] flex items-center gap-4 min-h-0">
+        {/* A) LEFT FLOATING DOCK (detached ~16px left of the glass window on desktop; floating bottom pill on mobile) */}
+        <Dock
           currentRoute={activePatientId ? 'patients' : currentRoute}
           onNavigate={handleNavigate}
           onOpenWalkIn={() => setShowWalkInModal(true)}
           onOpenAIAssistant={() => handleOpenAIAssistant()}
-          isCollapsed={isSidebarCollapsed}
-          onToggleCollapse={toggleSidebar}
         />
-      </div>
 
-      {/* Mobile Drawer Sidebar */}
-      {mobileMenuOpen && (
-        <div
-          onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex md:hidden"
-        >
+        {/* Mobile Drawer Fallback if explicitly toggled */}
+        {mobileMenuOpen && (
           <div
-            onClick={e => e.stopPropagation()}
-            className="w-[196px] bg-clinical-teal h-full shadow-2xl animate-in slide-in-from-left duration-200"
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex md:hidden items-center justify-center"
           >
-            <Sidebar
-              currentRoute={activePatientId ? 'patients' : currentRoute}
-              onNavigate={handleNavigate}
-              isCollapsed={false}
-              onOpenWalkIn={() => {
-                setMobileMenuOpen(false);
-                setShowWalkInModal(true);
-              }}
-              onOpenAIAssistant={() => {
-                setMobileMenuOpen(false);
-                handleOpenAIAssistant();
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-        {/* Front-Desk Receptionist Mode Banner with Return to Doctor View support */}
-        {isReceptionist && (
-          <div className="shrink-0 bg-emerald-900 text-emerald-50 border-b border-emerald-700/60 px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-20">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 font-bold uppercase tracking-wider text-[10px] shrink-0">
-                Receptionist Workspace
-              </span>
-              <span className="truncate text-emerald-100">
-                Signed in as <strong>{doctor.name}</strong> ({doctor.email}) · Front-desk patient registration &amp; appointment booking only.
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              {showDoctorElevationPrompt ? (
-                <form
-                  onSubmit={async e => {
-                    e.preventDefault();
-                    if (isSwitchingRole) return;
-                    setIsSwitchingRole(true);
-                    setRoleSwitchError(null);
-                    try {
-                      await switchRoleSession({
-                        targetRole: 'doctor',
-                        password: elevationPassword
-                      });
-                      setShowDoctorElevationPrompt(false);
-                      setElevationPassword('');
-                      showToast('Switched to Doctor Workspace.');
-                    } catch (err: any) {
-                      setRoleSwitchError(err?.message || 'Invalid doctor password.');
-                    } finally {
-                      setIsSwitchingRole(false);
-                    }
-                  }}
-                  className="flex items-center gap-1.5"
-                >
-                  <input
-                    type="password"
-                    value={elevationPassword}
-                    onChange={e => setElevationPassword(e.target.value)}
-                    placeholder="Doctor password..."
-                    className="px-2 py-1 rounded-md bg-emerald-950/80 border border-emerald-600/60 text-white placeholder-emerald-300/60 text-[11px] focus:outline-hidden focus:border-emerald-400"
-                    autoFocus
-                  />
-                  <button
-                    type="submit"
-                    disabled={isSwitchingRole || !elevationPassword}
-                    className="px-2.5 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-[11px] transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    {isSwitchingRole ? 'Verifying...' : 'Unlock'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDoctorElevationPrompt(false);
-                      setElevationPassword('');
-                      setRoleSwitchError(null);
-                    }}
-                    className="p-1 text-emerald-200 hover:text-white cursor-pointer"
-                    title="Cancel"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                  {roleSwitchError && (
-                    <span className="text-amber-300 font-semibold text-[11px]">{roleSwitchError}</span>
-                  )}
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isSwitchingRole}
-                  onClick={async () => {
-                    setIsSwitchingRole(true);
-                    setRoleSwitchError(null);
-                    try {
-                      await switchRoleSession({ targetRole: 'doctor' });
-                      showToast('Returned to Doctor Workspace.');
-                    } catch {
-                      // Standalone receptionist account requires the clinic Doctor's password to elevate
-                      setShowDoctorElevationPrompt(true);
-                    } finally {
-                      setIsSwitchingRole(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-800 hover:bg-emerald-700 border border-emerald-500/40 text-emerald-100 font-semibold text-[11px] transition-colors cursor-pointer"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>{isSwitchingRole ? 'Switching...' : 'Switch to Doctor View'}</span>
-                </button>
-              )}
+            <div onClick={e => e.stopPropagation()} className="p-4">
+              <Sidebar
+                currentRoute={activePatientId ? 'patients' : currentRoute}
+                onNavigate={route => {
+                  setMobileMenuOpen(false);
+                  handleNavigate(route);
+                }}
+                onOpenWalkIn={() => {
+                  setMobileMenuOpen(false);
+                  setShowWalkInModal(true);
+                }}
+                onOpenAIAssistant={() => {
+                  setMobileMenuOpen(false);
+                  handleOpenAIAssistant();
+                }}
+              />
             </div>
           </div>
         )}
 
-        {/* Unified Top Navbar across all views */}
-        <div className="shrink-0 z-20">
-          <Navbar
-            onOpenWalkIn={() => setShowWalkInModal(true)}
-            onOpenAIAssistant={() => handleOpenAIAssistant()}
-            onSelectPatient={handleSelectPatient}
-            onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
-            onToggleSidebar={toggleSidebar}
-            isSidebarCollapsed={isSidebarCollapsed}
-          />
-        </div>
-
-        {/* Dynamic Route Viewport */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8">
-          <div className="max-w-7xl mx-auto">
-            <ErrorBoundary
-              key={activePatientId ? `patient-${activePatientId}` : `route-${currentRoute}`}
-              fallbackTitle="Clinical View Encountered an Issue"
-              onReset={() => {
-                setActivePatientId(null);
-                setPatientProfileInitialTab(undefined);
-                setCurrentRoute('dashboard');
-              }}
-            >
-              <Suspense fallback={<ClinicalWorkspaceFallback />}>
-                {activePatientId ? (
-                  <PatientProfileView
-                    key={`${activePatientId}-${profileReloadKey}`}
-                    patientId={activePatientId}
-                    initialTab={patientProfileInitialTab}
-                    onBack={() => {
-                      setActivePatientId(null);
-                      setPatientProfileInitialTab(undefined);
+        {/* MAIN FLOATING GLASS WINDOW (Section 1 & 3.1 First Load) */}
+        <motion.div
+          variants={glassWindowVariants}
+          initial="hidden"
+          animate="visible"
+          className={`glass-window flex-1 flex flex-col min-w-0 h-full overflow-hidden ${
+            reducedMotion ? '' : 'backdrop-blur-2xl'
+          }`}
+        >
+          {/* Front-Desk Receptionist Mode Banner with Return to Doctor View support */}
+          {isReceptionist && (
+            <div className="shrink-0 bg-emerald-950/70 text-emerald-50 border-b border-white/10 px-4 sm:px-7 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-20">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] font-bold uppercase tracking-wider text-[10px] shrink-0">
+                  Receptionist Workspace
+                </span>
+                <span className="truncate text-white/80">
+                  Signed in as <strong>{doctor.name}</strong> ({doctor.email}) · Front-desk patient registration &amp; appointment booking only.
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {showDoctorElevationPrompt ? (
+                  <form
+                    onSubmit={async e => {
+                      e.preventDefault();
+                      if (isSwitchingRole) return;
+                      setIsSwitchingRole(true);
+                      setRoleSwitchError(null);
+                      try {
+                        await switchRoleSession({
+                          targetRole: 'doctor',
+                          password: elevationPassword
+                        });
+                        setShowDoctorElevationPrompt(false);
+                        setElevationPassword('');
+                        showToast('Switched to Doctor Workspace.');
+                      } catch (err: any) {
+                        setRoleSwitchError(err?.message || 'Invalid doctor password.');
+                      } finally {
+                        setIsSwitchingRole(false);
+                      }
                     }}
-                    onStartConsultation={handleStartConsultationForPatient}
-                    onOpenAIWithPrompt={
-                      isReceptionist
-                        ? undefined
-                        : (prompt) => {
-                            api.patients
-                              .get(activePatientId)
-                              .then(res => {
-                                handleOpenAIAssistant(res.patient, prompt);
-                              })
-                              .catch(() => {
-                                handleOpenAIAssistant(null, prompt);
-                              });
-                          }
-                    }
-                    onNavigateToImageAnalyzer={
-                      isReceptionist
-                        ? undefined
-                        : () => {
-                            setCurrentRoute('image-analyzer');
-                          }
-                    }
-                  />
-                ) : currentRoute === 'dashboard' ? (
-                  <DashboardView
-                    onOpenWalkIn={() => setShowWalkInModal(true)}
-                    onOpenAIAssistant={() => handleOpenAIAssistant()}
-                    onSelectPatient={handleSelectPatient}
-                    onStartConsultationForPatient={handleStartConsultationForPatient}
-                    onNavigateToAppointments={() => handleNavigate('appointments')}
-                    onNavigateToPatients={() => handleNavigate('patients')}
-                    onNavigateToPrescriptions={() => handleNavigate('prescriptions')}
-                    onNavigateToImageAnalyzer={() => handleNavigate('image-analyzer')}
-                    onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  />
-                ) : currentRoute === 'appointments' ? (
-                  <AppointmentsView
-                    onSelectPatient={handleSelectPatient}
-                    onStartConsultationForPatient={
-                      isReceptionist ? undefined : handleStartConsultationForPatient
-                    }
-                  />
-                ) : currentRoute === 'patients' ? (
-                  <PatientsListView
-                    onSelectPatient={handleSelectPatient}
-                    onOpenWalkIn={() => setShowWalkInModal(true)}
-                    onStartConsultationForPatient={handleStartConsultationForPatient}
-                  />
-                ) : currentRoute === 'prescriptions' && !isReceptionist ? (
-                  <PrescriptionsView onSelectPatient={handleSelectPatient} />
-                ) : currentRoute === 'messages' && !isReceptionist ? (
-                  <MessagesView />
-                ) : currentRoute === 'revenue' && !isReceptionist ? (
-                  <RevenueView onSelectPatient={handleSelectPatient} />
-                ) : currentRoute === 'image-analyzer' && !isReceptionist ? (
-                  <ImageAnalyzerView
-                    initialPatientId={activePatientId}
-                    onSelectPatient={handleSelectPatient}
-                    onStartConsultationForPatient={handleStartConsultationForPatient}
-                  />
-                ) : currentRoute === 'settings' && !isReceptionist ? (
-                  <SettingsView />
-                ) : null}
-              </Suspense>
-            </ErrorBoundary>
+                    className="flex items-center gap-1.5"
+                  >
+                    <input
+                      type="password"
+                      value={elevationPassword}
+                      onChange={e => setElevationPassword(e.target.value)}
+                      placeholder="Doctor password..."
+                      className="px-2.5 py-1 rounded-lg bg-black/40 border border-white/20 text-white placeholder-white/40 text-[11px] focus:outline-hidden focus:border-[#34D399]"
+                      autoFocus
+                    />
+                    <button
+                      type="submit"
+                      disabled={isSwitchingRole || !elevationPassword}
+                      className="px-2.5 py-1 rounded-lg bg-[#34D399] hover:brightness-110 text-neutral-950 font-bold text-[11px] transition-all disabled:opacity-50 cursor-pointer"
+                    >
+                      {isSwitchingRole ? 'Verifying...' : 'Unlock'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDoctorElevationPrompt(false);
+                        setElevationPassword('');
+                        setRoleSwitchError(null);
+                      }}
+                      className="p-1 text-white/60 hover:text-white cursor-pointer"
+                      title="Cancel"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                    {roleSwitchError && (
+                      <span className="text-amber-300 font-semibold text-[11px]">{roleSwitchError}</span>
+                    )}
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isSwitchingRole}
+                    onClick={async () => {
+                      setIsSwitchingRole(true);
+                      setRoleSwitchError(null);
+                      try {
+                        await switchRoleSession({ targetRole: 'doctor' });
+                        showToast('Returned to Doctor Workspace.');
+                      } catch {
+                        setShowDoctorElevationPrompt(true);
+                      } finally {
+                        setIsSwitchingRole(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#34D399]/15 hover:bg-[#34D399]/25 border border-[#34D399]/30 text-[#34D399] font-semibold text-[11px] transition-colors cursor-pointer"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>{isSwitchingRole ? 'Switching...' : 'Switch to Doctor View'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* B) TOP BAR (inside glass window — static across route changes) */}
+          <div className="shrink-0 z-20">
+            <Navbar
+              onOpenWalkIn={() => setShowWalkInModal(true)}
+              onOpenAIAssistant={() => handleOpenAIAssistant()}
+              onSelectPatient={handleSelectPatient}
+              onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onToggleSidebar={toggleSidebar}
+              isSidebarCollapsed={isSidebarCollapsed}
+              onNavigateSettings={() => handleNavigate('settings')}
+            />
           </div>
-        </main>
+
+          {/* 3.2 PAGE TRANSITIONS: Content area wrapped in <AnimatePresence mode="wait"> keyed by route */}
+          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 pb-16 md:pb-6">
+            <div className="max-w-7xl mx-auto">
+              <ErrorBoundary
+                key={activeRouteKey}
+                fallbackTitle="Clinical View Encountered an Issue"
+                onReset={() => {
+                  setActivePatientId(null);
+                  setPatientProfileInitialTab(undefined);
+                  setCurrentRoute('dashboard');
+                }}
+              >
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeRouteKey}
+                    variants={pageStaggerVariants}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                  >
+                    <Suspense fallback={<ClinicalWorkspaceFallback />}>
+                      {activePatientId ? (
+                        <PatientProfileView
+                          key={`${activePatientId}-${profileReloadKey}`}
+                          patientId={activePatientId}
+                          initialTab={patientProfileInitialTab}
+                          onBack={() => {
+                            setActivePatientId(null);
+                            setPatientProfileInitialTab(undefined);
+                          }}
+                          onStartConsultation={handleStartConsultationForPatient}
+                          onOpenAIWithPrompt={
+                            isReceptionist
+                              ? undefined
+                              : prompt => {
+                                  api.patients
+                                    .get(activePatientId)
+                                    .then(res => {
+                                      handleOpenAIAssistant(res.patient, prompt);
+                                    })
+                                    .catch(() => {
+                                      handleOpenAIAssistant(null, prompt);
+                                    });
+                                }
+                          }
+                          onNavigateToImageAnalyzer={
+                            isReceptionist
+                              ? undefined
+                              : () => {
+                                  setCurrentRoute('image-analyzer');
+                                }
+                          }
+                        />
+                      ) : currentRoute === 'dashboard' ? (
+                        <DashboardView
+                          onOpenWalkIn={() => setShowWalkInModal(true)}
+                          onOpenAIAssistant={() => handleOpenAIAssistant()}
+                          onSelectPatient={handleSelectPatient}
+                          onStartConsultationForPatient={handleStartConsultationForPatient}
+                          onNavigateToAppointments={() => handleNavigate('appointments')}
+                          onNavigateToPatients={() => handleNavigate('patients')}
+                          onNavigateToPrescriptions={() => handleNavigate('prescriptions')}
+                          onNavigateToImageAnalyzer={() => handleNavigate('image-analyzer')}
+                          onNavigateToMessages={() => handleNavigate('messages')}
+                          onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
+                        />
+                      ) : currentRoute === 'appointments' ? (
+                        <AppointmentsView
+                          onSelectPatient={handleSelectPatient}
+                          onStartConsultationForPatient={
+                            isReceptionist ? undefined : handleStartConsultationForPatient
+                          }
+                        />
+                      ) : currentRoute === 'patients' ? (
+                        <PatientsListView
+                          onSelectPatient={handleSelectPatient}
+                          onOpenWalkIn={() => setShowWalkInModal(true)}
+                          onStartConsultationForPatient={handleStartConsultationForPatient}
+                        />
+                      ) : currentRoute === 'prescriptions' && !isReceptionist ? (
+                        <PrescriptionsView onSelectPatient={handleSelectPatient} />
+                      ) : currentRoute === 'messages' && !isReceptionist ? (
+                        <MessagesView />
+                      ) : currentRoute === 'revenue' && !isReceptionist ? (
+                        <RevenueView onSelectPatient={handleSelectPatient} />
+                      ) : currentRoute === 'image-analyzer' && !isReceptionist ? (
+                        <ImageAnalyzerView
+                          initialPatientId={activePatientId}
+                          onSelectPatient={handleSelectPatient}
+                          onStartConsultationForPatient={handleStartConsultationForPatient}
+                        />
+                      ) : currentRoute === 'settings' && !isReceptionist ? (
+                        <SettingsView />
+                      ) : null}
+                    </Suspense>
+                  </motion.div>
+                </AnimatePresence>
+              </ErrorBoundary>
+            </div>
+          </main>
+
+          {/* C) BOTTOM NAV BAR (inside glass window — static across route changes) */}
+          <BottomNav
+            currentRoute={activePatientId ? 'patients' : currentRoute}
+            onNavigate={handleNavigate}
+            onPrimaryAction={() => setShowWalkInModal(true)}
+          />
+        </motion.div>
       </div>
 
       {/* MODALS */}

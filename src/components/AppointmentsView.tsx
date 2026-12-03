@@ -4,13 +4,25 @@ import { api, subscribeToClinicRealtimeEvents } from '../lib/api';
 import { useLanguage } from '../context/LanguageContext';
 import { ScheduleAppointmentModal } from './ScheduleAppointmentModal';
 import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  getPageStaggerVariants,
+  getListContainerVariants,
+  getListRowVariants,
+  getDetailPanelVariants,
+  getModalVariants,
+  GlassCard,
+  AnimatedNumber,
+  GlassFilterTabs,
+  StatusPill,
+  GlassSkeleton
+} from '../lib/motion';
+import {
   Calendar,
   Clock,
-  User,
   Search,
-  Filter,
   CheckCircle2,
-  AlertCircle,
   XCircle,
   FileText,
   Eye,
@@ -36,6 +48,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
   onStartConsultationForPatient
 }) => {
   const { t } = useLanguage();
+  const reduced = useReducedMotion();
   const cachedAppts = api.appointments.getCachedList();
   const [appointments, setAppointments] = useState<Appointment[]>(() => cachedAppts);
   const [isLoading, setIsLoading] = useState(() => cachedAppts.length === 0);
@@ -43,6 +56,9 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [notificationMessage, setNotificationMessage] = useState<string | null>(null);
+  const [selectedPreviewId, setSelectedPreviewId] = useState<string | null>(
+    () => cachedAppts[0]?.id ?? null
+  );
 
   // Modals
   const [showScheduleModal, setShowScheduleModal] = useState(false);
@@ -54,15 +70,22 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
 
   const loadAppointments = () => {
     setIsLoading(true);
-    api.appointments.list()
-      .then(res => setAppointments(res.appointments))
+    api.appointments
+      .list()
+      .then(res => {
+        setAppointments(res.appointments);
+        setSelectedPreviewId(prev => {
+          if (prev && res.appointments.some(a => a.id === prev)) return prev;
+          return res.appointments[0]?.id ?? null;
+        });
+      })
       .catch(err => console.warn('Failed to load appointments:', err))
       .finally(() => setIsLoading(false));
   };
 
   useEffect(() => {
     loadAppointments();
-    const unsubscribe = subscribeToClinicRealtimeEvents((evt) => {
+    const unsubscribe = subscribeToClinicRealtimeEvents(evt => {
       if (evt.type === 'appointment:created' && evt.appointment) {
         const created = evt.appointment as Appointment;
         setAppointments(prev =>
@@ -140,8 +163,8 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
     if (viewingAppointment?.id === savedAppt.id) {
       setViewingAppointment(savedAppt);
     }
+    setSelectedPreviewId(savedAppt.id);
     loadAppointments();
-    // Auto-advance view to the appropriate tab
     if (savedAppt.date === todayStr) {
       setActiveTab('today');
     } else if (savedAppt.type === 'follow_up') {
@@ -161,11 +184,10 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
     try {
       const res = await api.appointments.update(apptId, { status: nextStatus });
       if (res.appointment) {
-        setAppointments(prev => prev.map(a => a.id === apptId ? res.appointment : a));
+        setAppointments(prev => prev.map(a => (a.id === apptId ? res.appointment : a)));
         if (viewingAppointment?.id === apptId) {
           setViewingAppointment(res.appointment);
         }
-        // Auto-advance view tab if moving to completed
         if (nextStatus === 'completed') {
           setActiveTab('completed');
           setNotificationMessage(`Appointment marked as completed. View advanced to Completed.`);
@@ -206,7 +228,6 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
 
   // Filtered list
   const filteredAppointments = appointments.filter(a => {
-    // Search query
     const matchesSearch =
       a.patientName.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
       a.patientCode.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
@@ -214,11 +235,8 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
       (a.instructions && a.instructions.toLowerCase().includes(searchQuery.toLowerCase().trim()));
 
     if (!matchesSearch) return false;
-
-    // Date picker
     if (selectedDate && a.date !== selectedDate) return false;
 
-    // Tab filters
     if (activeTab === 'today') {
       return a.date === todayStr && a.status !== 'cancelled';
     }
@@ -235,60 +253,49 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
     return true;
   });
 
+  const activePreviewAppt =
+    filteredAppointments.find(a => a.id === selectedPreviewId) ||
+    filteredAppointments[0] ||
+    null;
+
   // Metrics
   const todayCount = appointments.filter(a => a.date === todayStr && a.status !== 'cancelled').length;
-  const upcomingCount = appointments.filter(a => a.date > todayStr && a.status !== 'completed' && a.status !== 'cancelled').length;
-  const followUpsCount = appointments.filter(a => a.type === 'follow_up' && a.status !== 'cancelled').length;
+  const upcomingCount = appointments.filter(
+    a => a.date > todayStr && a.status !== 'completed' && a.status !== 'cancelled'
+  ).length;
+  const followUpsCount = appointments.filter(
+    a => a.type === 'follow_up' && a.status !== 'cancelled'
+  ).length;
   const completedCount = appointments.filter(a => a.status === 'completed').length;
 
   const getStatusBadge = (status: AppointmentStatus) => {
     switch (status) {
       case 'scheduled':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full">
-            <Clock className="w-3 h-3" /> Scheduled
-          </span>
-        );
+        return <StatusPill tone="amber" label="Scheduled" />;
       case 'checked_in':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full">
-            <CheckCircle2 className="w-3 h-3" /> Checked In
-          </span>
-        );
+        return <StatusPill tone="blue" label="Checked In" />;
       case 'in_progress':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-300 px-2 py-0.5 rounded-full">
-            In Consultation
-          </span>
-        );
+        return <StatusPill tone="green" pulseDot label="In Consultation" />;
       case 'completed':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
-            <CheckCircle2 className="w-3 h-3" /> Completed
-          </span>
-        );
+        return <StatusPill tone="green" label="Completed" />;
       case 'cancelled':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">
-            <XCircle className="w-3 h-3" /> Cancelled
-          </span>
-        );
+        return <StatusPill tone="pink" label="Cancelled" />;
       default:
         return null;
     }
   };
 
-  // "2026-10-21" → "21 Oct 2026"
   const fmtDate = (d: string) => {
     const x = new Date(`${d}T00:00:00`);
-    return isNaN(x.getTime()) ? d : x.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    return isNaN(x.getTime())
+      ? d
+      : x.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   const getRelativeDateBadge = (dateStr: string, status?: string) => {
-    // Finished visits are never "overdue"
     if (status === 'completed' || status === 'cancelled' || status === 'no_show') return null;
     if (dateStr === todayStr) {
-      return <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md">Today</span>;
+      return <StatusPill tone="green" label="Today" />;
     }
     const today = new Date(todayStr);
     const target = new Date(dateStr);
@@ -296,152 +303,179 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
     if (diffDays === 1) {
-      return <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">Tomorrow</span>;
+      return <StatusPill tone="blue" label="Tomorrow" />;
     }
     if (diffDays > 1 && diffDays <= 7) {
-      return <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">In {diffDays} days</span>;
+      return <StatusPill tone="neutral" label={`In ${diffDays} days`} />;
     }
     if (diffDays < 0) {
-      return <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">Overdue ({Math.abs(diffDays)}d)</span>;
+      return <StatusPill tone="pink" label={`Overdue (${Math.abs(diffDays)}d)`} />;
     }
-    return <span className="text-[10px] font-medium text-slate-400 font-mono">{dateStr}</span>;
+    return <span className="text-[10px] font-medium text-white/40 font-mono">{dateStr}</span>;
   };
 
+  const staggerVariants = getPageStaggerVariants(reduced);
+  const listContainerVariants = getListContainerVariants(reduced);
+  const listRowVariants = getListRowVariants(reduced);
+  const detailPanelVariants = getDetailPanelVariants(reduced);
+  const modalVariants = getModalVariants(reduced);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-150">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <motion.div
+      variants={staggerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-5 text-white"
+    >
+      {/* Top Header Card */}
+      <GlassCard className="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <span>{t('appointments')}</span>
-            <span className="text-xs font-semibold bg-teal-50 text-teal-900 border border-teal-200 px-2.5 py-0.5 rounded-full">
-              Follow-up & Visits
-            </span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl font-semibold text-white tracking-tight">
+              {t('appointments')}
+            </h1>
+            <StatusPill tone="blue" label="Follow-up & Visits" />
+          </div>
+          <p className="text-xs text-white/55 mt-1">
             Appointments and follow-up dates synchronized from clinical consultations
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
+          <motion.button
             type="button"
             onClick={handleSendReminders}
             disabled={isSendingReminders}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+            whileHover={reduced ? undefined : { scale: 1.03 }}
+            whileTap={reduced ? undefined : { scale: 0.95 }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 rounded-xl text-xs font-semibold transition cursor-pointer shrink-0 disabled:opacity-60"
             title="Dispatch automated WhatsApp reminders for scheduled appointments"
           >
             {isSendingReminders ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-700" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#34D399]" />
             ) : (
-              <Bell className="w-3.5 h-3.5 text-teal-700" />
+              <Bell className="w-3.5 h-3.5 text-[#34D399]" />
             )}
             <span>Send WhatsApp Reminders</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             onClick={() => setShowScheduleModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer shrink-0"
+            whileHover={reduced ? undefined : { scale: 1.03 }}
+            whileTap={reduced ? undefined : { scale: 0.95 }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_8px_20px_rgba(59,91,255,0.35)] transition cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Schedule Appointment</span>
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </GlassCard>
 
-      {notificationMessage && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center justify-between animate-in fade-in duration-200">
-          <span className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            {notificationMessage}
+      <AnimatePresence>
+        {notificationMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="p-3.5 bg-[#34D399]/15 border border-[#34D399]/35 text-[#34D399] text-xs rounded-2xl flex items-center justify-between"
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              {notificationMessage}
+            </span>
+            <button
+              type="button"
+              onClick={() => setNotificationMessage(null)}
+              className="text-white/60 hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Metrics Row (Count-up KPIs) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <GlassCard className="p-5">
+          <span className="text-xs font-medium text-white/40 uppercase tracking-wider block">
+            Today
           </span>
-          <button type="button" onClick={() => setNotificationMessage(null)} className="text-emerald-700 hover:text-emerald-900">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* Metrics Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Today</span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-bold text-slate-900">{todayCount}</span>
-            <span className="text-xs font-semibold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">Active</span>
+          <div className="flex items-baseline justify-between mt-2">
+            <span className="text-4xl font-semibold text-white">
+              <AnimatedNumber value={todayCount} />
+            </span>
+            <StatusPill tone="green" label="Active" />
           </div>
-        </div>
+        </GlassCard>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Upcoming</span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-bold text-slate-900">{upcomingCount}</span>
-            <span className="text-xs font-medium text-slate-500">Next 30 days</span>
+        <GlassCard className="p-5">
+          <span className="text-xs font-medium text-white/40 uppercase tracking-wider block">
+            Upcoming
+          </span>
+          <div className="flex items-baseline justify-between mt-2">
+            <span className="text-4xl font-semibold text-white">
+              <AnimatedNumber value={upcomingCount} />
+            </span>
+            <StatusPill tone="blue" label="Next 30d" />
           </div>
-        </div>
+        </GlassCard>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Follow-ups</span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-bold text-slate-900">{followUpsCount}</span>
-            <span className="text-xs font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md">From visits</span>
+        <GlassCard className="p-5">
+          <span className="text-xs font-medium text-white/40 uppercase tracking-wider block">
+            Follow-ups
+          </span>
+          <div className="flex items-baseline justify-between mt-2">
+            <span className="text-4xl font-semibold text-white">
+              <AnimatedNumber value={followUpsCount} />
+            </span>
+            <StatusPill tone="amber" label="From visits" />
           </div>
-        </div>
+        </GlassCard>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Completed</span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-bold text-slate-900">{completedCount}</span>
-            <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md">Fulfilled</span>
+        <GlassCard className="p-5">
+          <span className="text-xs font-medium text-white/40 uppercase tracking-wider block">
+            Completed
+          </span>
+          <div className="flex items-baseline justify-between mt-2">
+            <span className="text-4xl font-semibold text-white">
+              <AnimatedNumber value={completedCount} />
+            </span>
+            <StatusPill tone="green" label="Fulfilled" />
           </div>
-        </div>
+        </GlassCard>
       </div>
 
       {/* Filter Tabs & Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          {/* Tab buttons */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 text-xs">
-            {[
-              { id: 'all', label: 'All', count: appointments.length },
-              { id: 'today', label: 'Today', count: todayCount },
-              { id: 'upcoming', label: 'Upcoming', count: upcomingCount },
-              { id: 'follow_ups', label: 'Follow-ups', count: followUpsCount },
-              { id: 'completed', label: 'Completed', count: completedCount }
-            ].map(tab => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id as FilterTab)}
-                className={`px-3 py-1.5 rounded-xl font-semibold transition-colors shrink-0 flex items-center gap-1.5 ${
-                  activeTab === tab.id
-                    ? 'bg-teal-800 text-white shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                  activeTab === tab.id ? 'bg-teal-900 text-teal-200' : 'bg-slate-200/80 text-slate-600'
-                }`}>
-                  {tab.count}
-                </span>
-              </button>
-            ))}
+      <GlassCard className="p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div className="overflow-x-auto scrollbar-none">
+            <GlassFilterTabs<FilterTab>
+              layoutGroupId="appointments-tabs"
+              activeTab={activeTab}
+              onChange={setActiveTab}
+              tabs={[
+                { id: 'all', label: 'All', count: appointments.length },
+                { id: 'today', label: 'Today', count: todayCount },
+                { id: 'upcoming', label: 'Upcoming', count: upcomingCount },
+                { id: 'follow_ups', label: 'Follow-ups', count: followUpsCount },
+                { id: 'completed', label: 'Completed', count: completedCount }
+              ]}
+            />
           </div>
 
-          {/* Date Picker filter */}
           <div className="flex items-center gap-2 shrink-0">
             <input
               type="date"
               value={selectedDate}
               onChange={e => setSelectedDate(e.target.value)}
-              className="text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-1 focus:ring-teal-500 font-medium text-slate-700"
+              className="text-xs px-3 py-1.5 bg-white/[0.06] border border-white/10 rounded-xl text-white focus:outline-none focus:border-white/30"
             />
             {selectedDate && (
               <button
                 type="button"
                 onClick={() => setSelectedDate('')}
-                className="text-xs text-slate-400 hover:text-slate-600 p-1"
+                className="text-xs text-white/50 hover:text-white px-2 py-1 cursor-pointer"
                 title="Clear date filter"
               >
                 Clear
@@ -450,9 +484,8 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
           </div>
         </div>
 
-        {/* Search input */}
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
           <input
             type="text"
             placeholder="Search by patient name, patient code, 10-digit mobile number, or clinical instruction..."
@@ -464,474 +497,667 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
               }
               setSearchQuery(val);
             }}
-            className="w-full text-xs pl-9 pr-12 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white transition-all text-slate-800"
+            className="w-full text-xs pl-9 pr-12 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-white/30 focus:bg-white/[0.10] transition"
           />
           {/^\d+$/.test(searchQuery) && searchQuery.length > 0 && (
-            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-white/40 pointer-events-none">
               {searchQuery.length}/10
             </span>
           )}
         </div>
-      </div>
+      </GlassCard>
 
-      {/* Appointments List */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center text-slate-400 text-xs">
-            <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            Loading appointments and follow-up schedules...
-          </div>
-        ) : filteredAppointments.length === 0 ? (
-          <div className="p-12 text-center text-slate-500 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mx-auto shadow-2xs">
-              <Calendar className="w-6 h-6" />
+      {/* Main Split: Appointments List (Left) + Solid White Preview Panel (Right, Section 3.7) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <GlassCard
+          noPadding
+          className={`${
+            activePreviewAppt ? 'lg:col-span-8' : 'lg:col-span-12'
+          } overflow-hidden`}
+        >
+          {isLoading ? (
+            <div className="p-6 space-y-3">
+              <GlassSkeleton className="h-16 w-full rounded-xl" />
+              <GlassSkeleton className="h-16 w-full rounded-xl" />
+              <GlassSkeleton className="h-16 w-full rounded-xl" />
             </div>
-            <p className="text-sm font-bold text-slate-700">{t('noAppointments')}</p>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              Appointments and follow-ups scheduled during clinical consultations automatically appear here.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {filteredAppointments.map(appt => (
-              <div
-                key={appt.id}
-                className="p-4 sm:p-5 hover:bg-slate-50/70 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+          ) : filteredAppointments.length === 0 ? (
+            <div className="p-12 text-center text-white/60 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-white/[0.06] border border-white/10 text-white/70 flex items-center justify-center mx-auto">
+                <Calendar className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-semibold text-white">{t('noAppointments')}</p>
+              <p className="text-xs text-white/45 max-w-sm mx-auto">
+                Appointments and follow-ups scheduled during clinical consultations automatically appear here.
+              </p>
+            </div>
+          ) : (
+            <AnimatePresence mode="popLayout">
+              <motion.div
+                key={`appts-list-${activeTab}-${selectedDate}`}
+                variants={listContainerVariants}
+                initial="hidden"
+                animate="visible"
+                className="divide-y divide-white/10"
               >
-                {/* Left Patient & Date Details - Clicking on patient redirects to patient's details page */}
-                <div className="flex items-start gap-3.5 flex-1 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onSelectPatient(appt.patientId)}
-                    title="Click to view patient details"
-                    className="w-11 h-11 rounded-2xl bg-teal-100/70 text-teal-900 font-bold text-sm flex items-center justify-center shrink-0 border border-teal-200 hover:bg-teal-200 hover:scale-105 transition-all cursor-pointer group shadow-2xs"
-                  >
-                    <span>{appt.patientName.charAt(0).toUpperCase()}</span>
-                  </button>
+                {filteredAppointments.map(appt => {
+                  const isSelected = activePreviewAppt?.id === appt.id;
+                  return (
+                    <motion.div
+                      key={appt.id}
+                      variants={listRowVariants}
+                      layout
+                      onMouseEnter={() => setSelectedPreviewId(appt.id)}
+                      className={`p-4 sm:p-5 transition-colors duration-120 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                        isSelected ? 'bg-white/[0.08]' : 'hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      {/* Left Patient & Date Details */}
+                      <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => onSelectPatient(appt.patientId)}
+                          title="Click to view patient details"
+                          className="w-11 h-11 rounded-2xl bg-[#3B5BFF]/20 border border-[#3B5BFF]/40 text-[#7C93FF] font-semibold text-sm flex items-center justify-center shrink-0 hover:bg-[#3B5BFF] hover:text-white transition-all cursor-pointer"
+                        >
+                          <span>{appt.patientName.charAt(0).toUpperCase()}</span>
+                        </button>
 
-                  <div className="space-y-1 min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => onSelectPatient(appt.patientId)}
-                        title="Click to view patient details"
-                        className="text-sm font-bold text-slate-900 hover:text-teal-800 hover:underline transition-colors tracking-tight text-left cursor-pointer flex items-center gap-1 group"
-                      >
-                        <span>{appt.patientName}</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-teal-600 opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </button>
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <button
+                              type="button"
+                              onClick={() => onSelectPatient(appt.patientId)}
+                              title="Click to view patient details"
+                              className="text-sm font-semibold text-white hover:text-[#7C93FF] transition-colors tracking-tight text-left cursor-pointer flex items-center gap-1 group"
+                            >
+                              <span>{appt.patientName}</span>
+                              <ArrowRight className="w-3.5 h-3.5 text-[#7C93FF] opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </button>
 
-                      <button
-                        type="button"
-                        onClick={() => onSelectPatient(appt.patientId)}
-                        title="Click to view patient details"
-                        className="font-mono text-[10px] text-teal-800 bg-teal-50 hover:bg-teal-100 px-1.5 py-0.5 rounded font-semibold border border-teal-200/80 transition-colors cursor-pointer"
-                      >
-                        {appt.patientCode}
-                      </button>
+                            <button
+                              type="button"
+                              onClick={() => onSelectPatient(appt.patientId)}
+                              title="Click to view patient details"
+                              className="font-mono text-[10px] text-[#34D399] bg-[#34D399]/15 px-1.5 py-0.5 rounded font-semibold border border-[#34D399]/30 transition-colors cursor-pointer"
+                            >
+                              {appt.patientCode}
+                            </button>
 
-                      {getStatusBadge(appt.status)}
-                      <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full capitalize">
-                        {appt.type.replace('_', ' ')}
-                      </span>
-                      {appt.status === 'scheduled' && appt.patientResponse === 'confirmed' && (
-                        <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
-                          Confirmed on WhatsApp
-                        </span>
-                      )}
-                      {appt.status === 'scheduled' && appt.patientResponse === 'reschedule_requested' && (
-                        <span className="text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full">
-                          Wants to reschedule
-                        </span>
-                      )}
-                      {appt.status === 'scheduled' && !appt.patientResponse && appt.reminderSentAt && (
-                        <span className="text-[10px] font-semibold bg-slate-50 text-slate-500 border border-slate-200 px-2 py-0.5 rounded-full">
-                          Reminder sent
-                        </span>
-                      )}
-                    </div>
+                            {getStatusBadge(appt.status)}
 
-                    <div className="flex items-center gap-3 text-xs text-slate-500 font-medium flex-wrap">
-                      <span className="flex items-center gap-1 text-slate-700 font-semibold">
-                        <Calendar className="w-3.5 h-3.5 text-teal-700" />
-                        {fmtDate(appt.date)}
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        {appt.time || '10:00 AM'}
-                      </span>
-                      {!['completed', 'cancelled', 'no_show'].includes(appt.status) && <span>•</span>}
-                      {getRelativeDateBadge(appt.date, appt.status)}
-                      {appt.patientMobile && (
-                        <>
-                          <span>•</span>
-                          <span className="flex items-center gap-1">
-                            <Phone className="w-3 h-3 text-slate-400" />
-                            {appt.patientMobile}
-                          </span>
-                        </>
-                      )}
-                    </div>
+                            <span className="text-[10px] font-medium bg-white/[0.08] text-white/75 px-2 py-0.5 rounded-full capitalize">
+                              {appt.type.replace('_', ' ')}
+                            </span>
 
-                    {/* Instructions & Originating Consultation note */}
-                    {appt.instructions && (
-                      <div className="mt-1.5 p-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs text-slate-700 flex items-start gap-2">
-                        <FileText className="w-3.5 h-3.5 text-teal-700 shrink-0 mt-0.5" />
-                        <span className="text-[11px] leading-relaxed">
-                          <strong>Instructions:</strong> {appt.instructions}
-                        </span>
+                            {appt.status === 'scheduled' && appt.patientResponse === 'confirmed' && (
+                              <StatusPill tone="green" label="Confirmed on WhatsApp" />
+                            )}
+                            {appt.status === 'scheduled' &&
+                              appt.patientResponse === 'reschedule_requested' && (
+                                <StatusPill tone="amber" label="Wants to reschedule" />
+                              )}
+                            {appt.status === 'scheduled' &&
+                              !appt.patientResponse &&
+                              appt.reminderSentAt && (
+                                <StatusPill tone="neutral" label="Reminder sent" />
+                              )}
+                          </div>
+
+                          <div className="flex items-center gap-2.5 text-xs text-white/55 font-medium flex-wrap">
+                            <span className="flex items-center gap-1 text-white/85 font-semibold">
+                              <Calendar className="w-3.5 h-3.5 text-[#7C93FF]" />
+                              {fmtDate(appt.date)}
+                            </span>
+                            <span>·</span>
+                            <span className="flex items-center gap-1 tabular-nums">
+                              <Clock className="w-3.5 h-3.5 text-white/40" />
+                              {appt.time || '10:00 AM'}
+                            </span>
+                            {!['completed', 'cancelled', 'no_show'].includes(appt.status) && (
+                              <span>·</span>
+                            )}
+                            {getRelativeDateBadge(appt.date, appt.status)}
+                            {appt.patientMobile && (
+                              <>
+                                <span>·</span>
+                                <span className="flex items-center gap-1 tabular-nums">
+                                  <Phone className="w-3 h-3 text-white/40" />
+                                  {appt.patientMobile}
+                                </span>
+                              </>
+                            )}
+                          </div>
+
+                          {appt.instructions && (
+                            <div className="mt-1.5 p-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-white/80 flex items-start gap-2">
+                              <FileText className="w-3.5 h-3.5 text-[#34D399] shrink-0 mt-0.5" />
+                              <span className="text-[11px] leading-relaxed">
+                                <strong className="text-white">Instructions:</strong>{' '}
+                                {appt.instructions}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    )}
+
+                      {/* Right Actions Bar */}
+                      <div className="flex items-center gap-1.5 self-end md:self-center shrink-0 flex-wrap">
+                        {appt.status === 'scheduled' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateStatus(appt.id, 'checked_in')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#3B5BFF]/20 hover:bg-[#3B5BFF] border border-[#3B5BFF]/40 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                            title="Advance patient to checked-in status"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Check In</span>
+                          </button>
+                        )}
+                        {appt.status === 'checked_in' && (
+                          <button
+                            type="button"
+                            onClick={() => handleStartVisit(appt)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+                            title={
+                              onStartConsultationForPatient
+                                ? 'Advance to active consultation'
+                                : 'Open patient chart'
+                            }
+                          >
+                            <Stethoscope className="w-3.5 h-3.5" />
+                            <span>
+                              {onStartConsultationForPatient ? 'Start Visit' : 'Open Chart'}
+                            </span>
+                          </button>
+                        )}
+                        {appt.status === 'in_progress' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateStatus(appt.id, 'completed')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#34D399]/20 hover:bg-[#34D399]/35 border border-[#34D399]/40 text-[#34D399] rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                            title="Mark appointment fulfilled and advance view to Completed"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Complete</span>
+                          </button>
+                        )}
+
+                        {appt.status !== 'completed' && (
+                          <button
+                            type="button"
+                            onClick={() => setReschedulingAppointment(appt)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/85 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                            title="Reschedule appointment date or time"
+                          >
+                            <Calendar className="w-3.5 h-3.5 text-[#7C93FF]" />
+                            <span>Reschedule</span>
+                          </button>
+                        )}
+
+                        {(appt.status === 'scheduled' || appt.status === 'checked_in') && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateStatus(appt.id, 'cancelled')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                            title="Cancel appointment"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>Cancel</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setViewingAppointment(appt)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/85 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                          title="View appointment details"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#34D399]" />
+                          <span>View</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setDeleteConfirmAppt(appt)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#F43F5E]/15 hover:bg-[#F43F5E]/25 border border-[#F43F5E]/30 text-[#F43F5E] rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                          title="Delete appointment"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
+          )}
+        </GlassCard>
+
+        {/* Right Solid White Detail Panel (Section 3.7) */}
+        <AnimatePresence mode="wait">
+          {activePreviewAppt && (
+            <motion.aside
+              key={activePreviewAppt.id}
+              variants={detailPanelVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="lg:col-span-4 space-y-3"
+            >
+              <div className="bg-white text-neutral-900 rounded-2xl p-6 shadow-2xl border border-white/20 space-y-4">
+                <div className="flex items-start justify-between gap-3 pb-4 border-b border-neutral-100">
+                  <div>
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-400 block">
+                      APPT #{activePreviewAppt.id.slice(0, 8)} · {activePreviewAppt.patientCode}
+                    </span>
+                    <h3 className="text-lg font-bold text-neutral-900 mt-0.5">
+                      {activePreviewAppt.patientName}
+                    </h3>
+                    <p className="text-xs text-neutral-500 mt-0.5 capitalize">
+                      {activePreviewAppt.type.replace('_', ' ')} visit
+                    </p>
                   </div>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold capitalize ${
+                      activePreviewAppt.status === 'completed'
+                        ? 'bg-emerald-500/15 text-emerald-700'
+                        : activePreviewAppt.status === 'cancelled'
+                        ? 'bg-rose-500/15 text-rose-700'
+                        : 'bg-blue-500/15 text-blue-700'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        activePreviewAppt.status === 'completed'
+                          ? 'bg-emerald-500'
+                          : activePreviewAppt.status === 'cancelled'
+                          ? 'bg-rose-500'
+                          : 'bg-blue-500'
+                      }`}
+                    />
+                    {activePreviewAppt.status.replace('_', ' ')}
+                  </span>
                 </div>
 
-                {/* Right Actions Bar - Workflow progression & options */}
-                <div className="flex items-center gap-1.5 self-end md:self-center shrink-0 flex-wrap">
-                  {/* Step / Status Advancement Button */}
-                  {appt.status === 'scheduled' && (
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateStatus(appt.id, 'checked_in')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                      title="Advance patient to checked-in status"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Check In</span>
-                    </button>
+                <div className="space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between py-1.5 border-b border-neutral-100">
+                    <span className="text-neutral-500">Scheduled Date</span>
+                    <span className="font-semibold text-neutral-900">
+                      {fmtDate(activePreviewAppt.date)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between py-1.5 border-b border-neutral-100">
+                    <span className="text-neutral-500">Time Slot</span>
+                    <span className="font-mono font-semibold text-neutral-900 tabular-nums">
+                      {activePreviewAppt.time || '10:00 AM'}
+                    </span>
+                  </div>
+                  {activePreviewAppt.patientMobile && (
+                    <div className="flex items-center justify-between py-1.5 border-b border-neutral-100">
+                      <span className="text-neutral-500">Mobile</span>
+                      <span className="font-mono font-semibold text-neutral-900 tabular-nums">
+                        {activePreviewAppt.patientMobile}
+                      </span>
+                    </div>
                   )}
-                  {appt.status === 'checked_in' && (
-                    <button
-                      type="button"
-                      onClick={() => handleStartVisit(appt)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                      title={
-                        onStartConsultationForPatient
-                          ? 'Advance to active consultation'
-                          : 'Open patient chart'
-                      }
-                    >
-                      <Stethoscope className="w-3.5 h-3.5 text-teal-200" />
-                      <span>{onStartConsultationForPatient ? 'Start Visit' : 'Open Chart'}</span>
-                    </button>
+                  {activePreviewAppt.instructions && (
+                    <div className="pt-1">
+                      <span className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block mb-1">
+                        Instructions
+                      </span>
+                      <div className="p-3 rounded-xl bg-neutral-50 border border-neutral-200/80 text-neutral-800">
+                        {activePreviewAppt.instructions}
+                      </div>
+                    </div>
                   )}
-                  {appt.status === 'in_progress' && (
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateStatus(appt.id, 'completed')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                      title="Mark appointment fulfilled and advance view to Completed"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Complete</span>
-                    </button>
-                  )}
-
-                  {/* Reschedule Appointment Button */}
-                  {appt.status !== 'completed' && (
-                    <button
-                      type="button"
-                      onClick={() => setReschedulingAppointment(appt)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-900 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                      title="Reschedule appointment date or time"
-                    >
-                      <Calendar className="w-3.5 h-3.5 text-teal-700" />
-                      <span>Reschedule</span>
-                    </button>
-                  )}
-
-                  {/* Cancel Appointment Button */}
-                  {(appt.status === 'scheduled' || appt.status === 'checked_in') && (
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateStatus(appt.id, 'cancelled')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-amber-50 border border-amber-200 hover:border-amber-300 text-amber-800 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                      title="Cancel appointment"
-                    >
-                      <XCircle className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Cancel</span>
-                    </button>
-                  )}
-
-                  {/* View Appointment Button */}
-                  <button
-                    type="button"
-                    onClick={() => setViewingAppointment(appt)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                    title="View appointment details"
-                  >
-                    <Eye className="w-3.5 h-3.5 text-teal-700" />
-                    <span>View</span>
-                  </button>
-
-                  {/* Delete Appointment Button */}
-                  <button
-                    type="button"
-                    onClick={() => setDeleteConfirmAppt(appt)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-rose-50 border border-rose-200 hover:border-rose-300 text-rose-700 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                    title="Delete appointment"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                    <span>Delete</span>
-                  </button>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+
+              <motion.div
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                transition={{ delay: 0.08, duration: 0.22 }}
+                className="grid grid-cols-3 gap-2"
+              >
+                {activePreviewAppt.status === 'scheduled' ? (
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateStatus(activePreviewAppt.id, 'checked_in')}
+                    className="py-2.5 px-3 rounded-xl bg-[#22C55E] hover:brightness-110 text-neutral-950 font-semibold text-xs flex items-center justify-center gap-1 shadow-lg transition cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Check In</span>
+                  </button>
+                ) : activePreviewAppt.status === 'checked_in' ? (
+                  <button
+                    type="button"
+                    onClick={() => handleStartVisit(activePreviewAppt)}
+                    className="py-2.5 px-3 rounded-xl bg-[#22C55E] hover:brightness-110 text-neutral-950 font-semibold text-xs flex items-center justify-center gap-1 shadow-lg transition cursor-pointer"
+                  >
+                    <Stethoscope className="w-3.5 h-3.5" />
+                    <span>Start</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateStatus(activePreviewAppt.id, 'completed')}
+                    className="py-2.5 px-3 rounded-xl bg-[#22C55E] hover:brightness-110 text-neutral-950 font-semibold text-xs flex items-center justify-center gap-1 shadow-lg transition cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Complete</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setReschedulingAppointment(activePreviewAppt)}
+                  className="py-2.5 px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+                >
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Reschedule</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onSelectPatient(activePreviewAppt.patientId)}
+                  className="py-2.5 px-3 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+                >
+                  <span>Profile</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </motion.div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* 1. View Appointment Modal */}
-      {viewingAppointment && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150">
-            {/* Modal Header */}
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-teal-100/70 text-teal-800 flex items-center justify-center">
-                  <Calendar className="w-5 h-5 text-teal-700" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-base">Appointment Details</h3>
-                  <p className="text-xs text-slate-500">ID: {viewingAppointment.id}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewingAppointment(null)}
-                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-6 space-y-5 text-xs">
-              {/* Patient Banner with Redirect Button */}
-              <div className="p-4 bg-teal-50/70 border border-teal-200/80 rounded-2xl flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-teal-800 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
-                    {viewingAppointment.patientName.charAt(0).toUpperCase()}
+      <AnimatePresence>
+        {viewingAppointment && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setViewingAppointment(null)}
+          >
+            <motion.div
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onClick={e => e.stopPropagation()}
+              className="glass-window max-w-lg w-full overflow-hidden text-white"
+            >
+              <div className="p-6 border-b border-white/10 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#3B5BFF]/20 border border-[#3B5BFF]/40 text-[#7C93FF] flex items-center justify-center">
+                    <Calendar className="w-5 h-5" />
                   </div>
-                  <div className="min-w-0">
-                    <h4 className="font-bold text-slate-900 text-sm truncate">
-                      {viewingAppointment.patientName}
-                    </h4>
-                    <div className="flex items-center gap-2 text-slate-600 font-mono text-[11px]">
-                      <span>{viewingAppointment.patientCode}</span>
-                      {viewingAppointment.patientMobile && (
-                        <span>• {viewingAppointment.patientMobile}</span>
-                      )}
+                  <div>
+                    <h3 className="font-semibold text-white text-base">Appointment Details</h3>
+                    <p className="text-xs text-white/45">ID: {viewingAppointment.id}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setViewingAppointment(null)}
+                  className="text-white/50 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4 text-xs">
+                <div className="p-4 bg-white/[0.06] border border-white/10 rounded-2xl flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#3B5BFF] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                      {viewingAppointment.patientName.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="font-semibold text-white text-sm truncate">
+                        {viewingAppointment.patientName}
+                      </h4>
+                      <div className="flex items-center gap-2 text-white/60 font-mono text-[11px]">
+                        <span>{viewingAppointment.patientCode}</span>
+                        {viewingAppointment.patientMobile && (
+                          <span>· {viewingAppointment.patientMobile}</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const pid = viewingAppointment.patientId;
+                      setViewingAppointment(null);
+                      onSelectPatient(pid);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+                  >
+                    <span>Patient Profile</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3.5 bg-white/[0.05] border border-white/10 rounded-xl space-y-1">
+                    <span className="text-[10px] uppercase font-semibold text-white/40 block tracking-wider">
+                      Date
+                    </span>
+                    <div className="flex items-center gap-1.5 font-semibold text-white text-sm">
+                      <Calendar className="w-4 h-4 text-[#7C93FF]" />
+                      <span>{fmtDate(viewingAppointment.date)}</span>
+                    </div>
+                    <div className="pt-0.5">
+                      {getRelativeDateBadge(viewingAppointment.date, viewingAppointment.status)}
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 bg-white/[0.05] border border-white/10 rounded-xl space-y-1">
+                    <span className="text-[10px] uppercase font-semibold text-white/40 block tracking-wider">
+                      Time
+                    </span>
+                    <div className="flex items-center gap-1.5 font-semibold text-white text-sm">
+                      <Clock className="w-4 h-4 text-[#34D399]" />
+                      <span>{viewingAppointment.time || '10:00 AM'}</span>
+                    </div>
+                    <div className="pt-0.5">
+                      <span className="text-[10px] font-medium text-white/55 capitalize">
+                        Type: {viewingAppointment.type.replace('_', ' ')}
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    const pid = viewingAppointment.patientId;
-                    setViewingAppointment(null);
-                    onSelectPatient(pid);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
-                >
-                  <span>Patient Profile</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {/* Appointment Schedule Details */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Date</span>
-                  <div className="flex items-center gap-1.5 font-bold text-slate-800 text-sm">
-                    <Calendar className="w-4 h-4 text-teal-700" />
-                    <span>{fmtDate(viewingAppointment.date)}</span>
-                  </div>
-                  <div className="pt-0.5">
-                    {getRelativeDateBadge(viewingAppointment.date, viewingAppointment.status)}
-                  </div>
-                </div>
-
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Time</span>
-                  <div className="flex items-center gap-1.5 font-bold text-slate-800 text-sm">
-                    <Clock className="w-4 h-4 text-teal-700" />
-                    <span>{viewingAppointment.time || '10:00 AM'}</span>
-                  </div>
-                  <div className="pt-0.5">
-                    <span className="text-[10px] font-semibold text-slate-500 capitalize">
-                      Type: {viewingAppointment.type.replace('_', ' ')}
+                <div className="p-3.5 bg-white/[0.05] border border-white/10 rounded-xl flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase font-semibold text-white/40 block tracking-wider mb-1">
+                      Status
                     </span>
+                    {getStatusBadge(viewingAppointment.status)}
                   </div>
+                  {viewingAppointment.createdAt && (
+                    <div className="text-right text-[11px] text-white/45">
+                      <span className="block font-medium">Created</span>
+                      <span>
+                        {new Date(viewingAppointment.createdAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric'
+                        })}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              </div>
 
-              {/* Status */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider mb-1">Status</span>
-                  {getStatusBadge(viewingAppointment.status)}
-                </div>
-                {viewingAppointment.createdAt && (
-                  <div className="text-right text-[11px] text-slate-400">
-                    <span className="block font-medium">Created</span>
-                    <span>{new Date(viewingAppointment.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                {viewingAppointment.instructions && (
+                  <div className="p-3.5 bg-white/[0.05] border border-white/10 rounded-xl space-y-1">
+                    <span className="text-[10px] uppercase font-semibold text-white/40 block tracking-wider">
+                      Doctor&apos;s Instructions
+                    </span>
+                    <p className="text-white/85 text-xs leading-relaxed whitespace-pre-wrap">
+                      {viewingAppointment.instructions}
+                    </p>
+                  </div>
+                )}
+
+                {viewingAppointment.notes && (
+                  <div className="p-3.5 bg-white/[0.05] border border-white/10 rounded-xl space-y-1">
+                    <span className="text-[10px] uppercase font-semibold text-white/40 block tracking-wider">
+                      Additional Notes
+                    </span>
+                    <p className="text-white/70 text-xs italic">{viewingAppointment.notes}</p>
                   </div>
                 )}
               </div>
 
-              {/* Clinical Instructions / Notes */}
-              {viewingAppointment.instructions && (
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
-                    Doctor&apos;s Instructions
-                  </span>
-                  <p className="text-slate-700 text-xs leading-relaxed whitespace-pre-wrap">
-                    {viewingAppointment.instructions}
-                  </p>
-                </div>
-              )}
-
-              {viewingAppointment.notes && (
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
-                    Additional Notes
-                  </span>
-                  <p className="text-slate-600 text-xs italic">
-                    {viewingAppointment.notes}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = viewingAppointment;
-                    setViewingAppointment(null);
-                    setDeleteConfirmAppt(target);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-rose-700 hover:bg-rose-50 rounded-xl font-semibold border border-rose-200 hover:border-rose-300 transition-colors text-xs"
-                >
-                  <Trash2 className="w-4 h-4 text-rose-600" />
-                  <span>Delete</span>
-                </button>
-
-                {(viewingAppointment.status === 'scheduled' ||
-                  viewingAppointment.status === 'checked_in') && (
-                  <button
-                    type="button"
-                    onClick={() => handleUpdateStatus(viewingAppointment.id, 'cancelled')}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-amber-800 hover:bg-amber-50 rounded-xl font-semibold border border-amber-200 hover:border-amber-300 transition-colors text-xs"
-                  >
-                    <XCircle className="w-4 h-4 text-amber-600" />
-                    <span>Cancel Appointment</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap">
-                {viewingAppointment.status !== 'completed' && (
+              <div className="p-4 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       const target = viewingAppointment;
                       setViewingAppointment(null);
-                      setReschedulingAppointment(target);
+                      setDeleteConfirmAppt(target);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 rounded-xl text-xs font-semibold shadow-2xs transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-[#F43F5E] hover:bg-[#F43F5E]/15 rounded-xl font-semibold border border-[#F43F5E]/30 transition-colors text-xs cursor-pointer"
                   >
-                    <Calendar className="w-3.5 h-3.5 text-teal-700" />
-                    <span>Reschedule</span>
+                    <Trash2 className="w-4 h-4" />
+                    <span>Delete</span>
                   </button>
-                )}
-                {viewingAppointment.status === 'scheduled' && (
+
+                  {(viewingAppointment.status === 'scheduled' ||
+                    viewingAppointment.status === 'checked_in') && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateStatus(viewingAppointment.id, 'cancelled')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-amber-300 hover:bg-amber-400/15 rounded-xl font-semibold border border-amber-400/30 transition-colors text-xs cursor-pointer"
+                    >
+                      <XCircle className="w-4 h-4" />
+                      <span>Cancel Appointment</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  {viewingAppointment.status !== 'completed' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = viewingAppointment;
+                        setViewingAppointment(null);
+                        setReschedulingAppointment(target);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-white/[0.08] hover:bg-white/[0.15] text-white border border-white/15 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Calendar className="w-3.5 h-3.5 text-[#7C93FF]" />
+                      <span>Reschedule</span>
+                    </button>
+                  )}
+                  {viewingAppointment.status === 'scheduled' && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateStatus(viewingAppointment.id, 'checked_in')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Advance to Checked In</span>
+                    </button>
+                  )}
+                  {viewingAppointment.status === 'checked_in' && (
+                    <button
+                      type="button"
+                      onClick={() => handleStartVisit(viewingAppointment)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Stethoscope className="w-3.5 h-3.5" />
+                      <span>Start Consultation</span>
+                    </button>
+                  )}
+                  {viewingAppointment.status === 'in_progress' && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateStatus(viewingAppointment.id, 'completed')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#22C55E] hover:brightness-110 text-neutral-950 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Mark Completed</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    onClick={() => handleUpdateStatus(viewingAppointment.id, 'checked_in')}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+                    onClick={() => setViewingAppointment(null)}
+                    className="px-4 py-2 bg-white/[0.08] hover:bg-white/[0.14] text-white rounded-xl font-semibold text-xs transition-colors cursor-pointer"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Advance to Checked In</span>
+                    Close
                   </button>
-                )}
-                {viewingAppointment.status === 'checked_in' && (
-                  <button
-                    type="button"
-                    onClick={() => handleStartVisit(viewingAppointment)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
-                  >
-                    <Stethoscope className="w-3.5 h-3.5 text-white" />
-                    <span>Start Consultation</span>
-                  </button>
-                )}
-                {viewingAppointment.status === 'in_progress' && (
-                  <button
-                    type="button"
-                    onClick={() => handleUpdateStatus(viewingAppointment.id, 'completed')}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Mark Completed</span>
-                  </button>
-                )}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 2. Delete Confirmation Modal */}
+      <AnimatePresence>
+        {deleteConfirmAppt && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setDeleteConfirmAppt(null)}
+          >
+            <motion.div
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onClick={e => e.stopPropagation()}
+              className="glass-window max-w-sm w-full p-6 space-y-4 text-white"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-[#F43F5E]/15 border border-[#F43F5E]/30 text-[#F43F5E] flex items-center justify-center mx-auto">
+                <Trash2 className="w-6 h-6" />
+              </div>
+
+              <div className="text-center space-y-1">
+                <h3 className="font-semibold text-white text-base">Delete Appointment?</h3>
+                <p className="text-xs text-white/60">
+                  Are you sure you want to delete the appointment for{' '}
+                  <strong className="text-white">{deleteConfirmAppt.patientName}</strong> on{' '}
+                  <strong className="text-white">{deleteConfirmAppt.date}</strong>? This action
+                  cannot be undone.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setDeleteConfirmAppt(null)}
+                  className="py-2.5 px-4 bg-white/[0.08] hover:bg-white/[0.14] text-white rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
 
                 <button
                   type="button"
-                  onClick={() => setViewingAppointment(null)}
-                  className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-semibold text-xs transition-colors"
+                  disabled={isDeleting}
+                  onClick={() => handleDelete(deleteConfirmAppt.id)}
+                  className="py-2.5 px-4 bg-[#F43F5E] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  Close
+                  {isDeleting ? 'Deleting...' : 'Yes, Delete'}
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Delete Confirmation Modal */}
-      {deleteConfirmAppt && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-
-            <div className="text-center space-y-1">
-              <h3 className="font-bold text-slate-900 text-base">Delete Appointment?</h3>
-              <p className="text-xs text-slate-500">
-                Are you sure you want to delete the appointment for{' '}
-                <strong className="text-slate-800">{deleteConfirmAppt.patientName}</strong> on{' '}
-                <strong className="text-slate-800">{deleteConfirmAppt.date}</strong>? This action cannot be undone.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 pt-2">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => setDeleteConfirmAppt(null)}
-                className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => handleDelete(deleteConfirmAppt.id)}
-                className="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
-              >
-                {isDeleting ? 'Deleting...' : 'Yes, Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* 3. Schedule / Reschedule Appointment Modal */}
       {(showScheduleModal || reschedulingAppointment) && (
@@ -944,6 +1170,6 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
           onSuccess={handleScheduleSuccess}
         />
       )}
-    </div>
+    </motion.div>
   );
 };

@@ -1,6 +1,28 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { PracticeRevenueAnalytics, DailyRevenuePoint, MonthlyRevenuePoint, Patient } from '../types';
+import {
+  PracticeRevenueAnalytics,
+  DailyRevenuePoint,
+  MonthlyRevenuePoint,
+  Patient
+} from '../types';
 import { api, fastCache } from '../lib/api';
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  getPageStaggerVariants,
+  getListContainerVariants,
+  getListRowVariants,
+  getDetailPanelVariants,
+  GlassCard,
+  AnimatedNumber,
+  AnimatedBar,
+  GlassFilterTabs,
+  StatusPill,
+  LiveBadge,
+  IOSToggle,
+  GlassSkeleton
+} from '../lib/motion';
 import {
   TrendingUp,
   TrendingDown,
@@ -34,14 +56,16 @@ interface PracticeRevenueWidgetProps {
   onRefresh?: () => void;
 }
 
-// Native high-fidelity SVG Stacked Bar Chart for 14-day daily trend
+type PaymentStatusTab = 'all' | 'pending' | 'paid';
+type ChartTab = 'daily' | 'monthly' | 'mix';
+
+// Native SVG Stacked Bar Chart for 14-day daily trend (Glass Styled)
 const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const maxVal = useMemo(() => {
     const highest = Math.max(...data.map(d => d.totalRevenue), 0);
     if (highest <= 0) return 1000;
-    // Round up to nice number
     if (highest <= 1000) return 1000;
     if (highest <= 2500) return 2500;
     if (highest <= 5000) return 5000;
@@ -76,7 +100,6 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
           className="w-full h-full overflow-visible"
           preserveAspectRatio="none"
         >
-          {/* Horizontal Grid lines & Y Axis Ticks */}
           {yTicks.map((tick, i) => (
             <g key={i}>
               <line
@@ -84,7 +107,7 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
                 y1={tick.y}
                 x2={vbWidth - padRight}
                 y2={tick.y}
-                stroke={i === 0 ? '#cbd5e1' : '#f1f5f9'}
+                stroke={i === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)'}
                 strokeWidth={i === 0 ? 1.5 : 1}
                 strokeDasharray={i === 0 ? 'none' : '3 3'}
               />
@@ -92,14 +115,13 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
                 x={padLeft - 8}
                 y={tick.y + 3.5}
                 textAnchor="end"
-                className="text-[10px] fill-slate-400 font-mono font-medium"
+                className="text-[10px] fill-white/45 font-mono font-medium"
               >
                 ₹{tick.val >= 1000 ? `${(tick.val / 1000).toFixed(tick.val % 1000 === 0 ? 0 : 1)}k` : tick.val}
               </text>
             </g>
           ))}
 
-          {/* Bars */}
           {data.map((d, idx) => {
             const xCenter = padLeft + idx * colWidth + colWidth / 2;
             const xBar = xCenter - barW / 2;
@@ -115,7 +137,6 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
 
             const isHovered = hoveredIndex === idx;
 
-            // Short label (e.g. "Oct 15" or "15")
             const labelParts = d.dayLabel ? d.dayLabel.split(',') : [d.date];
             const shortDay = labelParts[1] ? labelParts[1].trim() : d.date.slice(5);
 
@@ -126,60 +147,55 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
                 onMouseEnter={() => setHoveredIndex(idx)}
                 onMouseLeave={() => setHoveredIndex(null)}
               >
-                {/* Column background hover highlight */}
                 <rect
                   x={padLeft + idx * colWidth}
                   y={padTop}
                   width={colWidth}
                   height={chartH}
-                  fill={isHovered ? 'rgba(15, 118, 110, 0.08)' : 'transparent'}
+                  fill={isHovered ? 'rgba(255, 255, 255, 0.06)' : 'transparent'}
                   rx={4}
                   className="transition-colors duration-150"
                 />
 
-                {/* Consultation Bar (Bottom - Teal) */}
                 {hConsult > 0 && (
                   <rect
                     x={xBar}
                     y={yConsult}
                     width={barW}
                     height={hConsult}
-                    fill={isHovered ? '#0d9488' : '#0f766e'}
+                    fill={isHovered ? '#5271FF' : '#3B5BFF'}
                     rx={hProc > 0 ? 0 : 3}
                     className="transition-all duration-150"
                   />
                 )}
 
-                {/* Procedure Bar (Stacked on top - Amber) */}
                 {hProc > 0 && (
                   <rect
                     x={xBar}
                     y={yProc}
                     width={barW}
                     height={hProc}
-                    fill={isHovered ? '#fbbf24' : '#f59e0b'}
+                    fill={isHovered ? '#4ADE80' : '#34D399'}
                     rx={3}
                     className="transition-all duration-150"
                   />
                 )}
 
-                {/* Baseline zero dot if 0 revenue */}
                 {d.totalRevenue === 0 && (
                   <circle
                     cx={xCenter}
                     cy={padTop + chartH - 2}
                     r={2}
-                    fill={isHovered ? '#0f766e' : '#cbd5e1'}
+                    fill={isHovered ? '#3B5BFF' : 'rgba(255,255,255,0.25)'}
                   />
                 )}
 
-                {/* X Axis Date label */}
                 <text
                   x={xCenter}
                   y={vbHeight - padBottom + 16}
                   textAnchor="middle"
                   className={`text-[9.5px] font-medium transition-colors ${
-                    isHovered ? 'fill-teal-900 font-bold' : 'fill-slate-500'
+                    isHovered ? 'fill-white font-bold' : 'fill-white/45'
                   }`}
                 >
                   {shortDay}
@@ -189,7 +205,6 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
           })}
         </svg>
 
-        {/* Dynamic Tooltip on Hover */}
         {activeItem && hoveredIndex !== null && (
           <div
             className="absolute -top-3 z-20 pointer-events-none transform -translate-x-1/2 transition-all duration-150"
@@ -197,35 +212,35 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
               left: `${((padLeft + hoveredIndex * colWidth + colWidth / 2) / vbWidth) * 100}%`
             }}
           >
-            <div className="bg-slate-900 text-white rounded-xl shadow-xl px-3 py-2 text-xs border border-slate-800 space-y-1 min-w-[150px]">
-              <div className="font-bold text-[11px] text-teal-300 border-b border-slate-800 pb-1">
+            <div className="bg-[#221c19]/95 backdrop-blur-xl text-white rounded-xl shadow-2xl px-3 py-2 text-xs border border-white/15 space-y-1 min-w-[155px]">
+              <div className="font-semibold text-[11px] text-[#7C93FF] border-b border-white/10 pb-1">
                 {activeItem.dayLabel || activeItem.date}
               </div>
               <div className="flex items-center justify-between gap-3 text-[11px]">
-                <span className="flex items-center gap-1.5 text-slate-300">
-                  <span className="w-2 h-2 rounded-full bg-teal-400 inline-block" />
+                <span className="flex items-center gap-1.5 text-white/70">
+                  <span className="w-2 h-2 rounded-full bg-[#3B5BFF] inline-block" />
                   Consultation
                 </span>
-                <span className="font-mono font-bold text-white">
+                <span className="font-mono font-semibold text-white">
                   ₹{activeItem.consultationRevenue.toLocaleString('en-IN')}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 text-[11px]">
-                <span className="flex items-center gap-1.5 text-slate-300">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
+                <span className="flex items-center gap-1.5 text-white/70">
+                  <span className="w-2 h-2 rounded-full bg-[#34D399] inline-block" />
                   Procedures
                 </span>
-                <span className="font-mono font-bold text-white">
+                <span className="font-mono font-semibold text-white">
                   ₹{activeItem.procedureRevenue.toLocaleString('en-IN')}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-3 text-[11px] pt-1 border-t border-slate-800">
-                <span className="font-semibold text-slate-200">Daily Total:</span>
-                <span className="font-mono font-black text-emerald-400">
+              <div className="flex items-center justify-between gap-3 text-[11px] pt-1 border-t border-white/10">
+                <span className="font-medium text-white/80">Daily Total:</span>
+                <span className="font-mono font-bold text-[#34D399]">
                   ₹{activeItem.totalRevenue.toLocaleString('en-IN')}
                 </span>
               </div>
-              <div className="text-[9.5px] text-slate-400 text-right">
+              <div className="text-[9.5px] text-white/45 text-right">
                 {activeItem.visitCount} visit(s)
               </div>
             </div>
@@ -233,14 +248,13 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
         )}
       </div>
 
-      {/* Interactive Legend */}
-      <div className="flex items-center justify-center gap-6 pt-1 text-[11px] font-semibold text-slate-600">
+      <div className="flex items-center justify-center gap-6 pt-1 text-[11px] font-medium text-white/60">
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-sm bg-teal-700 shadow-2xs inline-block" />
+          <span className="w-3 h-3 rounded-sm bg-[#3B5BFF] inline-block" />
           <span>Consultation Fees</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-sm bg-amber-500 shadow-2xs inline-block" />
+          <span className="w-3 h-3 rounded-sm bg-[#34D399] inline-block" />
           <span>Clinical Procedure Fees</span>
         </div>
       </div>
@@ -248,7 +262,7 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
   );
 };
 
-// Native high-fidelity SVG Smooth Area Chart for 6-month MRR trend
+// Native SVG Smooth Area Chart for 6-month MRR trend (Glass Styled)
 const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
@@ -279,7 +293,6 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
     return { x, y, d, idx };
   });
 
-  // Build smooth bezier SVG path
   const pathD = useMemo(() => {
     if (points.length === 0) return '';
     if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
@@ -321,13 +334,12 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
           preserveAspectRatio="none"
         >
           <defs>
-            <linearGradient id="mrrAreaGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#0f766e" stopOpacity={0.35} />
-              <stop offset="95%" stopColor="#0f766e" stopOpacity={0.02} />
+            <linearGradient id="mrrGlassAreaGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#3B5BFF" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="#3B5BFF" stopOpacity={0.02} />
             </linearGradient>
           </defs>
 
-          {/* Horizontal Grid lines */}
           {yTicks.map((tick, i) => (
             <g key={i}>
               <line
@@ -335,7 +347,7 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
                 y1={tick.y}
                 x2={vbWidth - padRight}
                 y2={tick.y}
-                stroke={i === 0 ? '#cbd5e1' : '#f1f5f9'}
+                stroke={i === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)'}
                 strokeWidth={i === 0 ? 1.5 : 1}
                 strokeDasharray={i === 0 ? 'none' : '3 3'}
               />
@@ -343,30 +355,27 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
                 x={padLeft - 8}
                 y={tick.y + 3.5}
                 textAnchor="end"
-                className="text-[10px] fill-slate-400 font-mono font-medium"
+                className="text-[10px] fill-white/45 font-mono font-medium"
               >
                 ₹{tick.val >= 1000 ? `${(tick.val / 1000).toFixed(tick.val % 1000 === 0 ? 0 : 1)}k` : tick.val}
               </text>
             </g>
           ))}
 
-          {/* Gradient Area Fill */}
-          {areaD && <path d={areaD} fill="url(#mrrAreaGradient)" />}
+          {areaD && <path d={areaD} fill="url(#mrrGlassAreaGradient)" />}
 
-          {/* Smooth Stroke Line */}
           {pathD && (
             <path
               d={pathD}
               fill="none"
-              stroke="#0f766e"
+              stroke="#3B5BFF"
               strokeWidth={3}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           )}
 
-          {/* Data Points and Column Hit Areas */}
-          {points.map((pt) => {
+          {points.map(pt => {
             const isHovered = hoveredIndex === pt.idx;
             const hitW = chartW / count;
 
@@ -377,7 +386,6 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
                 onMouseEnter={() => setHoveredIndex(pt.idx)}
                 onMouseLeave={() => setHoveredIndex(null)}
               >
-                {/* Invisible hit column */}
                 <rect
                   x={pt.x - hitW / 2}
                   y={padTop}
@@ -386,49 +394,34 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
                   fill="transparent"
                 />
 
-                {/* Vertical guideline on hover */}
                 {isHovered && (
                   <line
                     x1={pt.x}
                     y1={padTop}
                     x2={pt.x}
                     y2={padTop + chartH}
-                    stroke="#0f766e"
+                    stroke="#7C93FF"
                     strokeWidth={1.5}
                     strokeDasharray="3 3"
                   />
                 )}
 
-                {/* Outer pulse circle when hovered */}
-                {isHovered && (
-                  <circle
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={9}
-                    fill="#0f766e"
-                    fillOpacity={0.25}
-                    className="animate-ping"
-                  />
-                )}
-
-                {/* Data point circle */}
                 <circle
                   cx={pt.x}
                   cy={pt.y}
                   r={isHovered ? 6 : 4}
                   fill="#ffffff"
-                  stroke="#0f766e"
+                  stroke="#3B5BFF"
                   strokeWidth={2.5}
                   className="transition-all duration-150"
                 />
 
-                {/* Month Label */}
                 <text
                   x={pt.x}
                   y={vbHeight - padBottom + 16}
                   textAnchor="middle"
                   className={`text-[10px] font-medium transition-colors ${
-                    isHovered ? 'fill-teal-900 font-bold' : 'fill-slate-500'
+                    isHovered ? 'fill-white font-bold' : 'fill-white/45'
                   }`}
                 >
                   {pt.d.monthLabel || pt.d.month}
@@ -438,7 +431,6 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
           })}
         </svg>
 
-        {/* Dynamic Tooltip */}
         {activePoint && (
           <div
             className="absolute -top-3 z-20 pointer-events-none transform -translate-x-1/2 transition-all duration-150"
@@ -446,41 +438,41 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
               left: `${(activePoint.x / vbWidth) * 100}%`
             }}
           >
-            <div className="bg-slate-900 text-white rounded-xl shadow-xl px-3 py-2 text-xs border border-slate-800 space-y-1 min-w-[160px]">
-              <div className="font-bold text-[11px] text-teal-300 border-b border-slate-800 pb-1">
+            <div className="bg-[#221c19]/95 backdrop-blur-xl text-white rounded-xl shadow-2xl px-3 py-2 text-xs border border-white/15 space-y-1 min-w-[165px]">
+              <div className="font-semibold text-[11px] text-[#7C93FF] border-b border-white/10 pb-1">
                 {activePoint.d.monthLabel || activePoint.d.month}
               </div>
               <div className="flex items-center justify-between gap-3 text-[11px]">
-                <span className="text-slate-300">Monthly Revenue:</span>
-                <span className="font-mono font-black text-emerald-400">
+                <span className="text-white/70">Monthly Revenue:</span>
+                <span className="font-mono font-bold text-[#34D399]">
                   ₹{activePoint.d.totalRevenue.toLocaleString('en-IN')}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-3 text-[10px] text-slate-400">
+              <div className="flex items-center justify-between gap-3 text-[10px] text-white/55">
                 <span>Consultations:</span>
-                <span className="font-mono text-slate-200">
+                <span className="font-mono text-white">
                   ₹{activePoint.d.consultationRevenue.toLocaleString('en-IN')}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-3 text-[10px] text-slate-400">
+              <div className="flex items-center justify-between gap-3 text-[10px] text-white/55">
                 <span>Procedures:</span>
-                <span className="font-mono text-slate-200">
+                <span className="font-mono text-white">
                   ₹{activePoint.d.procedureRevenue.toLocaleString('en-IN')}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-3 text-[10px] pt-1 border-t border-slate-800 text-slate-400">
+              <div className="flex items-center justify-between gap-3 text-[10px] pt-1 border-t border-white/10 text-white/55">
                 <span>Unique Patients:</span>
-                <span className="font-bold text-teal-300">{activePoint.d.uniquePatients}</span>
+                <span className="font-semibold text-[#34D399]">{activePoint.d.uniquePatients}</span>
               </div>
             </div>
           </div>
         )}
       </div>
 
-      <div className="flex items-center justify-center gap-6 pt-1 text-[11px] font-semibold text-slate-600">
+      <div className="flex items-center justify-center gap-6 pt-1 text-[11px] font-medium text-white/60">
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-0.5 bg-teal-700 inline-block" />
-          <span className="w-2 h-2 rounded-full border-2 border-teal-700 bg-white inline-block" />
+          <span className="w-3 h-0.5 bg-[#3B5BFF] inline-block" />
+          <span className="w-2 h-2 rounded-full border-2 border-[#3B5BFF] bg-white inline-block" />
           <span>Monthly Revenue Trend</span>
         </div>
       </div>
@@ -491,14 +483,21 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
 export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
   revenue,
   onSelectPatient,
-  onRefresh,
+  onRefresh
 }) => {
-  const [activeTab, setActiveTab] = useState<'daily' | 'monthly' | 'mix'>('daily');
+  const reduced = useReducedMotion();
+  const [activeTab, setActiveTab] = useState<ChartTab>('daily');
+  const [paymentStatusTab, setPaymentStatusTab] = useState<PaymentStatusTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'high_value' | 'with_procedures' | 'repeat_visits'>('all');
-  const [sortBy, setSortBy] = useState<'revenue_desc' | 'visits_desc' | 'recent' | 'name'>('revenue_desc');
+  const [filterType, setFilterType] = useState<
+    'all' | 'high_value' | 'with_procedures' | 'repeat_visits'
+  >('all');
+  const [sortBy, setSortBy] = useState<'revenue_desc' | 'visits_desc' | 'recent' | 'name'>(
+    'revenue_desc'
+  );
   const [showAllPatients, setShowAllPatients] = useState(false);
   const [expandedPatientId, setExpandedPatientId] = useState<string | null>(null);
+  const [selectedPreviewPatientId, setSelectedPreviewPatientId] = useState<string | null>(null);
   const [markedPaidIds, setMarkedPaidIds] = useState<Record<string, 'paid' | 'pending'>>({});
   const [markingId, setMarkingId] = useState<string | null>(null);
 
@@ -559,14 +558,21 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
     };
   }, [revenue, getVisitPaymentStatus]);
 
-  // Filter and sort patient breakdown - Must be called before any early return to satisfy React Rules of Hooks
   const filteredPatients = useMemo(() => {
     if (!revenue || !revenue.patientBreakdown) return [];
     let list = [...revenue.patientBreakdown];
 
-    // By default hide patients with ₹0 revenue and 0 visits unless "Show all patients" is enabled
     if (!showAllPatients) {
       list = list.filter(p => p.totalRevenue > 0 || p.visitCount > 0);
+    }
+
+    if (paymentStatusTab !== 'all') {
+      list = list.filter(p => {
+        const hasPending = (p.visits || []).some(
+          rawV => getVisitPaymentStatus(rawV as VisitWithPaymentStatus) === 'pending'
+        );
+        return paymentStatusTab === 'pending' ? hasPending : !hasPending && p.visitCount > 0;
+      });
     }
 
     if (searchQuery.trim()) {
@@ -595,18 +601,40 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
     });
 
     return list;
-  }, [revenue, showAllPatients, searchQuery, filterType, sortBy]);
+  }, [
+    revenue,
+    showAllPatients,
+    paymentStatusTab,
+    searchQuery,
+    filterType,
+    sortBy,
+    getVisitPaymentStatus
+  ]);
+
+  const activePreviewPatient =
+    filteredPatients.find(p => p.patientId === selectedPreviewPatientId) ||
+    filteredPatients[0] ||
+    null;
+
+  const staggerVariants = getPageStaggerVariants(reduced);
+  const listContainerVariants = getListContainerVariants(reduced);
+  const listRowVariants = getListRowVariants(reduced);
+  const detailPanelVariants = getDetailPanelVariants(reduced);
 
   if (!revenue) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-8 text-center space-y-3">
-        <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-xs font-semibold text-slate-600">Calculating practice revenue & patient ledger...</p>
+      <div className="space-y-5">
+        <GlassSkeleton className="h-24 w-full rounded-2xl" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <GlassSkeleton className="h-32 w-full rounded-2xl" />
+          <GlassSkeleton className="h-32 w-full rounded-2xl" />
+          <GlassSkeleton className="h-32 w-full rounded-2xl" />
+        </div>
+        <GlassSkeleton className="h-72 w-full rounded-2xl" />
       </div>
     );
   }
 
-  // Export itemized CSV
   const handleExportCSV = () => {
     const headers = [
       'Patient Name',
@@ -636,11 +664,16 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
       `"${p.proceduresList.map(pr => `${pr.name} (₹${pr.cost})`).join('; ')}"`
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `practice_revenue_ledger_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute(
+      'download',
+      `practice_revenue_ledger_${new Date().toISOString().split('T')[0]}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -667,7 +700,6 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
     }
   };
 
-  // Consultation vs Procedure share (never invent 100% when allTimeRevenue is 0)
   const hasAnyRevenue = revenue.allTimeRevenue > 0;
   const consultPct = hasAnyRevenue
     ? Math.round((revenue.totalConsultationsRevenue / revenue.allTimeRevenue) * 100)
@@ -675,307 +707,268 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
   const procPct = hasAnyRevenue ? 100 - consultPct : 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-6 space-y-6 animate-in fade-in duration-200">
-      {/* Widget Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+    <motion.div
+      variants={staggerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-5 text-white"
+    >
+      {/* Top Header Card */}
+      <GlassCard className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] flex items-center justify-center shrink-0">
             <Receipt className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">
-                Practice Revenue & Billing Dashboard
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-lg font-semibold text-white tracking-tight">
+                Practice Revenue &amp; Billing Dashboard
               </h2>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200">
-                Live Ledger
-              </span>
+              <LiveBadge label="LIVE LEDGER" showGreenOrb />
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-white/55 mt-0.5">
               Daily collections, monthly trend, and itemized patient billing across past visits and procedures
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
+          <motion.button
             type="button"
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold shadow-2xs transition"
+            whileHover={reduced ? undefined : { scale: 1.03 }}
+            whileTap={reduced ? undefined : { scale: 0.95 }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white rounded-xl text-xs font-semibold transition cursor-pointer"
             title="Download CSV breakdown"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#34D399]" />
             <span>Export CSV</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold shadow-2xs transition"
+            whileHover={reduced ? undefined : { scale: 1.03 }}
+            whileTap={reduced ? undefined : { scale: 0.95 }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_8px_20px_rgba(59,91,255,0.35)] transition cursor-pointer"
             title="Print financial summary"
           >
-            <Printer className="w-3.5 h-3.5 text-slate-600" />
+            <Printer className="w-3.5 h-3.5" />
             <span>Print Ledger</span>
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </GlassCard>
 
-      {/* KPI Metric Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        {/* 1. Daily Total Revenue */}
-        <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100/80 space-y-1">
-          <div className="flex items-center justify-between text-emerald-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider block">
+      {/* 3 Primary Reference Metric Cards + 3 Secondary Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* 1. Month to Date (MTD) */}
+        <GlassCard className="p-5 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-white/40 uppercase tracking-wider font-medium">
+              Month to Date (MTD)
+            </span>
+            <StatusPill
+              tone={revenue.mrrGrowthPercent >= 0 ? 'green' : 'pink'}
+              label={
+                revenue.lastMonthRevenue > 0
+                  ? `${revenue.mrrGrowthPercent >= 0 ? '+' : ''}${revenue.mrrGrowthPercent}%`
+                  : 'Active'
+              }
+            />
+          </div>
+          <div className="text-4xl font-semibold text-white tracking-tight">
+            <AnimatedNumber value={revenue.currentMonthRevenue} prefix="₹" compactK />
+          </div>
+          <div className="text-xs text-white/50">
+            All-time total: ₹{revenue.allTimeRevenue.toLocaleString('en-IN')}
+          </div>
+        </GlassCard>
+
+        {/* 2. Daily Total (Today) */}
+        <GlassCard className="p-5 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-white/40 uppercase tracking-wider font-medium">
               Daily Total (Today)
             </span>
-            <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+            <Calendar className="w-4 h-4 text-[#34D399]" />
           </div>
-          <div className="text-2xl font-black text-emerald-950 tracking-tight tabular-nums">
-            ₹{revenue.dailyTotalRevenue.toLocaleString('en-IN')}
+          <div className="text-4xl font-semibold text-white tracking-tight">
+            <AnimatedNumber value={revenue.dailyTotalRevenue} prefix="₹" />
           </div>
-          {revenue.yesterdayRevenue > 0 && (
-            <div className="flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-              {revenue.dailyChangePercent >= 0 ? (
+          <div className="flex items-center gap-1.5 text-xs text-white/50">
+            {revenue.yesterdayRevenue > 0 ? (
+              revenue.dailyChangePercent >= 0 ? (
                 <>
-                  <TrendingUp className="w-3 h-3 text-emerald-600" />
-                  <span>+{revenue.dailyChangePercent}% vs yesterday</span>
+                  <TrendingUp className="w-3.5 h-3.5 text-[#34D399]" />
+                  <span className="text-[#34D399]">+{revenue.dailyChangePercent}% vs yesterday</span>
                 </>
               ) : (
                 <>
-                  <TrendingDown className="w-3 h-3 text-rose-600" />
-                  <span>{revenue.dailyChangePercent}% vs yesterday</span>
+                  <TrendingDown className="w-3.5 h-3.5 text-[#F43F5E]" />
+                  <span className="text-[#F43F5E]">{revenue.dailyChangePercent}% vs yesterday</span>
                 </>
-              )}
-            </div>
-          )}
-        </div>
+              )
+            ) : (
+              <span>Repeat patients (30d): ₹{revenue.monthlyRecurringRevenue.toLocaleString('en-IN')}</span>
+            )}
+          </div>
+        </GlassCard>
 
-        {/* 2. Revenue from returning patients (last 30 days) */}
-        <div className="p-4 rounded-xl bg-teal-50/50 border border-teal-100/80 space-y-1">
-          <div className="flex items-center justify-between text-teal-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider block">
-              Repeat patients (30d)
+        {/* 3. Pending Payments & Procedures Share */}
+        <GlassCard className="p-5 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-white/40 uppercase tracking-wider font-medium">
+              Pending Payments
             </span>
-            <TrendingUp className="w-3.5 h-3.5 text-teal-600" />
+            <StatusPill
+              tone={pendingPaymentsCount > 0 ? 'amber' : 'green'}
+              label={`${pendingPaymentsCount} pending`}
+            />
           </div>
-          <div className="text-2xl font-black text-teal-950 tracking-tight tabular-nums">
-            ₹{revenue.monthlyRecurringRevenue.toLocaleString('en-IN')}
+          <div className="text-4xl font-semibold text-white tracking-tight">
+            <AnimatedNumber value={pendingPaymentsTotal} prefix="₹" />
           </div>
-          <div className="text-[11px] font-medium text-teal-700 truncate">
-            Returning patients, last 30 days
+          <div className="text-xs text-white/50">
+            Procedures share: {procPct}% (₹{revenue.totalProceduresRevenue.toLocaleString('en-IN')})
           </div>
-        </div>
-
-        {/* 3. Current Month Revenue (MTD) */}
-        <div className="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100/80 space-y-1">
-          <div className="flex items-center justify-between text-indigo-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider block">
-              Month to Date (MTD)
-            </span>
-            <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-          </div>
-          <div className="text-2xl font-black text-indigo-950 tracking-tight tabular-nums">
-            ₹{revenue.currentMonthRevenue.toLocaleString('en-IN')}
-          </div>
-          {revenue.lastMonthRevenue > 0 && (
-            <div className="text-[11px] font-medium text-indigo-700">
-              {revenue.mrrGrowthPercent >= 0 ? `+${revenue.mrrGrowthPercent}%` : `${revenue.mrrGrowthPercent}%`} vs last month
-            </div>
-          )}
-        </div>
-
-        {/* 4. Procedures Revenue */}
-        <div className="p-4 rounded-xl bg-amber-50/50 border border-amber-100/80 space-y-1">
-          <div className="flex items-center justify-between text-amber-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider block">
-              Procedures Billed
-            </span>
-            <Stethoscope className="w-3.5 h-3.5 text-amber-600" />
-          </div>
-          <div className="text-2xl font-black text-amber-950 tracking-tight tabular-nums">
-            ₹{revenue.totalProceduresRevenue.toLocaleString('en-IN')}
-          </div>
-          <div className="text-[11px] font-medium text-amber-700">
-            {revenue.totalProceduresCount} clinical procedure(s), all time
-          </div>
-        </div>
-
-        {/* 5. Avg Revenue Per Patient (ARPP) */}
-        <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100/80 space-y-1">
-          <div className="flex items-center justify-between text-blue-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider block">
-              Avg Rev / Patient
-            </span>
-            <Users className="w-3.5 h-3.5 text-blue-600" />
-          </div>
-          <div className="text-2xl font-black text-blue-950 tracking-tight tabular-nums">
-            ₹{revenue.avgRevenuePerPatient.toLocaleString('en-IN')}
-          </div>
-          <div className="text-[11px] font-medium text-blue-700">
-            All time, across {revenue.activeBillingPatientsCount} billed patient(s)
-          </div>
-        </div>
-
-        {/* 6. Pending Payments Total Card */}
-        <div className="p-4 rounded-xl bg-orange-50/50 border border-orange-100/80 space-y-1">
-          <div className="flex items-center justify-between text-orange-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider block">
-              Pending payments
-            </span>
-            <Clock className="w-3.5 h-3.5 text-orange-600" />
-          </div>
-          <div className="text-2xl font-black text-orange-950 tracking-tight tabular-nums">
-            ₹{pendingPaymentsTotal.toLocaleString('en-IN')}
-          </div>
-          <div className="text-[11px] font-medium text-orange-700">
-            {pendingPaymentsCount} pending visit(s)
-          </div>
-        </div>
+        </GlassCard>
       </div>
 
       {/* Visual Analytics & Trends Section */}
-      <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 space-y-4">
+      <GlassCard className="p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-slate-700" />
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-              Revenue Dynamics & Temporal Breakdown
+            <BarChart3 className="w-4 h-4 text-[#7C93FF]" />
+            <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
+              Revenue Dynamics &amp; Temporal Breakdown
             </h3>
           </div>
 
-          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab('daily')}
-              className={`px-3 py-1 rounded-lg font-semibold transition ${
-                activeTab === 'daily'
-                  ? 'bg-teal-800 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Daily Trend (14d)
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('monthly')}
-              className={`px-3 py-1 rounded-lg font-semibold transition ${
-                activeTab === 'monthly'
-                  ? 'bg-teal-800 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Monthly Trend (6m)
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('mix')}
-              className={`px-3 py-1 rounded-lg font-semibold transition ${
-                activeTab === 'mix'
-                  ? 'bg-teal-800 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Service Stream Mix
-            </button>
-          </div>
+          <GlassFilterTabs<ChartTab>
+            layoutGroupId="revenue-chart-tabs"
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            tabs={[
+              { id: 'daily', label: 'Daily Trend (14d)' },
+              { id: 'monthly', label: 'Monthly Trend (6m)' },
+              { id: 'mix', label: 'Service Stream Mix' }
+            ]}
+          />
         </div>
 
-        {/* Chart View */}
         <div className="h-64 w-full pt-2">
-          {activeTab === 'daily' && (
-            <DailyStackedBarChart data={revenue.dailyTrend || []} />
-          )}
+          {activeTab === 'daily' && <DailyStackedBarChart data={revenue.dailyTrend || []} />}
 
-          {activeTab === 'monthly' && (
-            <MonthlyMRRAreaChart data={revenue.monthlyTrend || []} />
-          )}
+          {activeTab === 'monthly' && <MonthlyMRRAreaChart data={revenue.monthlyTrend || []} />}
 
           {activeTab === 'mix' && (
-            <div className="h-full flex flex-col justify-center space-y-5 px-4 sm:px-12">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                  <span className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-teal-700 inline-block" />
-                    Consultation Visits ({consultPct}%)
-                  </span>
-                  <span className="tabular-nums font-bold text-slate-900">
-                    ₹{revenue.totalConsultationsRevenue.toLocaleString('en-IN')}
-                  </span>
-                </div>
-                <div className="w-full h-3 rounded-full bg-slate-200 overflow-hidden flex">
-                  <div style={{ width: `${consultPct}%` }} className="h-full bg-teal-700 transition-all duration-500" />
-                  <div style={{ width: `${procPct}%` }} className="h-full bg-amber-500 transition-all duration-500" />
-                </div>
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                  <span className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-amber-500 inline-block" />
-                    Clinical Procedures ({procPct}%)
-                  </span>
-                  <span className="tabular-nums font-bold text-slate-900">
-                    ₹{revenue.totalProceduresRevenue.toLocaleString('en-IN')}
-                  </span>
-                </div>
+            <div className="h-full flex flex-col justify-center space-y-5 px-2 sm:px-8">
+              <div className="space-y-4">
+                <AnimatedBar
+                  index={0}
+                  tone="blue"
+                  value={consultPct}
+                  max={100}
+                  label={`Consultation Visits (${consultPct}%)`}
+                  rightLabel={`₹${revenue.totalConsultationsRevenue.toLocaleString('en-IN')}`}
+                  heightClass="h-3"
+                />
+                <AnimatedBar
+                  index={1}
+                  tone="green"
+                  value={procPct}
+                  max={100}
+                  label={`Clinical Procedures (${procPct}%)`}
+                  rightLabel={`₹${revenue.totalProceduresRevenue.toLocaleString('en-IN')}`}
+                  heightClass="h-3"
+                />
               </div>
 
-              <div className="grid grid-cols-2 gap-4 text-xs text-slate-600 bg-white p-3.5 rounded-xl border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-white/[0.04] p-4 rounded-xl border border-white/10">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">All-time Aggregate Collections</span>
-                  <span className="text-base font-extrabold text-slate-900">₹{revenue.allTimeRevenue.toLocaleString('en-IN')}</span>
+                  <span className="text-[10px] uppercase font-medium text-white/40 block">
+                    All-time Collections
+                  </span>
+                  <span className="text-lg font-semibold text-white">
+                    <AnimatedNumber value={revenue.allTimeRevenue} prefix="₹" />
+                  </span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Procedure Adoption Rate</span>
-                  <span className="text-base font-extrabold text-amber-700">{procPct}% of practice revenue</span>
+                  <span className="text-[10px] uppercase font-medium text-white/40 block">
+                    Avg Rev / Patient
+                  </span>
+                  <span className="text-lg font-semibold text-[#34D399]">
+                    <AnimatedNumber value={revenue.avgRevenuePerPatient} prefix="₹" />
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-medium text-white/40 block">
+                    Procedures Conducted
+                  </span>
+                  <span className="text-lg font-semibold text-[#7C93FF]">
+                    {revenue.totalProceduresCount} across {revenue.activeBillingPatientsCount} patient(s)
+                  </span>
                 </div>
               </div>
             </div>
           )}
         </div>
-      </div>
+      </GlassCard>
 
-      {/* Itemized Revenue Breakdown Per Individual Patient */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
-              <span>Itemized Revenue Breakdown by Individual Patient</span>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                {filteredPatients.length} patient(s)
-              </span>
+      {/* Itemized Revenue Filter & Search Header */}
+      <GlassCard className="p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h3 className="text-sm font-semibold text-white tracking-tight">
+              Itemized Revenue Breakdown by Patient
             </h3>
-            <p className="text-xs text-slate-500">
-              Complete transactional ledger across past visits and procedural interventions
-            </p>
+            <StatusPill tone="blue" label={`${filteredPatients.length} patient(s)`} />
           </div>
 
-          {/* Search & Sort Controls */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={showAllPatients}
-                onChange={e => setShowAllPatients(e.target.checked)}
-                className="rounded border-slate-300 text-teal-700 focus:ring-teal-500"
-              />
-              <span>Show all patients</span>
-            </label>
+          {/* Sliding White-Pill Filter Tabs (All / Pending / Paid) */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <GlassFilterTabs<PaymentStatusTab>
+              layoutGroupId="revenue-payment-status"
+              activeTab={paymentStatusTab}
+              onChange={setPaymentStatusTab}
+              tabs={[
+                { id: 'all', label: 'All' },
+                { id: 'pending', label: 'Pending', count: pendingPaymentsCount },
+                { id: 'paid', label: 'Paid' }
+              ]}
+            />
 
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search patient name, code..."
-                className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-teal-500 bg-slate-50 focus:bg-white w-48 sm:w-56"
+            <div className="flex items-center gap-2 text-xs text-white/70">
+              <span>Show ₹0</span>
+              <IOSToggle
+                checked={showAllPatients}
+                onChange={setShowAllPatients}
+                activeColor="blue"
+                label="Show all patients including zero revenue"
               />
             </div>
+          </div>
+        </div>
 
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Search patient name, code..."
+              className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-white/10 bg-white/[0.06] text-white placeholder-white/40 focus:outline-none focus:border-white/30"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
             <select
               value={filterType}
               onChange={e => setFilterType(e.target.value as any)}
-              className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none focus:border-teal-500 font-medium"
+              className="text-xs border border-white/10 rounded-xl px-3 py-2 bg-[#221c19] text-white focus:outline-none focus:border-white/30 font-medium"
             >
-              <option value="all">All Patients</option>
+              <option value="all">All Categories</option>
               <option value="high_value">High Spend (≥₹1.5k)</option>
               <option value="with_procedures">With Procedures</option>
               <option value="repeat_visits">Repeat Visits (≥2)</option>
@@ -984,7 +977,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
             <select
               value={sortBy}
               onChange={e => setSortBy(e.target.value as any)}
-              className="text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none focus:border-teal-500 font-medium"
+              className="text-xs border border-white/10 rounded-xl px-3 py-2 bg-[#221c19] text-white focus:outline-none focus:border-white/30 font-medium"
             >
               <option value="revenue_desc">Highest Revenue</option>
               <option value="visits_desc">Most Visits</option>
@@ -993,262 +986,406 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
             </select>
           </div>
         </div>
+      </GlassCard>
 
-        {/* Patient Itemized Table / List */}
-        {filteredPatients.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">
-            No patient records match the selected search or filter criteria.
-          </div>
-        ) : (
-          <div className="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100">
-            {/* Table Header */}
-            <div className="bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 grid grid-cols-12 gap-3 items-center">
-              <div className="col-span-4 sm:col-span-3">Patient</div>
-              <div className="col-span-3 sm:col-span-2 text-right">Total Revenue</div>
-              <div className="hidden sm:block col-span-2 text-center">Visits & Fees</div>
-              <div className="hidden sm:block col-span-3">Procedures Performed</div>
-              <div className="col-span-5 sm:col-span-2 text-right">Actions</div>
+      {/* Main Split: Itemized Ledger Table (Left) + Solid WHITE Invoice Preview Card (Right, Section 3.7) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <GlassCard
+          noPadding
+          className={`${
+            activePreviewPatient ? 'lg:col-span-8' : 'lg:col-span-12'
+          } overflow-hidden`}
+        >
+          {filteredPatients.length === 0 ? (
+            <div className="p-10 text-center text-xs text-white/45">
+              No patient records match the selected search or filter criteria.
             </div>
+          ) : (
+            <div className="divide-y divide-white/10">
+              <div className="bg-white/[0.04] px-4 py-3 text-[10px] font-semibold uppercase tracking-wider text-white/40 grid grid-cols-12 gap-3 items-center">
+                <div className="col-span-4 sm:col-span-3">Patient</div>
+                <div className="col-span-3 sm:col-span-2 text-right">Total Revenue</div>
+                <div className="hidden sm:block col-span-2 text-center">Visits &amp; Fees</div>
+                <div className="hidden sm:block col-span-3">Procedures</div>
+                <div className="col-span-5 sm:col-span-2 text-right">Actions</div>
+              </div>
 
-            {/* Table Rows */}
-            {filteredPatients.map(p => {
-              const isExpanded = expandedPatientId === p.patientId;
-              const patientPendingVisits = (p.visits || []).filter(
-                rawV => getVisitPaymentStatus(rawV as VisitWithPaymentStatus) === 'pending'
-              );
+              <AnimatePresence mode="popLayout">
+                <motion.div
+                  key={`rev-rows-${paymentStatusTab}-${filterType}-${sortBy}`}
+                  variants={listContainerVariants}
+                  initial="hidden"
+                  animate="visible"
+                  className="divide-y divide-white/10"
+                >
+                  {filteredPatients.map(p => {
+                    const isExpanded = expandedPatientId === p.patientId;
+                    const isSelected = activePreviewPatient?.patientId === p.patientId;
+                    const patientPendingVisits = (p.visits || []).filter(
+                      rawV => getVisitPaymentStatus(rawV as VisitWithPaymentStatus) === 'pending'
+                    );
 
-              return (
-                <div key={p.patientId} className="transition-colors hover:bg-slate-50/70">
-                  {/* Summary Row */}
-                  <div className="px-4 py-3.5 grid grid-cols-12 gap-3 items-center text-xs">
-                    {/* Patient Name & Code */}
-                    <div className="col-span-4 sm:col-span-3">
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          onClick={() => onSelectPatient(p.patientId)}
-                          className="font-bold text-slate-900 hover:text-teal-800 cursor-pointer truncate transition-colors"
-                        >
-                          {p.patientName}
+                    return (
+                      <motion.div
+                        key={p.patientId}
+                        variants={listRowVariants}
+                        layout
+                        onMouseEnter={() => setSelectedPreviewPatientId(p.patientId)}
+                        className={`transition-colors duration-120 ${
+                          isSelected ? 'bg-white/[0.08]' : 'hover:bg-white/[0.06]'
+                        }`}
+                      >
+                        <div className="px-4 py-3.5 grid grid-cols-12 gap-3 items-center text-xs">
+                          <div className="col-span-4 sm:col-span-3 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => onSelectPatient(p.patientId)}
+                                className="font-semibold text-white hover:text-[#7C93FF] cursor-pointer truncate transition-colors text-left"
+                              >
+                                {p.patientName}
+                              </button>
+                              {p.visitCount > 0 && (
+                                <StatusPill
+                                  tone={patientPendingVisits.length > 0 ? 'amber' : 'green'}
+                                  label={patientPendingVisits.length > 0 ? 'Pending' : 'Paid'}
+                                />
+                              )}
+                            </div>
+                            <div className="text-[11px] text-white/45 flex items-center gap-1.5 mt-0.5 tabular-nums">
+                              <span className="font-mono text-[#34D399]">{p.patientCode}</span>
+                              <span>·</span>
+                              <span>
+                                {p.age}y, {p.gender}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="col-span-3 sm:col-span-2 text-right">
+                            <div className="font-semibold text-white tabular-nums text-sm">
+                              ₹{p.totalRevenue.toLocaleString('en-IN')}
+                            </div>
+                            <div className="text-[10px] text-white/40">
+                              {p.visitCount} encounter(s)
+                            </div>
+                          </div>
+
+                          <div className="hidden sm:block col-span-2 text-center">
+                            <span className="font-semibold text-white/85 tabular-nums">
+                              ₹{p.consultationRevenue.toLocaleString('en-IN')}
+                            </span>
+                            <span className="text-[10px] text-white/40 block">
+                              {p.visitCount} visit(s)
+                            </span>
+                          </div>
+
+                          <div className="hidden sm:block col-span-3 min-w-0">
+                            {p.procedureCount === 0 ? (
+                              <span className="text-[11px] text-white/35 italic">
+                                No procedures
+                              </span>
+                            ) : (
+                              <div>
+                                <span className="font-semibold text-[#34D399] tabular-nums">
+                                  ₹{p.procedureRevenue.toLocaleString('en-IN')}
+                                </span>
+                                <span className="text-[11px] text-white/55 block truncate">
+                                  {p.proceduresList.map(pr => pr.name).join(', ')}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="col-span-5 sm:col-span-2 flex items-center justify-end gap-1.5">
+                            {!isExpanded && patientPendingVisits.length > 0 && (
+                              <button
+                                type="button"
+                                disabled={markingId === patientPendingVisits[0].consultationId}
+                                onClick={() =>
+                                  handleMarkVisitPaid(
+                                    p.patientId,
+                                    patientPendingVisits[0].consultationId
+                                  )
+                                }
+                                className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#22C55E] hover:brightness-110 text-neutral-950 transition disabled:opacity-50 cursor-pointer"
+                              >
+                                {markingId === patientPendingVisits[0].consultationId
+                                  ? 'Saving...'
+                                  : 'Mark paid'}
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => toggleExpand(p.patientId)}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
+                                isExpanded
+                                  ? 'bg-[#3B5BFF] text-white'
+                                  : 'bg-white/[0.08] hover:bg-white/[0.15] text-white/85'
+                              }`}
+                            >
+                              <span>{isExpanded ? 'Hide' : 'Itemize'}</span>
+                              {isExpanded ? (
+                                <ChevronUp className="w-3 h-3" />
+                              ) : (
+                                <ChevronDown className="w-3 h-3" />
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => onSelectPatient(p.patientId)}
+                              className="p-1 text-white/40 hover:text-white transition cursor-pointer"
+                              title="Open Patient Profile"
+                            >
+                              <ArrowRight className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
-                        {p.visitCount > 0 && (
-                          <span
-                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 ${
-                              patientPendingVisits.length > 0
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            }`}
-                          >
-                            {patientPendingVisits.length > 0 ? 'Pending' : 'Paid'}
-                          </span>
+
+                        {isExpanded && (
+                          <div className="p-4 bg-black/25 border-t border-white/10 space-y-4">
+                            <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                              <span className="text-xs font-semibold text-white flex items-center gap-1.5">
+                                <Receipt className="w-3.5 h-3.5 text-[#34D399]" />
+                                <span>Detailed Billing Ledger for {p.patientName}</span>
+                              </span>
+                              <span className="text-xs font-semibold text-[#34D399] tabular-nums">
+                                Total Spend: ₹{p.totalRevenue.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+
+                            <div className="space-y-2">
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-white/40 block">
+                                Past Visits &amp; Encounter Fees:
+                              </span>
+                              {p.visits.length === 0 ? (
+                                <p className="text-xs text-white/40 italic">
+                                  No past visits recorded.
+                                </p>
+                              ) : (
+                                <div className="space-y-1.5">
+                                  {p.visits.map((v, i) => {
+                                    const visitStatus = getVisitPaymentStatus(
+                                      v as VisitWithPaymentStatus
+                                    );
+
+                                    return (
+                                      <div
+                                        key={v.consultationId}
+                                        className="p-3 rounded-xl bg-white/[0.05] border border-white/10 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                                      >
+                                        <div>
+                                          <div className="flex items-center gap-2 flex-wrap">
+                                            <span className="font-semibold text-white">
+                                              Visit #{p.visits.length - i} · {formatDate(v.date)}
+                                            </span>
+                                            <span className="text-[11px] text-white/50">
+                                              Attending: {v.doctorName}
+                                            </span>
+                                            <StatusPill
+                                              tone={visitStatus === 'paid' ? 'green' : 'amber'}
+                                              label={visitStatus === 'paid' ? 'Paid' : 'Pending'}
+                                            />
+                                          </div>
+                                          <div className="text-[11px] text-white/55 mt-0.5">
+                                            Diagnoses:{' '}
+                                            {v.diagnoses.join(', ') || 'General encounter'}
+                                          </div>
+                                        </div>
+
+                                        <div className="text-right flex sm:flex-col items-center sm:items-end justify-between gap-1 pt-1 sm:pt-0 border-t sm:border-0 border-white/10">
+                                          <div className="text-white/60 text-[11px] tabular-nums">
+                                            Consult: <strong className="text-white">₹{v.fee}</strong>
+                                            {v.procedures.length > 0 && (
+                                              <span>
+                                                {' '}
+                                                + Proc:{' '}
+                                                <strong className="text-[#34D399]">
+                                                  ₹
+                                                  {v.procedures.reduce(
+                                                    (s, pr) => s + pr.cost,
+                                                    0
+                                                  )}
+                                                </strong>
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-xs font-semibold text-white bg-white/[0.08] px-2 py-0.5 rounded-lg border border-white/10 tabular-nums">
+                                              Visit Total: ₹{v.totalAmount}
+                                            </span>
+                                            {visitStatus === 'pending' && (
+                                              <button
+                                                type="button"
+                                                disabled={markingId === v.consultationId}
+                                                onClick={() =>
+                                                  handleMarkVisitPaid(
+                                                    p.patientId,
+                                                    v.consultationId
+                                                  )
+                                                }
+                                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#22C55E] hover:brightness-110 text-neutral-950 transition disabled:opacity-50 cursor-pointer"
+                                              >
+                                                {markingId === v.consultationId
+                                                  ? 'Saving...'
+                                                  : 'Mark paid'}
+                                              </button>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         )}
-                      </div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                        <span className="font-mono text-teal-800 bg-slate-100 px-1 rounded">{p.patientCode}</span>
-                        <span>•</span>
-                        <span>{p.age}y, {p.gender}</span>
-                      </div>
-                    </div>
+                      </motion.div>
+                    );
+                  })}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          )}
+        </GlassCard>
 
-                    {/* Total Revenue */}
-                    <div className="col-span-3 sm:col-span-2 text-right">
-                      <div className="font-black text-slate-900 tabular-nums text-sm">
-                        ₹{p.totalRevenue.toLocaleString('en-IN')}
-                      </div>
-                      <div className="text-[10px] text-slate-400">
-                        {p.visitCount} encounter(s)
-                      </div>
-                    </div>
-
-                    {/* Visits & Fees */}
-                    <div className="hidden sm:block col-span-2 text-center">
-                      <span className="font-semibold text-slate-700">
-                        ₹{p.consultationRevenue.toLocaleString('en-IN')}
-                      </span>
-                      <span className="text-[11px] text-slate-400 block">
-                        from {p.visitCount} consultation(s)
-                      </span>
-                    </div>
-
-                    {/* Procedures Performed */}
-                    <div className="hidden sm:block col-span-3">
-                      {p.procedureCount === 0 ? (
-                        <span className="text-[11px] text-slate-400 italic">No procedures recorded</span>
-                      ) : (
+        {/* Right Solid WHITE Invoice Preview Card (Section 3.7: matches video reference 00:03 exactly) */}
+        <AnimatePresence mode="wait">
+          {activePreviewPatient && (
+            <motion.aside
+              key={activePreviewPatient.patientId}
+              variants={detailPanelVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="lg:col-span-4 space-y-3"
+            >
+              {(() => {
+                const pendingVisits = (activePreviewPatient.visits || []).filter(
+                  rawV => getVisitPaymentStatus(rawV as VisitWithPaymentStatus) === 'pending'
+                );
+                const isPending = pendingVisits.length > 0;
+                return (
+                  <>
+                    <div className="bg-white text-neutral-900 rounded-2xl p-6 shadow-2xl border border-white/20 space-y-4">
+                      <div className="flex items-start justify-between gap-2 pb-4 border-b border-neutral-100">
                         <div>
-                          <span className="font-semibold text-amber-700">
-                            ₹{p.procedureRevenue.toLocaleString('en-IN')}
+                          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-400 block">
+                            INV-{activePreviewPatient.patientCode}
                           </span>
-                          <span className="text-[11px] text-slate-500 block truncate">
-                            {p.proceduresList.map(pr => pr.name).join(', ')}
+                          <span className="text-[11px] text-neutral-400 block mt-0.5">
+                            Billed to
+                          </span>
+                          <h4 className="text-base font-bold text-neutral-900">
+                            {activePreviewPatient.patientName}
+                          </h4>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                            isPending
+                              ? 'bg-amber-500/15 text-amber-700'
+                              : 'bg-emerald-500/15 text-emerald-700'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              isPending ? 'bg-amber-500' : 'bg-emerald-500'
+                            }`}
+                          />
+                          {isPending ? 'Pending' : 'Paid'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5 text-xs">
+                        <div className="flex items-center justify-between text-neutral-600">
+                          <span>Consultation Fees ({activePreviewPatient.visitCount})</span>
+                          <span className="font-mono font-semibold text-neutral-900 tabular-nums">
+                            ₹{activePreviewPatient.consultationRevenue.toLocaleString('en-IN')}
                           </span>
                         </div>
-                      )}
+                        <div className="flex items-center justify-between text-neutral-600">
+                          <span>Clinical Procedures ({activePreviewPatient.procedureCount})</span>
+                          <span className="font-mono font-semibold text-neutral-900 tabular-nums">
+                            ₹{activePreviewPatient.procedureRevenue.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                        {activePreviewPatient.proceduresList.slice(0, 2).map(proc => (
+                          <div
+                            key={proc.id}
+                            className="flex items-center justify-between text-[11px] text-neutral-400 pl-2 border-l-2 border-neutral-200"
+                          >
+                            <span className="truncate max-w-[170px]">{proc.name}</span>
+                            <span className="font-mono tabular-nums">₹{proc.cost}</span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="pt-4 border-t border-neutral-200 flex items-baseline justify-between">
+                        <span className="text-xs font-semibold text-neutral-500">Total</span>
+                        <span className="text-2xl font-bold text-neutral-900 tabular-nums">
+                          ₹{activePreviewPatient.totalRevenue.toLocaleString('en-IN')}
+                        </span>
+                      </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="col-span-5 sm:col-span-2 flex items-center justify-end gap-1.5">
-                      {!isExpanded && patientPendingVisits.length > 0 && (
+                    {/* Action buttons below the white invoice card fade up after the panel (3.7) */}
+                    <motion.div
+                      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                      animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                      transition={{ delay: 0.08, duration: 0.22 }}
+                      className="grid grid-cols-3 gap-2"
+                    >
+                      {isPending ? (
                         <button
                           type="button"
-                          disabled={markingId === patientPendingVisits[0].consultationId}
+                          disabled={markingId === pendingVisits[0].consultationId}
                           onClick={() =>
-                            handleMarkVisitPaid(p.patientId, patientPendingVisits[0].consultationId)
+                            handleMarkVisitPaid(
+                              activePreviewPatient.patientId,
+                              pendingVisits[0].consultationId
+                            )
                           }
-                          className="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-2xs transition disabled:opacity-50"
+                          className="py-2.5 px-3 rounded-xl bg-[#22C55E] hover:brightness-110 text-neutral-950 font-semibold text-xs flex items-center justify-center gap-1 shadow-lg transition cursor-pointer disabled:opacity-50"
                         >
-                          {markingId === patientPendingVisits[0].consultationId ? 'Saving...' : 'Mark paid'}
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Mark paid</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => toggleExpand(activePreviewPatient.patientId)}
+                          className="py-2.5 px-3 rounded-xl bg-[#22C55E] hover:brightness-110 text-neutral-950 font-semibold text-xs flex items-center justify-center gap-1 shadow-lg transition cursor-pointer"
+                        >
+                          <Receipt className="w-3.5 h-3.5" />
+                          <span>Itemize</span>
                         </button>
                       )}
 
                       <button
                         type="button"
-                        onClick={() => toggleExpand(p.patientId)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition ${
-                          isExpanded
-                            ? 'bg-teal-800 text-white shadow-2xs'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                        }`}
+                        onClick={() => onSelectPatient(activePreviewPatient.patientId)}
+                        className="py-2.5 px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
                       >
-                        <span>{isExpanded ? 'Hide' : 'Itemize'}</span>
-                        {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                        <span>Patient</span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => onSelectPatient(p.patientId)}
-                        className="p-1 text-slate-400 hover:text-teal-800 transition"
-                        title="Open Patient Profile"
+                        onClick={handleExportCSV}
+                        className="py-2.5 px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
                       >
-                        <ArrowRight className="w-4 h-4" />
+                        <span>Download</span>
                       </button>
-                    </div>
-                  </div>
-
-                  {/* Expanded Itemized Ledger */}
-                  {isExpanded && (
-                    <div className="p-4 bg-slate-50/90 border-t border-slate-200/80 space-y-4 animate-in fade-in">
-                      <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                        <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                          <Receipt className="w-3.5 h-3.5 text-teal-700" />
-                          <span>Detailed Billing Ledger for {p.patientName}</span>
-                        </span>
-                        <span className="text-xs font-bold text-teal-950">
-                          Total Patient Spend: ₹{p.totalRevenue.toLocaleString('en-IN')}
-                        </span>
-                      </div>
-
-                      {/* Chronological Visits Breakdown */}
-                      <div className="space-y-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                          Past Visits & Encounter Fees:
-                        </span>
-                        {p.visits.length === 0 ? (
-                          <p className="text-xs text-slate-400 italic">No past visits recorded.</p>
-                        ) : (
-                          <div className="space-y-1.5">
-                            {p.visits.map((v, i) => {
-                              const visitStatus = getVisitPaymentStatus(v as VisitWithPaymentStatus);
-
-                              return (
-                                <div
-                                  key={v.consultationId}
-                                  className="p-3 rounded-xl bg-white border border-slate-200/80 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs"
-                                >
-                                  <div>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="font-bold text-slate-900">
-                                        Visit #{p.visits.length - i} · {formatDate(v.date)}
-                                      </span>
-                                      <span className="text-[11px] text-slate-500">
-                                        Attending: {v.doctorName}
-                                      </span>
-                                      <span
-                                        className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                                          visitStatus === 'paid'
-                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                            : 'bg-amber-50 text-amber-800 border-amber-200'
-                                        }`}
-                                      >
-                                        {visitStatus === 'paid' ? (
-                                          <>
-                                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                            <span>Paid</span>
-                                          </>
-                                        ) : (
-                                          <>
-                                            <Clock className="w-3 h-3 text-amber-600" />
-                                            <span>Pending</span>
-                                          </>
-                                        )}
-                                      </span>
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 mt-0.5">
-                                      Diagnoses: {v.diagnoses.join(', ') || 'General encounter'}
-                                    </div>
-                                  </div>
-
-                                  <div className="text-right sm:text-right flex sm:flex-col items-center sm:items-end justify-between gap-1 pt-1 sm:pt-0 border-t sm:border-0 border-slate-100">
-                                    <div className="text-slate-600 text-[11px]">
-                                      Consultation Fee: <strong className="text-slate-800 font-bold">₹{v.fee}</strong>
-                                      {v.procedures.length > 0 && (
-                                        <span> + Procedures: <strong className="text-amber-700 font-bold">₹{v.procedures.reduce((s, pr) => s + pr.cost, 0)}</strong></span>
-                                      )}
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-xs font-black text-slate-900 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-200">
-                                        Visit Total: ₹{v.totalAmount}
-                                      </span>
-                                      {visitStatus === 'pending' && (
-                                        <button
-                                          type="button"
-                                          disabled={markingId === v.consultationId}
-                                          onClick={() => handleMarkVisitPaid(p.patientId, v.consultationId)}
-                                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-2xs transition disabled:opacity-50"
-                                        >
-                                          {markingId === v.consultationId ? 'Saving...' : 'Mark paid'}
-                                        </button>
-                                      )}
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Itemized Procedures Breakdown */}
-                      {p.proceduresList.length > 0 && (
-                        <div className="space-y-2 pt-2 border-t border-slate-200/80">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            Itemized Procedures Conducted ({p.proceduresList.length}):
-                          </span>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {p.proceduresList.map(proc => (
-                              <div
-                                key={proc.id}
-                                className="p-2.5 rounded-xl bg-white border border-amber-200/80 flex items-center justify-between text-xs shadow-2xs"
-                              >
-                                <div>
-                                  <div className="font-bold text-slate-800">{proc.name}</div>
-                                  <div className="text-[10px] text-slate-400">Date: {formatDate(proc.date)}</div>
-                                </div>
-                                <div className="text-right">
-                                  <span className="font-black text-amber-700 text-xs">₹{proc.cost}</span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+                    </motion.div>
+                  </>
+                );
+              })()}
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 };

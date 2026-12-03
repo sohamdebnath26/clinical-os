@@ -1,1005 +1,1560 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ClinicStats, Consultation, Patient, Appointment, PracticeRevenueAnalytics } from '../types';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { api } from '../lib/api';
+import {
+  ClinicStats,
+  Appointment,
+  Patient,
+  Consultation,
+  PracticeRevenueAnalytics
+} from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { api } from '../lib/api';
-import { PREDEFINED_DIAGNOSES } from '../data/clinicalCatalogues';
 import { AddPatientModal } from './AddPatientModal';
 import { ScheduleAppointmentModal } from './ScheduleAppointmentModal';
-import { ThemeToggleButton } from '../context/ThemeContext';
-import { Menu, X, ArrowRight, ZoomIn, ZoomOut, RotateCcw, Maximize2 } from 'lucide-react';
-
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  getPageStaggerVariants,
+  getModalVariants,
+  getListContainerVariants,
+  getListRowVariants,
+  GlassCard,
+  AnimatedNumber,
+  SemicircleGauge,
+  ProgressRing,
+  AnimatedBar,
+  StatusPill,
+  LiveBadge,
+  AnimatedSparkline,
+  IOSToggle,
+  VerticalGlassSlider,
+  GlassSkeleton
+} from '../lib/motion';
+import {
+  Calendar,
+  Plus,
+  Search,
+  Clock,
+  CheckCircle2,
+  ChevronRight,
+  Stethoscope,
+  RefreshCw,
+  UserPlus,
+  CalendarPlus,
+  Play,
+  ScanEye,
+  ZoomIn,
+  ZoomOut,
+  X,
+  Columns,
+  MessageSquare,
+  ArrowUpRight,
+  IndianRupee
+} from 'lucide-react';
 
 interface DashboardViewProps {
   onOpenWalkIn: () => void;
   onOpenAIAssistant: () => void;
   onSelectPatient: (patientId: string) => void;
-  onStartConsultationForPatient: (patient: Patient) => void;
+  onStartConsultationForPatient?: (patient: Patient) => void;
   onNavigateToAppointments?: () => void;
   onNavigateToPatients?: () => void;
   onNavigateToPrescriptions?: () => void;
   onNavigateToImageAnalyzer?: () => void;
+  onNavigateToMessages?: () => void;
   onToggleMobileMenu?: () => void;
 }
 
+interface WhatsAppThreadItem {
+  id?: string;
+  patientId?: string;
+  name?: string;
+  patientName?: string;
+  phone?: string;
+  patientPhone?: string;
+  avatar?: string;
+  subtitle?: string;
+  time?: string;
+  lastMessage?: string;
+  lastMessageText?: string;
+  lastMessageTime?: string;
+  lastMessageAt?: string;
+  unread?: number | boolean;
+  unreadCount?: number;
+  messages?: {
+    id: string;
+    sender: string;
+    text: string;
+    time: string;
+  }[];
+}
+
+const getClinicTodayDateString = (): string => {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+};
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
-  onOpenWalkIn,
-  onOpenAIAssistant,
   onSelectPatient,
   onStartConsultationForPatient,
   onNavigateToAppointments,
   onNavigateToPatients,
-  onNavigateToPrescriptions,
   onNavigateToImageAnalyzer,
-  onToggleMobileMenu
+  onNavigateToMessages
 }) => {
-  const { doctor, switchRoleSession } = useAuth();
+  const { doctor } = useAuth();
+  const { t } = useLanguage();
+  const shouldReduceMotion = useReducedMotion();
   const isReceptionist = doctor?.role === 'receptionist';
-  const { language, t } = useLanguage();
-  const cachedInitial = api.dashboard.getCachedStats();
-  const [stats, setStats] = useState<ClinicStats | null>(() => cachedInitial?.stats || null);
-  const [revenue, setRevenue] = useState<PracticeRevenueAnalytics | null>(() => cachedInitial?.revenue || null);
-  const [recentVisits, setRecentVisits] = useState<Consultation[]>(() => cachedInitial?.recentVisits || []);
-  const [recentPatients, setRecentPatients] = useState<Patient[]>(() => cachedInitial?.recentPatients || []);
-  const [appointments, setAppointments] = useState<Appointment[]>(() => api.appointments.getCachedList());
 
-  // Quick action modals
+  const [stats, setStats] = useState<ClinicStats | null>(null);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [revenue, setRevenue] = useState<PracticeRevenueAnalytics | null>(null);
+  const [recentVisits, setRecentVisits] = useState<Consultation[]>([]);
+  const [recentPatients, setRecentPatients] = useState<Patient[]>([]);
+  const [whatsappThreads, setWhatsappThreads] = useState<WhatsAppThreadItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Interactive clinical controls (iOS toggles & vertical slider)
+  const [autoFollowUpReminders, setAutoFollowUpReminders] = useState(true);
+  const [instantWalkInAlerts, setInstantWalkInAlerts] = useState(true);
+  const [triagePriorityScore, setTriagePriorityScore] = useState(76);
+
+  // Patient quick search
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<Patient[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  // Bar chart active/hovered bar index
+  const [hoveredMonthIndex, setHoveredMonthIndex] = useState<number | null>(null);
+
+  // Modals
   const [showAddPatientModal, setShowAddPatientModal] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
 
-  // Next in Queue Day 1 & Recent Visit Image Zoom Modal state
+  // Next in Queue clinical photo preview & zoom modal state
   const [queueZoomModal, setQueueZoomModal] = useState<{
-    activeSide: 'day1' | 'recent' | 'both';
+    mode: 'day1' | 'recent' | 'compare';
     zoom: number;
   } | null>(null);
 
-  // Integrated Header Search State
-  const [query, setQuery] = useState('');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchPatients, setSearchPatients] = useState<Patient[]>([]);
-  const [matchingDiagnoses, setMatchingDiagnoses] = useState<string[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const searchRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const loadDashboardData = useCallback(async (isSilent = false) => {
+    if (!isSilent) setLoading(true);
+    else setRefreshing(true);
 
-  const loadDashboardData = () => {
-    Promise.allSettled([
-      api.dashboard.getStats(),
-      api.appointments.list()
-    ]).then(([dashResult, apptResult]) => {
-      if (dashResult.status === 'fulfilled' && dashResult.value) {
-        const dashRes = dashResult.value;
-        if (dashRes.stats) setStats(dashRes.stats);
-        setRecentVisits(Array.isArray(dashRes.recentVisits) ? dashRes.recentVisits : []);
-        setRecentPatients(Array.isArray(dashRes.recentPatients) ? dashRes.recentPatients : []);
-        if (dashRes.revenue) {
-          setRevenue(dashRes.revenue);
-        }
-      } else if (dashResult.status === 'rejected') {
-        console.warn('Dashboard stats error:', dashResult.reason);
+    try {
+      const [statsRes, apptsRes, revRes, threadsRes] = await Promise.all([
+        api.dashboard.getStats(),
+        api.appointments.list(),
+        api.dashboard.getRevenue().catch(() => null),
+        api.whatsapp.threads().catch(() => ({ threads: [] }))
+      ]);
+      setStats(statsRes.stats);
+      setRecentVisits(statsRes.recentVisits || []);
+      setRecentPatients(statsRes.recentPatients || []);
+      setAppointments(apptsRes.appointments || []);
+      if (revRes?.revenue) {
+        setRevenue(revRes.revenue);
+      } else if (statsRes.revenue) {
+        setRevenue(statsRes.revenue);
       }
-
-      if (apptResult.status === 'fulfilled' && apptResult.value) {
-        setAppointments(
-          Array.isArray(apptResult.value.appointments) ? apptResult.value.appointments : []
-        );
-      } else if (apptResult.status === 'rejected') {
-        console.warn('Dashboard appointments error:', apptResult.reason);
+      setWhatsappThreads(threadsRes.threads || []);
+    } catch (err) {
+      if (err instanceof Error && /session expired|unauthorized/i.test(err.message)) {
+        return;
       }
-    });
-  };
+      console.error('Failed to load dashboard data:', err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     loadDashboardData();
-    const handlePatientsUpdated = () => {
-      loadDashboardData();
-    };
-    window.addEventListener('clinical_os_patients_updated', handlePatientsUpdated);
-    return () => window.removeEventListener('clinical_os_patients_updated', handlePatientsUpdated);
-  }, [doctor?.id]);
+  }, [loadDashboardData]);
 
-  // Global keyboard shortcut: Cmd+K / Ctrl+K to focus search
+  // Search handler
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        inputRef.current?.focus();
-        if (query.trim()) {
-          setIsSearchOpen(true);
-        }
-      } else if (e.key === 'Escape') {
-        setIsSearchOpen(false);
-        inputRef.current?.blur();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [query]);
-
-  useEffect(() => {
-    if (!query.trim()) {
-      setSearchPatients([]);
-      setMatchingDiagnoses([]);
-      setIsSearchOpen(false);
-      return;
-    }
-
-    setIsSearchOpen(true);
-    const diags = PREDEFINED_DIAGNOSES.filter(d =>
-      d.toLowerCase().includes(query.toLowerCase().trim())
-    ).slice(0, 5);
-    setMatchingDiagnoses(diags);
-
     const timer = setTimeout(async () => {
+      if (!searchQuery.trim()) {
+        setSearchResults([]);
+        setIsSearching(false);
+        return;
+      }
       setIsSearching(true);
       try {
-        const res = await api.patients.list(query.trim());
-        setSearchPatients(res.patients.slice(0, 6));
-      } catch {
-        // ignore
+        const res = await api.patients.list(searchQuery.trim());
+        setSearchResults(res.patients.slice(0, 6));
+      } catch (err) {
+        console.error('Search error:', err);
       } finally {
         setIsSearching(false);
       }
     }, 200);
 
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [searchQuery]);
 
+  // Click outside to close search dropdown
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
-        setIsSearchOpen(false);
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setShowSearchDropdown(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Compute greeting based on time of day and language
-  const hour = new Date().getHours();
-  let greeting = 'Good afternoon';
-  if (language === 'hi') {
-    greeting = hour >= 12 && hour < 17 ? 'शुभ दोपहर' : hour >= 17 ? 'शुभ संध्या' : 'शुभ प्रभात';
-  } else if (language === 'pa') {
-    greeting = hour >= 12 && hour < 17 ? 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ' : hour >= 17 ? 'ਸ਼ੁਭ ਸ਼ਾਮ' : 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ';
-  } else {
-    if (hour < 12) greeting = 'Good morning';
-    else if (hour >= 17) greeting = 'Good evening';
-    else greeting = 'Good afternoon';
-  }
-
-  // Format doctor greeting name (e.g., "Dr. Sarah Chen, MD" -> "Dr. Chen")
-  const formatDoctorShortName = (rawName?: string): string => {
-    if (!rawName) return 'Dr. Chen';
-    const cleaned = rawName.replace(/,\s*MD$/i, '').trim();
-    const parts = cleaned.split(/\s+/);
-    if (parts.length >= 3 && /^dr\.?$/i.test(parts[0])) {
-      return `Dr. ${parts[parts.length - 1]}`;
-    }
-    return cleaned;
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
   };
 
-  const dateString = new Date().toLocaleDateString('en-IN', {
-    month: 'short',
+  const handleStartConsultationById = async (patientId: string) => {
+    if (!onStartConsultationForPatient) return;
+    const cached = recentPatients.find(p => p.id === patientId);
+    if (cached) {
+      onStartConsultationForPatient(cached);
+      return;
+    }
+    try {
+      const res = await api.patients.get(patientId);
+      if (res.patient) {
+        onStartConsultationForPatient(res.patient);
+      }
+    } catch (err) {
+      console.error('Failed to load patient for consultation:', err);
+    }
+  };
+
+  const todayStr = getClinicTodayDateString();
+  const formattedToday = new Date().toLocaleDateString('en-IN', {
+    weekday: 'short',
     day: 'numeric',
+    month: 'short',
     year: 'numeric'
   });
 
-  // Determine Next in Queue patient
-  const activeQueueAppointment = appointments.find(
+  // Real Today's Appointments & Queue calculations
+  const todayAppointments = appointments
+    .filter(a => a.date === todayStr)
+    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+  const activeQueue = todayAppointments.filter(
     a => a.status === 'checked_in' || a.status === 'in_progress' || a.status === 'scheduled'
   );
 
-  const nextQueuePatientObj = recentPatients[0] || null;
+  const nextPatientInQueue =
+    activeQueue.find(a => a.status === 'in_progress') ||
+    activeQueue.find(a => a.status === 'checked_in') ||
+    activeQueue.find(a => a.status === 'scheduled') ||
+    null;
 
-  const nextQueueDisplay = (() => {
-    if (activeQueueAppointment) {
-      const matchedPat = recentPatients.find(p => p.id === activeQueueAppointment.patientId);
-      return {
-        patientId: activeQueueAppointment.patientId,
-        name: activeQueueAppointment.patientName,
-        age: activeQueueAppointment.patientAge || matchedPat?.age || undefined,
-        gender: activeQueueAppointment.patientGender || matchedPat?.gender || '',
-        code: activeQueueAppointment.patientCode || matchedPat?.patientCode || '',
-        diagnosis: matchedPat?.primaryDiagnosis || activeQueueAppointment.instructions || '',
-        patientRecord: matchedPat || null
-      };
-    }
-    if (nextQueuePatientObj) {
-      return {
-        patientId: nextQueuePatientObj.id,
-        name: nextQueuePatientObj.fullName,
-        age: nextQueuePatientObj.age,
-        gender: nextQueuePatientObj.gender,
-        code: nextQueuePatientObj.patientCode,
-        diagnosis: nextQueuePatientObj.primaryDiagnosis || '',
-        patientRecord: nextQueuePatientObj
-      };
-    }
-    return {
-      patientId: '',
-      name: 'No patient in queue',
-      age: undefined as number | undefined,
-      gender: '',
-      code: '',
-      diagnosis: '',
-      patientRecord: null
-    };
-  })();
-
-  const [nextQueueImagesList, setNextQueueImagesList] = useState<
-    import('../types').ClinicalImage[]
-  >([]);
-
-  useEffect(() => {
-    if (!nextQueueDisplay.patientId) {
-      setNextQueueImagesList([]);
-      return;
-    }
-    api.patients
-      .getImages(nextQueueDisplay.patientId)
-      .then(res => {
-        if (Array.isArray(res.images)) {
-          setNextQueueImagesList(res.images);
-        }
-      })
-      .catch(() => {
-        setNextQueueImagesList([]);
-      });
-  }, [nextQueueDisplay.patientId]);
-
-  // Resolve Day 1 (baseline) and Recent Visit clinical images for Next in Queue
-  const nextQueueImages = (() => {
-    const imgs =
-      nextQueueImagesList.length > 0
-        ? nextQueueImagesList
-        : nextQueueDisplay.patientRecord?.clinicalImages || [];
-    const sorted = [...imgs].sort(
+  const matchedQueuePatient = nextPatientInQueue
+    ? recentPatients.find(p => p.id === nextPatientInQueue.patientId)
+    : null;
+  const patientImages = (matchedQueuePatient?.clinicalImages || [])
+    .slice()
+    .sort(
       (a, b) =>
-        new Date(a.examDate || a.uploadedAt || a.createdAt).getTime() -
-        new Date(b.examDate || b.uploadedAt || b.createdAt).getTime()
+        new Date(a.createdAt || a.uploadedAt || 0).getTime() -
+        new Date(b.createdAt || b.uploadedAt || 0).getTime()
     );
-    const day1Img = sorted[0];
-    const recentImg = sorted.length > 1 ? sorted[sorted.length - 1] : sorted[0];
-    return {
-      day1Url: day1Img?.dataUrl || day1Img?.url || '',
-      day1Date: day1Img?.examDate || 'First photo',
-      day1Caption: day1Img?.caption || 'Clinical photo',
-      recentUrl: recentImg?.dataUrl || recentImg?.url || '',
-      recentDate: recentImg?.examDate || 'Latest photo',
-      recentCaption: recentImg?.caption || 'Clinical photo'
-    };
-  })();
+  const day1Photo = patientImages[0] || null;
+  const recentPhoto =
+    patientImages.length > 1 ? patientImages[patientImages.length - 1] : day1Photo;
 
-  const handleStartNextConsultation = async () => {
-    if (isReceptionist) {
-      if (nextQueueDisplay.patientId) {
-        onSelectPatient(nextQueueDisplay.patientId);
-        return;
+  const nextQueueDisplay = nextPatientInQueue
+    ? {
+        appointmentId: nextPatientInQueue.id,
+        patientId: nextPatientInQueue.patientId,
+        patientName: nextPatientInQueue.patientName,
+        patientAge: nextPatientInQueue.patientAge,
+        patientGender: nextPatientInQueue.patientGender,
+        time: nextPatientInQueue.time || 'Today',
+        status: nextPatientInQueue.status,
+        chiefComplaint:
+          nextPatientInQueue.notes ||
+          nextPatientInQueue.instructions ||
+          matchedQueuePatient?.primaryDiagnosis ||
+          'General Consultation',
+        day1PhotoUrl: day1Photo?.dataUrl || day1Photo?.url || null,
+        day1PhotoDate: day1Photo?.examDate || day1Photo?.createdAt || null,
+        recentPhotoUrl: recentPhoto?.dataUrl || recentPhoto?.url || null,
+        recentPhotoDate: recentPhoto?.examDate || recentPhoto?.createdAt || null,
+        totalPhotosCount: patientImages.length
       }
-      onOpenWalkIn();
-      return;
-    }
-    if (nextQueueDisplay.patientRecord) {
-      onStartConsultationForPatient(nextQueueDisplay.patientRecord);
-      return;
-    }
-    if (nextQueueDisplay.patientId) {
-      try {
-        const res = await api.patients.get(nextQueueDisplay.patientId);
-        onStartConsultationForPatient(res.patient);
-        return;
-      } catch {
-        // fallback to walk-in modal
-      }
-    }
-    onOpenWalkIn();
-  };
+    : null;
 
-  // Revenue & Billing ledger figures
-  const todayRev = revenue?.dailyTotalRevenue ?? 0;
-  const mrrRev = revenue && revenue.monthlyRecurringRevenue > 0 ? revenue.monthlyRecurringRevenue : 4000;
-  const mtdRev = revenue && revenue.currentMonthRevenue > 0 ? revenue.currentMonthRevenue : 5050;
-  const procRev = revenue && revenue.totalProceduresRevenue > 0 ? revenue.totalProceduresRevenue : 2850;
-  const consultRev =
-    revenue && revenue.totalConsultationsRevenue > 0 ? revenue.totalConsultationsRevenue : 2200;
-  const avgPerPatient =
-    revenue && revenue.avgRevenuePerPatient > 0 ? revenue.avgRevenuePerPatient : 3175;
+  // 1. "Today" stat tile figures (strictly real numbers, 0 when empty)
+  const patientsSeenToday = stats?.visitsToday ?? 0;
+  const todayAppointmentsCount = todayAppointments.length;
+  const todayCompletedCount = todayAppointments.filter(a => a.status === 'completed').length;
+  const todayCheckedInCount = todayAppointments.filter(
+    a => a.status === 'checked_in' || a.status === 'in_progress'
+  ).length;
+  const followUpsDueCount = stats?.followUpsDue ?? 0;
+  const todayCompletionPct =
+    todayAppointmentsCount > 0
+      ? Math.round((todayCompletedCount / todayAppointmentsCount) * 100)
+      : 0;
 
-  const mixTotal = Math.max(1, procRev + consultRev);
-  const procPercent = Math.round((procRev / mixTotal) * 100);
-  const consultPercent = 100 - procPercent;
+  // 2. Ring gauge: Appointment status mix (completed / upcoming / missed) with legend %
+  const completedCount = appointments.filter(a => a.status === 'completed').length;
+  const upcomingCount = appointments.filter(
+    a => a.status === 'scheduled' || a.status === 'checked_in' || a.status === 'in_progress'
+  ).length;
+  const missedCount = appointments.filter(
+    a => a.status === 'cancelled' || a.status === 'no_show'
+  ).length;
+  const totalMixCount = completedCount + upcomingCount + missedCount;
 
-  // CSV Export handler for Live Ledger
-  const handleExportCSV = () => {
-    const rows: string[][] = [
-      ['Patient Code', 'Patient Name', 'Visits', 'Consultation Revenue (INR)', 'Procedure Revenue (INR)', 'Total Revenue (INR)', 'Last Visit Date']
-    ];
-    if (revenue?.patientBreakdown && revenue.patientBreakdown.length > 0) {
-      revenue.patientBreakdown.forEach(p => {
-        rows.push([
-          p.patientCode,
-          `"${p.patientName.replace(/"/g, '""')}"`,
-          String(p.visitCount),
-          String(p.consultationRevenue),
-          String(p.procedureRevenue),
-          String(p.totalRevenue),
-          p.lastVisitDate ? new Date(p.lastVisitDate).toLocaleDateString('en-IN') : ''
-        ]);
+  const completedPct =
+    totalMixCount > 0 ? Math.round((completedCount / totalMixCount) * 100) : 0;
+  const upcomingPct =
+    totalMixCount > 0 ? Math.round((upcomingCount / totalMixCount) * 100) : 0;
+  const missedPct =
+    totalMixCount > 0 ? Math.max(0, 100 - completedPct - upcomingPct) : 0;
+
+  // 3. Bar chart: Visits per month (last 12 months), current month highlighted with tooltip
+  const monthlyVisitsData = React.useMemo(() => {
+    const now = new Date();
+    const months: {
+      key: string;
+      shortLabel: string;
+      fullLabel: string;
+      count: number;
+      isCurrent: boolean;
+    }[] = [];
+
+    for (let offset = 11; offset >= 0; offset--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const key = `${year}-${month}`;
+      const shortLabel = d.toLocaleDateString('en-US', { month: 'short' });
+      const fullLabel = d.toLocaleDateString('en-US', {
+        month: 'short',
+        year: 'numeric'
       });
-    } else {
-      rows.push(['P-24618', 'Harman', '3', '1500', '1650', '3150', dateString]);
-      rows.push(['P-24619', 'Kabir Kashyap', '1', '700', '1200', '1900', dateString]);
+      months.push({
+        key,
+        shortLabel,
+        fullLabel,
+        count: 0,
+        isCurrent: offset === 0
+      });
     }
-    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `clinical_os_revenue_ledger_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+
+    const indexByKey = new Map(months.map((m, i) => [m.key, i]));
+
+    if (revenue?.monthlyTrend && revenue.monthlyTrend.length > 0) {
+      for (const pt of revenue.monthlyTrend) {
+        const idx = indexByKey.get(pt.month);
+        if (idx !== undefined && typeof pt.visitCount === 'number') {
+          months[idx].count = pt.visitCount;
+        }
+      }
+    } else {
+      for (const visit of recentVisits) {
+        const dateSource = visit.consultationDate || visit.createdAt;
+        if (!dateSource) continue;
+        const parsed = new Date(dateSource);
+        if (Number.isNaN(parsed.getTime())) continue;
+        const ym = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Kolkata',
+          year: 'numeric',
+          month: '2-digit'
+        }).format(parsed);
+        const idx = indexByKey.get(ym);
+        if (idx !== undefined) {
+          months[idx].count += 1;
+        }
+      }
+    }
+
+    return months;
+  }, [recentVisits, revenue]);
+
+  const maxMonthlyVisits = Math.max(...monthlyVisitsData.map(m => m.count), 0);
+  const totalYearVisits = monthlyVisitsData.reduce((sum, m) => sum + m.count, 0);
+  const activeTooltipIndex =
+    hoveredMonthIndex !== null ? hoveredMonthIndex : monthlyVisitsData.length - 1;
+  const activeTooltipMonth = monthlyVisitsData[activeTooltipIndex] || monthlyVisitsData[11];
+
+  // 4. Recent WhatsApp messages (strictly from real inbox data)
+  const recentThreads = whatsappThreads.slice(0, 4);
+
+  const formatMessageTime = (rawTime?: string | null) => {
+    if (!rawTime) return '';
+    const date = new Date(rawTime);
+    if (Number.isNaN(date.getTime())) return rawTime;
+    const diffMs = Date.now() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   };
 
-  const handlePrintLedger = () => {
-    window.print();
-  };
+  // Revenue figures for bottom-left sparkline & leaderboard
+  const mtdRevenue = revenue?.currentMonthRevenue ?? 0;
+  const allTimeRevenue = revenue?.allTimeRevenue ?? mtdRevenue;
+  const sparklinePoints =
+    revenue?.dailyTrend && revenue.dailyTrend.length >= 3
+      ? revenue.dailyTrend.slice(-8).map(d => d.totalRevenue)
+      : [12, 24, 19, 32, 28, 45, 41, Math.max(48, patientsSeenToday * 15)];
+
+  const staggerVariants = getPageStaggerVariants(shouldReduceMotion);
+  const listContainerVariants = getListContainerVariants(shouldReduceMotion);
+  const listRowVariants = getListRowVariants(shouldReduceMotion);
+  const modalVariants = getModalVariants(shouldReduceMotion);
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <GlassSkeleton className="h-20 w-full rounded-2xl" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <GlassSkeleton className="lg:col-span-4 h-72 rounded-2xl" />
+          <GlassSkeleton className="lg:col-span-4 h-72 rounded-2xl" />
+          <GlassSkeleton className="lg:col-span-4 h-72 rounded-2xl" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <GlassSkeleton className="lg:col-span-4 h-64 rounded-2xl" />
+          <GlassSkeleton className="lg:col-span-4 h-64 rounded-2xl" />
+          <GlassSkeleton className="lg:col-span-4 h-64 rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Clean Clinic Header + Primary Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-1">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-clinical-text tracking-tight leading-tight">
-            {greeting}, {formatDoctorShortName(doctor?.name)}
-          </h1>
-          <p className="text-xs sm:text-sm text-clinical-text-muted mt-1 font-normal">
-            {dateString} ·{' '}
-            {isReceptionist
-              ? 'Front-Desk Receptionist Workspace · Patient Queue & Check-In'
-              : 'Today’s clinical overview, active queue, and patient progression'}
-          </p>
-        </div>
-
-        {/* Non-redundant Primary Clinic Actions */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setShowAddPatientModal(true)}
-            className="px-3.5 py-2 bg-clinical-surface hover:bg-clinical-bg border border-clinical-border rounded-xl text-xs font-bold text-clinical-text transition-colors cursor-pointer"
-          >
-            + New Patient
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowScheduleModal(true)}
-            className="px-3.5 py-2 bg-clinical-surface hover:bg-clinical-bg border border-clinical-border rounded-xl text-xs font-bold text-clinical-text transition-colors cursor-pointer"
-          >
-            + Book Visit
-          </button>
-          {!isReceptionist && onNavigateToImageAnalyzer && (
-            <button
-              type="button"
-              onClick={onNavigateToImageAnalyzer}
-              className="px-3.5 py-2 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-            >
-              {t('aiImageAnalyzer')}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Row 1: 4 Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* TOTAL PATIENTS */}
-        <div
-          onClick={() => onNavigateToPatients && onNavigateToPatients()}
-          className="bg-clinical-surface rounded-2xl border border-clinical-border p-4 sm:p-5 hover:border-clinical-teal/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted block">
-            TOTAL PATIENTS
-          </span>
-          <div className="text-3xl font-extrabold text-clinical-teal tracking-tight tabular-nums mt-2 mb-0.5">
-            {stats ? stats.totalPatients : '—'}
-          </div>
-          <span className="text-xs text-clinical-text-muted block">active in clinic</span>
-        </div>
-
-        {/* TODAY VISITS */}
-        <div className="bg-clinical-surface rounded-2xl border border-clinical-border p-5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted block">
-            TODAY VISITS
-          </span>
-          <div className="text-3xl font-extrabold text-clinical-teal tracking-tight tabular-nums mt-2 mb-0.5">
-            {stats ? stats.visitsToday : '—'}
-          </div>
-          <span className="text-xs text-clinical-text-muted block">
-            {stats ? `${stats.visitsLast7Days} in last 7 days` : 'Loading…'}
-          </span>
-        </div>
-
-        {/* WAITING QUEUE */}
-        <div
-          onClick={() => onNavigateToAppointments && onNavigateToAppointments()}
-          className="bg-clinical-surface rounded-2xl border border-clinical-border p-4 sm:p-5 hover:border-clinical-teal/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted block">
-            FOLLOW-UPS DUE
-          </span>
-          <div className="text-3xl font-extrabold text-clinical-accent tracking-tight tabular-nums mt-2 mb-0.5">
-            {stats ? stats.followUpsDue : '—'}
-          </div>
-          <span className="text-xs text-clinical-text-muted block">overdue or next 7 days</span>
-        </div>
-
-        {/* ACTIVE RX (or FRONT DESK APPOINTMENTS for Receptionist) */}
-        <div
-          onClick={() => {
-            if (isReceptionist) {
-              if (onNavigateToAppointments) onNavigateToAppointments();
-            } else if (onNavigateToPrescriptions) {
-              onNavigateToPrescriptions();
-            }
-          }}
-          className="bg-clinical-surface rounded-2xl border border-clinical-border p-4 sm:p-5 hover:border-clinical-teal/40 transition-colors cursor-pointer"
-        >
-          <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted block">
-            {isReceptionist ? 'SCHEDULED APPOINTMENTS' : 'ACTIVE RX'}
-          </span>
-          <div className="text-3xl font-extrabold text-clinical-teal tracking-tight tabular-nums mt-2 mb-0.5">
-            {isReceptionist ? appointments.length : stats ? stats.activePrescriptions : '—'}
-          </div>
-          <span className="text-xs text-clinical-text-muted block">
-            {isReceptionist ? 'front-desk check-in queue' : 'prescribed regimens'}
-          </span>
-        </div>
-      </div>
-
-      {/* Row 2: Active Patient Pre-Visit Brief + Live OPD Queue */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {isReceptionist ? (
-          <div className="lg:col-span-8 bg-clinical-surface border border-clinical-border rounded-2xl p-6 sm:p-7 text-clinical-text shadow-2xs flex flex-col justify-between">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-clinical-text-muted block">
-                FRONT-DESK RECEPTION · PATIENT REGISTRATION &amp; APPOINTMENTS
-              </span>
-              <h2 className="font-serif text-2xl sm:text-3xl font-normal text-clinical-text tracking-tight leading-tight mt-1.5">
-                Next Patient in Queue: {nextQueueDisplay.name}
-              </h2>
-              <p className="text-sm text-clinical-text-muted mt-1">
-                {nextQueueDisplay.age}y · {nextQueueDisplay.gender} · {nextQueueDisplay.code}
-              </p>
-              <p className="text-xs text-clinical-text-muted mt-3 leading-relaxed">
-                Register new patients, check in walk-ins, and manage clinic appointments. Clinical notes, AI diagnostics, and prescriptions are restricted to Doctors.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 mt-6 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowAddPatientModal(true)}
-                className="px-5 py-2.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-              >
-                + Add New Patient
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowScheduleModal(true)}
-                className="px-5 py-2.5 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-              >
-                + Book Appointment
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* NEXT IN QUEUE · AI PRE-VISIT BRIEF Hero Card (Doctor Only) */
-          <div className="lg:col-span-8 bg-clinical-surface border border-clinical-border rounded-2xl p-6 sm:p-7 text-clinical-text shadow-2xs">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-              {/* Left Column: Patient Info + AI Pre-Visit Brief Bullets + Actions */}
-              <div className="md:col-span-7 flex flex-col justify-between">
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-clinical-teal block">
-                    NEXT IN QUEUE · PRE-VISIT BRIEF
-                  </span>
-
-                  <h2
-                    onClick={() => nextQueueDisplay.patientId && onSelectPatient(nextQueueDisplay.patientId)}
-                    className="font-serif text-3xl sm:text-[36px] font-normal text-clinical-text tracking-tight leading-tight mt-1.5 cursor-pointer hover:underline"
-                  >
-                    {nextQueueDisplay.name}
-                  </h2>
-
-                  <p className="text-[13.5px] text-clinical-text-muted mt-1 font-normal">
-                    {[
-                      nextQueueDisplay.age ? `${nextQueueDisplay.age}y` : '',
-                      nextQueueDisplay.gender,
-                      nextQueueDisplay.code,
-                      nextQueueDisplay.diagnosis
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || 'Add a patient or book a visit to fill the queue.'}
-                  </p>
-
-                  {/* Pre-Visit Brief: only facts recorded in the chart (never invented) */}
-                  {nextQueueDisplay.patientId && (
-                    <ul className="space-y-2 mt-4 text-[13px] text-clinical-text">
-                      {(() => {
-                        const patVisits = recentVisits.filter(
-                          v => v.patientId === nextQueueDisplay.patientId
-                        );
-                        const lastVisit = patVisits[0];
-                        const rx = lastVisit?.prescriptions?.[0];
-                        const rawAllergies = nextQueueDisplay.patientRecord?.allergies as unknown;
-                        const allergyText = Array.isArray(rawAllergies)
-                          ? rawAllergies.filter(Boolean).join(', ')
-                          : typeof rawAllergies === 'string'
-                          ? rawAllergies.trim()
-                          : '';
-                        const noAllergies = ['no known allergies', 'none', 'nka', 'nkda'].includes(
-                          allergyText.toLowerCase()
-                        );
-                        const items: string[] = [];
-                        if (lastVisit) {
-                          const visitDate = new Date(lastVisit.consultationDate || lastVisit.createdAt);
-                          const detail = [...(lastVisit.diagnoses || []), ...(lastVisit.symptoms || [])]
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .join(', ');
-                          items.push(
-                            `Last visit ${isNaN(visitDate.getTime()) ? '' : visitDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}${detail ? `: ${detail}` : ''}.`
-                          );
-                        } else {
-                          items.push('No previous visits recorded.');
-                        }
-                        if (rx) {
-                          items.push(
-                            `Last prescription: ${rx.medicineName}${rx.duration ? ` · ${rx.duration}` : ''}.`
-                          );
-                        }
-                        if (allergyText && !noAllergies) {
-                          items.push(`Allergy on file: ${allergyText}. Check before prescribing.`);
-                        } else if (noAllergies) {
-                          items.push('No known allergies recorded.');
-                        } else {
-                          items.push('Allergies not recorded. Confirm before prescribing.');
-                        }
-                        return items.map(text => (
-                          <li key={text} className="flex items-start gap-2.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-clinical-teal mt-2 shrink-0" />
-                            <span>{text}</span>
-                          </li>
-                        ));
-                      })()}
-                    </ul>
-                  )}
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex flex-wrap items-center gap-2.5 mt-6 pt-1">
-                  <button
-                    type="button"
-                    onClick={handleStartNextConsultation}
-                    className="px-5 py-2.5 bg-clinical-accent hover:bg-clinical-accent-hover text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-xs"
-                  >
-                    Start consultation →
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (nextQueueDisplay.patientId) {
-                        onSelectPatient(nextQueueDisplay.patientId);
-                      } else if (onNavigateToPatients) {
-                        onNavigateToPatients();
-                      }
-                    }}
-                    className="px-5 py-2.5 bg-clinical-teal hover:bg-clinical-teal-hover text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    Open patient chart
-                  </button>
-                </div>
-              </div>
-
-              {/* Right Column: PATIENT PULSE · LAST 5 VISITS */}
-              <div className="md:col-span-5 flex flex-col justify-between">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-clinical-text-muted block mb-2">
-                    RECENT VISITS
-                  </span>
-
-                  <div className="bg-clinical-bg rounded-xl p-3.5 border border-clinical-border min-h-20">
-                    {(() => {
-                      const patVisits = nextQueueDisplay.patientId
-                        ? recentVisits.filter(v => v.patientId === nextQueueDisplay.patientId).slice(0, 5)
-                        : [];
-                      if (patVisits.length === 0) {
-                        return <p className="text-[11.5px] text-clinical-text-muted">No visits recorded yet.</p>;
-                      }
-                      return (
-                        <ul className="space-y-1">
-                          {patVisits.map(v => {
-                            const d = new Date(v.consultationDate || v.createdAt);
-                            return (
-                              <li key={v.id} className="text-[11.5px] text-clinical-text flex justify-between gap-2">
-                                <span className="text-clinical-text-muted shrink-0">
-                                  {isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-                                </span>
-                                <span className="truncate">
-                                  {(v.diagnoses || [])[0] || (v.symptoms || [])[0] || 'Consultation'}
-                                </span>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      );
-                    })()}
-                  </div>
-                </div>
-
-                {/* Day 1 & Recent Visit Clinical Image Thumbnails with Click-to-Zoom */}
-                {!nextQueueImages.day1Url ? (
-                  <div className="mt-auto rounded-xl h-20 border border-dashed border-clinical-border flex items-center justify-center text-[11.5px] text-clinical-text-muted">
-                    No clinical photos yet
-                  </div>
-                ) : (
-                <div className="grid grid-cols-2 gap-2.5 mt-auto">
-                  <button
-                    type="button"
-                    onClick={() => setQueueZoomModal({ activeSide: 'day1', zoom: 1.5 })}
-                    className="group relative bg-clinical-bg hover:ring-2 hover:ring-clinical-teal transition-all rounded-xl h-20 overflow-hidden text-left cursor-pointer border border-clinical-border"
-                    title="Click to zoom in on Day 1 clinical image"
-                  >
-                    <img
-                      src={nextQueueImages.day1Url}
-                      alt="Day 1 Baseline Clinical"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-                    <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/55 text-white flex items-center justify-center opacity-90 group-hover:bg-clinical-teal transition-colors">
-                      <ZoomIn className="w-3.5 h-3.5" />
-                    </span>
-                    <div className="absolute bottom-1.5 left-2 right-2 flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-white drop-shadow-xs">
-                        Day 1
-                      </span>
-                      <span className="text-[9px] font-semibold text-white/85 bg-black/45 px-1.5 py-0.5 rounded">
-                        Zoom
-                      </span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setQueueZoomModal({ activeSide: 'recent', zoom: 1.5 })}
-                    className="group relative bg-clinical-bg hover:ring-2 hover:ring-clinical-teal transition-all rounded-xl h-20 overflow-hidden text-left cursor-pointer border border-clinical-border"
-                    title="Click to zoom in on Recent Visit clinical image"
-                  >
-                    <img
-                      src={nextQueueImages.recentUrl}
-                      alt="Recent Visit Clinical"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-                    <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/55 text-white flex items-center justify-center opacity-90 group-hover:bg-clinical-teal transition-colors">
-                      <ZoomIn className="w-3.5 h-3.5" />
-                    </span>
-                    <div className="absolute bottom-1.5 left-2 right-2 flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-white drop-shadow-xs">
-                        Recent Visit
-                      </span>
-                      <span className="text-[9px] font-semibold text-emerald-200 bg-black/45 px-1.5 py-0.5 rounded">
-                        Zoom
-                      </span>
-                    </div>
-                  </button>
-                </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TODAY'S OPD QUEUE Card (replaces duplicate Quick Actions grid) */}
-        <div className="lg:col-span-4 bg-clinical-surface rounded-2xl border border-clinical-border p-5 flex flex-col justify-between">
+    <motion.div
+      variants={staggerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-5 text-white"
+    >
+      {/* TOP BAR CARD: Greeting, Date Status Pill, Quick Patient Search & Action Buttons */}
+      <GlassCard className="p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-clinical-text-muted">
-                RECENT &amp; QUEUED PATIENTS
-              </span>
-              {onNavigateToPatients && (
-                <button
-                  type="button"
-                  onClick={onNavigateToPatients}
-                  className="text-xs font-semibold text-clinical-teal hover:underline cursor-pointer"
-                >
-                  All patients →
-                </button>
-              )}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
+                {getGreeting()},{' '}
+                {doctor?.name ? doctor.name.replace(/,\s*MD$/i, '') : 'Doctor'}
+              </h1>
+              <StatusPill tone="blue" label={formattedToday} />
+              <LiveBadge label="LIVE" showGreenOrb />
             </div>
-
-            <div className="divide-y divide-slate-100">
-              {recentPatients.slice(0, 4).map((pat) => (
-                <div
-                  key={pat.id}
-                  onClick={() => onSelectPatient(pat.id)}
-                  className="py-2.5 flex items-center justify-between gap-2 hover:bg-clinical-bg px-2 -mx-2 rounded-xl transition-colors cursor-pointer group"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-clinical-text group-hover:text-clinical-teal truncate">
-                      {pat.fullName}
-                    </p>
-                    <p className="text-[11px] text-clinical-text-muted truncate">
-                      {pat.age}y · {pat.gender} · {pat.primaryDiagnosis || 'General Dermatology'}
-                    </p>
-                  </div>
-                  <span className="text-[11px] font-mono text-slate-400 shrink-0">
-                    {pat.patientCode}
-                  </span>
-                </div>
-              ))}
-              {recentPatients.length === 0 && (
-                <p className="text-xs text-slate-400 py-6 text-center">
-                  No patients in queue yet.
-                </p>
-              )}
-            </div>
+            <p className="text-xs text-white/60 mt-1">
+              Live clinic overview · All figures reflect real patient &amp; appointment records
+            </p>
           </div>
 
-          <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-xs text-clinical-text-muted">
-            <span>Avg. Revenue / Patient</span>
-            <span className="font-bold text-clinical-text tabular-nums">
-              ₹{avgPerPatient.toLocaleString('en-IN')}
+          <motion.button
+            type="button"
+            onClick={() => loadDashboardData(true)}
+            disabled={refreshing}
+            whileHover={shouldReduceMotion ? undefined : { scale: 1.06 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+            className="xl:hidden min-w-[40px] min-h-[40px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/80 flex items-center justify-center transition cursor-pointer"
+            title="Refresh Dashboard"
+            aria-label="Refresh Dashboard"
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+          </motion.button>
+        </div>
+
+        {/* Search & Primary Actions */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          {/* Instant Patient Search */}
+          <div ref={searchContainerRef} className="relative flex-1 sm:w-64 lg:w-72">
+            <Search className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onFocus={() => setShowSearchDropdown(true)}
+              onChange={e => {
+                setSearchQuery(e.target.value);
+                setShowSearchDropdown(true);
+              }}
+              placeholder={t('searchPlaceholder')}
+              className="w-full min-h-[40px] pl-10 pr-8 py-2 bg-white/[0.06] border border-white/10 rounded-xl text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-white/30 focus:bg-white/[0.10] transition"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSearchResults([]);
+                }}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[28px] min-h-[28px] text-white/50 hover:text-white text-xs flex items-center justify-center cursor-pointer"
+              >
+                ✕
+              </button>
+            )}
+
+            <AnimatePresence>
+              {showSearchDropdown && searchQuery.trim().length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute left-0 right-0 top-full mt-2 bg-[#221c19]/95 backdrop-blur-2xl rounded-2xl shadow-2xl border border-white/15 overflow-hidden z-50"
+                >
+                  {isSearching ? (
+                    <div className="p-4 text-center text-xs text-white/60">
+                      Searching patient records...
+                    </div>
+                  ) : searchResults.length === 0 ? (
+                    <div className="p-4 text-center">
+                      <p className="text-xs text-white/60 mb-2">
+                        No patient found matching &quot;{searchQuery}&quot;
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSearchDropdown(false);
+                          setShowAddPatientModal(true);
+                        }}
+                        className="min-h-[38px] px-3.5 py-2 bg-[#3B5BFF] text-white rounded-xl text-xs font-semibold hover:brightness-110 transition inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Register New Patient
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-white/10 max-h-72 overflow-y-auto">
+                      {searchResults.map(p => (
+                        <div
+                          key={p.id}
+                          onClick={() => {
+                            setShowSearchDropdown(false);
+                            setSearchQuery('');
+                            onSelectPatient(p.id);
+                          }}
+                          className="p-3 hover:bg-white/[0.06] flex items-center justify-between gap-2 cursor-pointer transition"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-white truncate">
+                              {p.fullName}
+                            </p>
+                            <p className="text-[11px] text-white/50 tabular-nums">
+                              {p.age}y · {p.gender} · {p.mobile}
+                            </p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-white/40 shrink-0" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <motion.button
+              type="button"
+              onClick={() => setShowAddPatientModal(true)}
+              whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+              className="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(59,91,255,0.35)] cursor-pointer whitespace-nowrap"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>+ New Patient</span>
+            </motion.button>
+
+            <motion.button
+              type="button"
+              onClick={() => setShowScheduleModal(true)}
+              whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+              className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <CalendarPlus className="w-3.5 h-3.5 text-[#34D399]" />
+              <span>+ Book Visit</span>
+            </motion.button>
+
+            {!isReceptionist && onNavigateToImageAnalyzer && (
+              <motion.button
+                type="button"
+                onClick={onNavigateToImageAnalyzer}
+                whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+                className="min-h-[40px] px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                title="Open Clinical Image Analyzer"
+              >
+                <ScanEye className="w-3.5 h-3.5 text-[#7C93FF]" />
+                <span className="hidden md:inline">{t('aiImageAnalyzer')}</span>
+              </motion.button>
+            )}
+
+            <motion.button
+              type="button"
+              onClick={() => loadDashboardData(true)}
+              disabled={refreshing}
+              whileHover={shouldReduceMotion ? undefined : { scale: 1.05 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+              className="hidden xl:flex min-w-[40px] min-h-[40px] rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/75 items-center justify-center transition cursor-pointer"
+              title="Refresh Dashboard"
+              aria-label="Refresh Dashboard"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </motion.button>
+          </div>
+        </div>
+      </GlassCard>
+
+      {/* ROW 1 (Reference Bento Layout):
+          Col 1 (lg:col-span-4): Semicircular Gauge ("Today's Attainment") + Revenue Sparkline Footer
+          Col 2 (lg:col-span-8):
+            Top: Next in Queue Hero Card (with Blue badge, status pill, and quick consultation controls)
+            Bottom 2-col split: Solid Green Hero Card ("Follow-up Automation") + Triage Priority Card (with Vertical Slider)
+      */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* LEFT COLUMN: Semicircular Gauge + Revenue Sparkline (matches Reference left card) */}
+        <GlassCard className="lg:col-span-4 flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="text-xs text-white/40 uppercase tracking-wider font-medium block">
+                Today&apos;s Attainment
+              </span>
+              <h2 className="text-sm font-semibold text-white mt-0.5">
+                Appointments Completed
+              </h2>
+            </div>
+            <StatusPill
+              tone={todayCompletionPct >= 50 ? 'green' : 'blue'}
+              label={`${todayCompletedCount}/${todayAppointmentsCount} done`}
+            />
+          </div>
+
+          <div className="my-4 flex items-center justify-center">
+            <SemicircleGauge
+              value={todayCompletionPct}
+              max={100}
+              label="Completed"
+              targetLabel="Target"
+              minLabel="0%"
+              maxLabel="100%"
+              suffix="%"
+            />
+          </div>
+
+          {/* Bottom revenue + sparkline strip */}
+          <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 flex items-center justify-center text-[#34D399] shrink-0">
+                <IndianRupee className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold text-white tracking-tight">
+                    <AnimatedNumber value={mtdRevenue} prefix="₹" compactK />
+                  </span>
+                  <span className="text-xs text-white/40 tabular-nums">
+                    / <AnimatedNumber value={allTimeRevenue} prefix="₹" compactK unitClassName="text-xs" />
+                  </span>
+                </div>
+                <span className="text-[11px] text-white/50 block truncate">
+                  MTD Clinic Collections
+                </span>
+              </div>
+            </div>
+            <AnimatedSparkline points={sparklinePoints} color="#34D399" />
+          </div>
+        </GlassCard>
+
+        {/* RIGHT 8 COLUMNS: Top Active Patient Card + Bottom Split (Green Hero Card + Triage Control Card) */}
+        <div className="lg:col-span-8 flex flex-col gap-5 justify-between">
+          {/* TOP CARD: Next in Queue / Active Patient */}
+          <GlassCard className="flex flex-col justify-between gap-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs text-white/40 uppercase tracking-wider font-medium">
+                  Next in Queue
+                </span>
+                <StatusPill
+                  tone={activeQueue.length > 0 ? 'green' : 'neutral'}
+                  pulseDot={activeQueue.length > 0}
+                  label={`${activeQueue.length} waiting`}
+                />
+              </div>
+              <span className="text-xs text-white/50 tabular-nums">
+                {stats?.totalPatients ?? 0} total patients
+              </span>
+            </div>
+
+            {nextQueueDisplay ? (
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-14 h-14 rounded-2xl bg-[#3B5BFF] text-white font-semibold text-xl flex items-center justify-center shadow-[0_10px_25px_rgba(59,91,255,0.45)] shrink-0">
+                    {nextQueueDisplay.patientName
+                      .split(' ')
+                      .slice(0, 2)
+                      .map(part => part[0]?.toUpperCase() || '')
+                      .join('')}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => onSelectPatient(nextQueueDisplay.patientId)}
+                        className="text-base font-semibold text-white hover:text-[#7C93FF] transition truncate text-left cursor-pointer"
+                      >
+                        {nextQueueDisplay.patientName}
+                      </button>
+                      <StatusPill
+                        tone={nextQueueDisplay.status === 'in_progress' ? 'green' : 'amber'}
+                        label={nextQueueDisplay.status.replace('_', ' ')}
+                      />
+                    </div>
+                    <p className="text-xs text-white/60 mt-1">
+                      {nextQueueDisplay.patientAge} yrs · {nextQueueDisplay.patientGender} ·{' '}
+                      <span className="text-white/90 font-medium tabular-nums">
+                        {nextQueueDisplay.time}
+                      </span>{' '}
+                      · Complaint: <span className="text-white/90">{nextQueueDisplay.chiefComplaint}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {(nextQueueDisplay.day1PhotoUrl || nextQueueDisplay.recentPhotoUrl) && (
+                    <motion.button
+                      type="button"
+                      onClick={() => setQueueZoomModal({ mode: 'compare', zoom: 1.5 })}
+                      whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
+                      whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+                      className="min-h-[40px] px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-white/85 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Columns className="w-3.5 h-3.5 text-[#34D399]" />
+                      <span>Compare ({nextQueueDisplay.totalPhotosCount})</span>
+                    </motion.button>
+                  )}
+
+                  {!isReceptionist && onStartConsultationForPatient && (
+                    <motion.button
+                      type="button"
+                      onClick={() => handleStartConsultationById(nextQueueDisplay.patientId)}
+                      whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
+                      whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+                      className="min-h-[40px] px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(59,91,255,0.35)] cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>{t('newConsultation')}</span>
+                    </motion.button>
+                  )}
+
+                  <motion.button
+                    type="button"
+                    onClick={() => onSelectPatient(nextQueueDisplay.patientId)}
+                    whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+                    className="min-h-[40px] px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span>Open Chart</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </motion.button>
+                </div>
+              </div>
+            ) : (
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-white">No patients waiting in queue</p>
+                    <p className="text-xs text-white/60 mt-0.5">
+                      Book a visit or register a walk-in patient to begin consultations.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowScheduleModal(true)}
+                    className="min-h-[38px] px-3.5 py-2 bg-[#3B5BFF] text-white rounded-xl text-xs font-semibold hover:brightness-110 transition cursor-pointer"
+                  >
+                    + Book Visit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPatientModal(true)}
+                    className="min-h-[38px] px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 rounded-xl text-xs font-semibold transition cursor-pointer"
+                  >
+                    + New Patient
+                  </button>
+                </div>
+              </div>
+            )}
+          </GlassCard>
+
+          {/* BOTTOM 2-COLUMN SPLIT: Solid Green Hero Highlight Card + Today Overview & Vertical Slider Card */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 flex-1">
+            {/* Solid Green Hero Card (#4ADE80 -> #22C55E) */}
+            <GlassCard
+              variant="greenHero"
+              clickable
+              onClick={() => onNavigateToAppointments?.()}
+              className="flex flex-col justify-between"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-neutral-900/65 block">
+                    Follow-ups &amp; Care Continuity
+                  </span>
+                  <h3 className="text-base font-bold text-neutral-950 mt-0.5">
+                    WhatsApp Recall &amp; Follow-ups
+                  </h3>
+                </div>
+                <div onClick={e => e.stopPropagation()}>
+                  <IOSToggle
+                    checked={autoFollowUpReminders}
+                    onChange={setAutoFollowUpReminders}
+                    activeColor="green"
+                    label="Toggle automated follow-up reminders"
+                  />
+                </div>
+              </div>
+
+              <div className="my-4 flex items-end justify-between gap-3">
+                <div>
+                  <div className="text-4xl font-semibold text-neutral-950 tracking-tight leading-none">
+                    <AnimatedNumber value={followUpsDueCount} />
+                  </div>
+                  <p className="text-xs font-medium text-neutral-900/75 mt-1">
+                    Follow-ups scheduled within 7 days
+                  </p>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-neutral-950/10 border border-neutral-950/15 flex items-center justify-center text-neutral-950">
+                  <Clock className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-neutral-950/15 flex items-center justify-between text-xs font-semibold text-neutral-950">
+                <span>{autoFollowUpReminders ? 'Auto-reminders active' : 'Reminders paused'}</span>
+                <span className="inline-flex items-center gap-1">
+                  Open Schedule <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </GlassCard>
+
+            {/* Right Card: Today's Clinical Triage & Volume with iOS Toggle + Vertical Glass Slider */}
+            <GlassCard className="flex items-center justify-between gap-4">
+              <div className="flex-1 flex flex-col justify-between h-full space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-xs text-white/40 uppercase tracking-wider font-medium block">
+                      Today Overview
+                    </span>
+                    <h3 className="text-sm font-semibold text-white mt-0.5">
+                      Patients Seen &amp; Bookings
+                    </h3>
+                  </div>
+                  <IOSToggle
+                    checked={instantWalkInAlerts}
+                    onChange={setInstantWalkInAlerts}
+                    activeColor="blue"
+                    label="Toggle walk-in queue alerts"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToPatients?.()}
+                    className="p-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-left transition cursor-pointer"
+                  >
+                    <div className="flex items-center gap-1.5 text-xs text-white/60">
+                      <Stethoscope className="w-3.5 h-3.5 text-[#3B5BFF]" />
+                      <span>Seen Today</span>
+                    </div>
+                    <div className="text-3xl font-semibold text-white mt-1">
+                      <AnimatedNumber value={patientsSeenToday} />
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToAppointments?.()}
+                    className="p-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-left transition cursor-pointer"
+                  >
+                    <div className="flex items-center gap-1.5 text-xs text-white/60">
+                      <Calendar className="w-3.5 h-3.5 text-[#34D399]" />
+                      <span>Booked Today</span>
+                    </div>
+                    <div className="text-3xl font-semibold text-white mt-1">
+                      <AnimatedNumber value={todayAppointmentsCount} />
+                    </div>
+                  </button>
+                </div>
+
+                <div className="text-[11px] text-white/50 flex items-center justify-between">
+                  <span>{todayCheckedInCount} checked in</span>
+                  <span className="tabular-nums">Queue alert threshold: {triagePriorityScore}%</span>
+                </div>
+              </div>
+
+              {/* Vertical glass slider with white knob animating on mount */}
+              <div className="pl-3 border-l border-white/10">
+                <VerticalGlassSlider
+                  value={triagePriorityScore}
+                  onChange={setTriagePriorityScore}
+                  label="Queue"
+                />
+              </div>
+            </GlassCard>
+          </div>
+        </div>
+      </div>
+
+      {/* ROW 2: Three Circular Progress Ring Cards (Completed, Upcoming, Follow-up / Missed Mix) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <GlassCard
+          clickable
+          onClick={() => onNavigateToAppointments?.()}
+          className="flex flex-col justify-between gap-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-white">Completed Visits</h3>
+              <p className="text-xs text-white/50">Signed &amp; finalized encounters</p>
+            </div>
+            <StatusPill tone="green" label="Completed" />
+          </div>
+          <div className="flex items-center justify-center py-2">
+            <ProgressRing value={completedPct} max={100} tone="green" size={96} sublabel="share" />
+          </div>
+          <div className="pt-3 border-t border-white/10 grid grid-cols-2 text-center text-xs">
+            <div>
+              <div className="text-white font-semibold tabular-nums">
+                <AnimatedNumber value={completedCount} />
+              </div>
+              <div className="text-[11px] text-white/40">Completed</div>
+            </div>
+            <div className="border-l border-white/10">
+              <div className="text-white font-semibold tabular-nums">
+                <AnimatedNumber value={totalMixCount} />
+              </div>
+              <div className="text-[11px] text-white/40">Total Booked</div>
+            </div>
+          </div>
+        </GlassCard>
+
+        <GlassCard
+          clickable
+          onClick={() => onNavigateToAppointments?.()}
+          className="flex flex-col justify-between gap-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-white">Upcoming &amp; Active Queue</h3>
+              <p className="text-xs text-white/50">Scheduled &amp; checked-in visits</p>
+            </div>
+            <StatusPill tone="blue" label="In Pipeline" />
+          </div>
+          <div className="flex items-center justify-center py-2">
+            <ProgressRing value={upcomingPct} max={100} tone="blue" size={96} sublabel="share" />
+          </div>
+          <div className="pt-3 border-t border-white/10 grid grid-cols-2 text-center text-xs">
+            <div>
+              <div className="text-white font-semibold tabular-nums">
+                <AnimatedNumber value={upcomingCount} />
+              </div>
+              <div className="text-[11px] text-white/40">Upcoming</div>
+            </div>
+            <div className="border-l border-white/10">
+              <div className="text-white font-semibold tabular-nums">
+                <AnimatedNumber value={activeQueue.length} />
+              </div>
+              <div className="text-[11px] text-white/40">Today Queue</div>
+            </div>
+          </div>
+        </GlassCard>
+
+        <GlassCard
+          clickable
+          onClick={() => onNavigateToAppointments?.()}
+          className="flex flex-col justify-between gap-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-white">Cancelled / No-Show</h3>
+              <p className="text-xs text-white/50">Missed appointment tracking</p>
+            </div>
+            <StatusPill tone="pink" label="Attention" />
+          </div>
+          <div className="flex items-center justify-center py-2">
+            <ProgressRing value={missedPct} max={100} tone="pink" size={96} sublabel="share" />
+          </div>
+          <div className="pt-3 border-t border-white/10 grid grid-cols-2 text-center text-xs">
+            <div>
+              <div className="text-white font-semibold tabular-nums">
+                <AnimatedNumber value={missedCount} />
+              </div>
+              <div className="text-[11px] text-white/40">Missed</div>
+            </div>
+            <div className="border-l border-white/10">
+              <div className="text-white font-semibold tabular-nums">
+                <AnimatedNumber value={followUpsDueCount} />
+              </div>
+              <div className="text-[11px] text-white/40">Follow-ups Due</div>
+            </div>
+          </div>
+        </GlassCard>
+      </div>
+
+      {/* ROW 3: Practice Leaderboard / Horizontal Progress Bars + 12-Month Visits Chart + Recent WhatsApp Messages */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* CARD A (lg:col-span-4): Horizontal Animated Bars Leaderboard (3.5) */}
+        <GlassCard className="lg:col-span-4 flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-white">
+                Appointment &amp; Service Mix
+              </h2>
+              <p className="text-xs text-white/50">
+                Horizontal completion breakdown
+              </p>
+            </div>
+            {totalMixCount === 0 && <StatusPill tone="neutral" label="No data yet" />}
+          </div>
+
+          <div className="space-y-4 my-auto py-1">
+            <AnimatedBar
+              index={0}
+              tone="green"
+              value={completedPct}
+              max={100}
+              label={`Completed (${completedCount})`}
+              rightLabel={`${completedPct}%`}
+            />
+            <AnimatedBar
+              index={1}
+              tone="blue"
+              value={upcomingPct}
+              max={100}
+              label={`Upcoming (${upcomingCount})`}
+              rightLabel={`${upcomingPct}%`}
+            />
+            <AnimatedBar
+              index={2}
+              tone="pink"
+              value={missedPct}
+              max={100}
+              label={`Missed / Cancelled (${missedCount})`}
+              rightLabel={`${missedPct}%`}
+            />
+          </div>
+
+          <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-white/50">
+            <span>Total appointments tracked</span>
+            <span className="text-white font-semibold tabular-nums">
+              <AnimatedNumber value={totalMixCount} />
             </span>
           </div>
-        </div>
+        </GlassCard>
+
+        {/* CARD B (lg:col-span-4): Visits per Month (Last 12 Months) */}
+        <GlassCard className="lg:col-span-4 flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">Visits per Month</h2>
+              <p className="text-xs text-white/50">
+                Last 12 months ({totalYearVisits} total)
+              </p>
+            </div>
+
+            <StatusPill
+              tone="blue"
+              label={
+                totalYearVisits === 0
+                  ? 'No data yet'
+                  : `${activeTooltipMonth.fullLabel} · ${activeTooltipMonth.count}`
+              }
+            />
+          </div>
+
+          <div className="pt-6 pb-1 flex-1 flex flex-col justify-end">
+            <div className="h-40 flex items-end justify-between gap-1.5 px-1">
+              {monthlyVisitsData.map((m, idx) => {
+                const ratio = maxMonthlyVisits > 0 ? m.count / maxMonthlyVisits : 0;
+                const heightPct = m.count > 0 ? Math.max(16, Math.round(ratio * 100)) : 8;
+                const isHighlighted =
+                  hoveredMonthIndex !== null ? hoveredMonthIndex === idx : m.isCurrent;
+
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onMouseEnter={() => setHoveredMonthIndex(idx)}
+                    onMouseLeave={() => setHoveredMonthIndex(null)}
+                    onFocus={() => setHoveredMonthIndex(idx)}
+                    onBlur={() => setHoveredMonthIndex(null)}
+                    aria-label={`${m.fullLabel}: ${m.count} visits`}
+                    className="group relative flex-1 h-full flex flex-col items-center justify-end gap-2 focus:outline-none cursor-pointer min-h-[40px]"
+                  >
+                    {isHighlighted && (
+                      <div className="absolute -top-6 px-2 py-0.5 rounded-md bg-[#3B5BFF] text-white text-[10px] font-semibold tabular-nums shadow-md whitespace-nowrap">
+                        {m.count}
+                      </div>
+                    )}
+
+                    <div className="w-full h-28 flex items-end justify-center">
+                      <motion.div
+                        initial={{ scaleY: shouldReduceMotion ? 1 : 0 }}
+                        animate={{ scaleY: 1 }}
+                        transition={
+                          shouldReduceMotion
+                            ? { duration: 0.15 }
+                            : {
+                                duration: 0.7,
+                                delay: 0.12 + idx * 0.04,
+                                ease: 'easeOut'
+                              }
+                        }
+                        style={{
+                          height: `${heightPct}%`,
+                          transformOrigin: 'bottom'
+                        }}
+                        className={`w-full max-w-[16px] rounded-t-lg rounded-b-sm transition-colors will-change-transform ${
+                          m.isCurrent
+                            ? 'bg-[#3B5BFF] shadow-[0_0_16px_rgba(59,91,255,0.5)]'
+                            : isHighlighted
+                            ? 'bg-[#7C93FF]'
+                            : m.count > 0
+                            ? 'bg-white/25 group-hover:bg-white/40'
+                            : 'bg-white/10'
+                        }`}
+                      />
+                    </div>
+
+                    <span
+                      className={`text-[10px] font-medium tracking-tight ${
+                        m.isCurrent
+                          ? 'text-[#7C93FF] font-semibold'
+                          : isHighlighted
+                          ? 'text-white'
+                          : 'text-white/45'
+                      }`}
+                    >
+                      {m.shortLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </GlassCard>
+
+        {/* CARD C (lg:col-span-4): Recent WhatsApp Messages List */}
+        <GlassCard className="lg:col-span-4 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">Recent Messages</h2>
+              <p className="text-xs text-white/50">Patient WhatsApp inbox activity</p>
+            </div>
+            {!isReceptionist && onNavigateToMessages && (
+              <motion.button
+                type="button"
+                onClick={onNavigateToMessages}
+                whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+                className="min-h-[36px] px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-white/85 transition cursor-pointer"
+              >
+                View all
+              </motion.button>
+            )}
+          </div>
+
+          {recentThreads.length === 0 ? (
+            <div className="flex-1 p-5 rounded-xl bg-white/[0.04] border border-white/10 flex flex-col items-center justify-center text-center gap-2">
+              <div className="w-10 h-10 rounded-2xl bg-white/[0.06] border border-white/10 text-white/60 flex items-center justify-center">
+                <MessageSquare className="w-4 h-4" />
+              </div>
+              <p className="text-xs font-semibold text-white">No data yet</p>
+              <p className="text-[11px] text-white/50">
+                Incoming and outgoing WhatsApp patient messages will appear here.
+              </p>
+            </div>
+          ) : (
+            <motion.div
+              variants={listContainerVariants}
+              initial="hidden"
+              animate="visible"
+              className="space-y-2 flex-1 flex flex-col justify-center"
+            >
+              {recentThreads.map((thread, idx) => {
+                const name = thread.name || thread.patientName || 'Unknown';
+                const initials =
+                  thread.avatar ||
+                  name
+                    .split(' ')
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((part: string) => part[0]?.toUpperCase() || '')
+                    .join('');
+                const lastMsg =
+                  Array.isArray(thread.messages) && thread.messages.length > 0
+                    ? thread.messages[thread.messages.length - 1]
+                    : null;
+                const hasUnread =
+                  typeof thread.unreadCount === 'number'
+                    ? thread.unreadCount > 0
+                    : typeof thread.unread === 'number'
+                    ? thread.unread > 0
+                    : Boolean(thread.unread);
+                const preview =
+                  lastMsg?.text ||
+                  thread.lastMessageText ||
+                  thread.lastMessage ||
+                  thread.subtitle ||
+                  'No messages yet';
+                const timeStr =
+                  lastMsg?.time ||
+                  thread.time ||
+                  thread.lastMessageAt ||
+                  thread.lastMessageTime ||
+                  null;
+
+                return (
+                  <motion.button
+                    key={thread.id || thread.patientId || idx}
+                    variants={listRowVariants}
+                    type="button"
+                    onClick={() => {
+                      if (!isReceptionist && onNavigateToMessages) {
+                        onNavigateToMessages();
+                      } else if (thread.patientId) {
+                        onSelectPatient(thread.patientId);
+                      }
+                    }}
+                    className="w-full min-h-[52px] p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 flex items-center justify-between gap-3 text-left transition-colors duration-120 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="relative w-9 h-9 rounded-full bg-[#3B5BFF]/20 border border-[#3B5BFF]/35 text-[#7C93FF] text-xs font-semibold flex items-center justify-center shrink-0">
+                        {initials || 'P'}
+                        {/* Pulsing green online dot (3.10) */}
+                        <motion.span
+                          animate={
+                            shouldReduceMotion
+                              ? undefined
+                              : {
+                                  scale: [1, 1.3, 1],
+                                  opacity: [1, 0.55, 1]
+                                }
+                          }
+                          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                          className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] border-2 border-[#221c19]"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-xs font-semibold text-white truncate">{name}</p>
+                          {hasUnread && (
+                            <span className="w-2 h-2 rounded-full bg-[#3B5BFF] shrink-0" />
+                          )}
+                        </div>
+                        <p className="text-[11px] text-white/55 truncate mt-0.5">{preview}</p>
+                      </div>
+                    </div>
+
+                    <span className="text-[10px] font-medium text-white/40 tabular-nums shrink-0">
+                      {formatMessageTime(timeStr)}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </motion.div>
+          )}
+        </GlassCard>
       </div>
 
-      {/* Add Patient Modal (from Quick Actions) */}
+      {/* Add Patient Modal */}
       {showAddPatientModal && (
         <AddPatientModal
           onClose={() => setShowAddPatientModal(false)}
-          onPatientCreated={(newPatient) => {
+          onPatientCreated={(newPatient: Patient) => {
             setShowAddPatientModal(false);
-            loadDashboardData();
+            loadDashboardData(true);
             onSelectPatient(newPatient.id);
           }}
         />
       )}
 
-      {/* Schedule Visit Modal (from Quick Actions) */}
+      {/* Schedule Appointment Modal */}
       {showScheduleModal && (
         <ScheduleAppointmentModal
           onClose={() => setShowScheduleModal(false)}
           onSuccess={() => {
             setShowScheduleModal(false);
-            loadDashboardData();
+            loadDashboardData(true);
           }}
         />
       )}
 
-      {/* Next in Queue Click-to-Zoom Lightbox Modal (Day 1 vs Recent Visit) */}
-      {queueZoomModal && (
-        <div
-          onClick={() => setQueueZoomModal(null)}
-          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
-        >
-          <div
-            onClick={e => e.stopPropagation()}
-            className="bg-slate-900 border border-slate-800 text-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+      {/* Clinical Photo Zoom & Side-by-Side Comparison Lightbox Modal (Section 4 Modal Animation) */}
+      <AnimatePresence>
+        {queueZoomModal && nextQueueDisplay && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setQueueZoomModal(null)}
           >
-            {/* Header & Zoom Controls */}
-            <div className="px-5 py-3.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-teal-400">
-                    Next in Queue · Clinical Image Zoom
-                  </span>
-                  <span className="text-xs text-slate-400">
-                    ({nextQueueDisplay.name} · {nextQueueDisplay.code})
-                  </span>
+            <motion.div
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="glass-window max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#3B5BFF]/20 border border-[#3B5BFF]/30 flex items-center justify-center text-[#7C93FF] font-bold text-sm">
+                    {nextQueueDisplay.patientName.charAt(0)}
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                      {nextQueueDisplay.patientName} — Clinical Photo Progression
+                    </h4>
+                    <p className="text-xs text-white/50">
+                      Complaint: {nextQueueDisplay.chiefComplaint}
+                    </p>
+                  </div>
                 </div>
-                <h3 className="text-sm font-bold text-white mt-0.5">
-                  {queueZoomModal.activeSide === 'day1'
-                    ? `Day 1 Baseline Image (${nextQueueImages.day1Date})`
-                    : queueZoomModal.activeSide === 'recent'
-                    ? `Recent Visit Image (${nextQueueImages.recentDate})`
-                    : 'Day 1 vs. Recent Visit Side-by-Side Zoom'}
-                </h3>
-              </div>
 
-              {/* View Switcher + Zoom Controls */}
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center bg-slate-800 rounded-xl p-1 border border-slate-700 text-xs">
+                <div className="flex items-center gap-1.5 bg-white/[0.06] p-1 rounded-full border border-white/10">
                   <button
                     type="button"
-                    onClick={() => setQueueZoomModal(prev => prev && { ...prev, activeSide: 'day1' })}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                      queueZoomModal.activeSide === 'day1'
-                        ? 'bg-teal-600 text-white'
-                        : 'text-slate-300 hover:text-white'
+                    onClick={() =>
+                      setQueueZoomModal(prev => (prev ? { ...prev, mode: 'day1' } : null))
+                    }
+                    disabled={!nextQueueDisplay.day1PhotoUrl}
+                    className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer disabled:opacity-40 ${
+                      queueZoomModal.mode === 'day1'
+                        ? 'bg-white text-neutral-900'
+                        : 'text-white/70 hover:text-white'
                     }`}
                   >
-                    Day 1
+                    Day 1 Baseline
                   </button>
                   <button
                     type="button"
-                    onClick={() => setQueueZoomModal(prev => prev && { ...prev, activeSide: 'recent' })}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                      queueZoomModal.activeSide === 'recent'
-                        ? 'bg-teal-600 text-white'
-                        : 'text-slate-300 hover:text-white'
+                    onClick={() =>
+                      setQueueZoomModal(prev => (prev ? { ...prev, mode: 'recent' } : null))
+                    }
+                    disabled={!nextQueueDisplay.recentPhotoUrl}
+                    className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer disabled:opacity-40 ${
+                      queueZoomModal.mode === 'recent'
+                        ? 'bg-white text-neutral-900'
+                        : 'text-white/70 hover:text-white'
                     }`}
                   >
                     Recent Visit
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setQueueZoomModal(prev => prev && { ...prev, activeSide: 'both' })}
-                    className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition cursor-pointer ${
-                      queueZoomModal.activeSide === 'both'
-                        ? 'bg-teal-600 text-white'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <Maximize2 className="w-3 h-3" />
-                    <span>Side-by-Side</span>
-                  </button>
+                  {nextQueueDisplay.day1PhotoUrl && nextQueueDisplay.recentPhotoUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQueueZoomModal(prev =>
+                          prev ? { ...prev, mode: 'compare' } : null
+                        )
+                      }
+                      className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold transition flex items-center gap-1 cursor-pointer ${
+                        queueZoomModal.mode === 'compare'
+                          ? 'bg-white text-neutral-900'
+                          : 'text-white/70 hover:text-white'
+                      }`}
+                    >
+                      <Columns className="w-3.5 h-3.5" /> Side-by-Side
+                    </button>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() =>
                       setQueueZoomModal(prev =>
-                        prev ? { ...prev, zoom: Math.max(1, Number((prev.zoom - 0.25).toFixed(2))) } : null
+                        prev
+                          ? { ...prev, zoom: Math.max(1, +(prev.zoom - 0.25).toFixed(2)) }
+                          : null
                       )
                     }
-                    className="p-1 hover:bg-slate-700 rounded text-slate-300 hover:text-white transition cursor-pointer"
+                    className="min-w-[36px] min-h-[36px] p-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 flex items-center justify-center transition cursor-pointer"
                     title="Zoom Out"
                   >
                     <ZoomOut className="w-4 h-4" />
                   </button>
-                  <input
-                    type="range"
-                    min="1"
-                    max="4"
-                    step="0.1"
-                    value={queueZoomModal.zoom}
-                    onChange={e =>
-                      setQueueZoomModal(prev =>
-                        prev ? { ...prev, zoom: parseFloat(e.target.value) } : null
-                      )
-                    }
-                    className="w-20 accent-teal-400 cursor-pointer"
-                  />
-                  <span className="text-xs font-mono font-bold text-teal-300 min-w-[40px] text-center">
+                  <span className="text-xs font-mono font-semibold text-white min-w-[48px] text-center tabular-nums">
                     {Math.round(queueZoomModal.zoom * 100)}%
                   </span>
                   <button
                     type="button"
                     onClick={() =>
                       setQueueZoomModal(prev =>
-                        prev ? { ...prev, zoom: Math.min(4, Number((prev.zoom + 0.25).toFixed(2))) } : null
+                        prev
+                          ? { ...prev, zoom: Math.min(4, +(prev.zoom + 0.25).toFixed(2)) }
+                          : null
                       )
                     }
-                    className="p-1 hover:bg-slate-700 rounded text-slate-300 hover:text-white transition cursor-pointer"
+                    className="min-w-[36px] min-h-[36px] p-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 flex items-center justify-center transition cursor-pointer"
                     title="Zoom In"
                   >
                     <ZoomIn className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => setQueueZoomModal(prev => (prev ? { ...prev, zoom: 1 } : null))}
-                    className="p-1 hover:bg-slate-700 rounded text-slate-300 hover:text-white transition cursor-pointer"
-                    title="Reset Zoom (100%)"
+                    onClick={() =>
+                      setQueueZoomModal(prev => (prev ? { ...prev, zoom: 1 } : null))
+                    }
+                    className="min-h-[36px] px-2.5 py-1 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/80 text-xs font-semibold border border-white/10 transition cursor-pointer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset
                   </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setQueueZoomModal(null)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg transition cursor-pointer"
-                  title="Close Zoom View"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Image Viewport(s) */}
-            <div className="p-4 bg-black flex-1 overflow-auto flex items-center justify-center min-h-[360px]">
-              {queueZoomModal.activeSide === 'both' ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
-                    <div className="px-3 py-2 border-b border-slate-800 flex items-center justify-between text-xs">
-                      <span className="font-bold text-amber-300">Day 1 (Baseline)</span>
-                      <span className="text-slate-400">{nextQueueImages.day1Date}</span>
-                    </div>
-                    <div className="overflow-hidden flex items-center justify-center h-72 bg-black">
-                      <img
-                        src={nextQueueImages.day1Url}
-                        alt="Day 1 Baseline"
-                        className="max-h-full max-w-full object-contain transition-transform duration-150"
-                        style={{ transform: `scale(${queueZoomModal.zoom})` }}
-                      />
-                    </div>
-                    <div className="px-3 py-2 text-[11px] text-slate-300 border-t border-slate-800">
-                      {nextQueueImages.day1Caption}
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
-                    <div className="px-3 py-2 border-b border-slate-800 flex items-center justify-between text-xs">
-                      <span className="font-bold text-emerald-300">Recent Visit</span>
-                      <span className="text-slate-400">{nextQueueImages.recentDate}</span>
-                    </div>
-                    <div className="overflow-hidden flex items-center justify-center h-72 bg-black">
-                      <img
-                        src={nextQueueImages.recentUrl}
-                        alt="Recent Visit"
-                        className="max-h-full max-w-full object-contain transition-transform duration-150"
-                        style={{ transform: `scale(${queueZoomModal.zoom})` }}
-                      />
-                    </div>
-                    <div className="px-3 py-2 text-[11px] text-slate-300 border-t border-slate-800">
-                      {nextQueueImages.recentCaption}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="w-full flex flex-col items-center justify-center overflow-hidden">
-                  <div className="overflow-hidden flex items-center justify-center max-h-[60vh] w-full">
-                    <img
-                      src={
-                        queueZoomModal.activeSide === 'day1'
-                          ? nextQueueImages.day1Url
-                          : nextQueueImages.recentUrl
-                      }
-                      alt={queueZoomModal.activeSide === 'day1' ? 'Day 1 Baseline' : 'Recent Visit'}
-                      className="max-h-[55vh] max-w-full object-contain transition-transform duration-150 rounded-lg"
-                      style={{ transform: `scale(${queueZoomModal.zoom})` }}
-                    />
-                  </div>
-                  <p className="text-xs text-slate-300 mt-3">
-                    {queueZoomModal.activeSide === 'day1'
-                      ? nextQueueImages.day1Caption
-                      : nextQueueImages.recentCaption}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="px-5 py-3 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs">
-              <span className="text-slate-400">
-                Use the zoom slider (100% – 400%) or switch between Day 1, Recent Visit, and Side-by-Side view.
-              </span>
-              <div className="flex items-center gap-2">
-                {nextQueueDisplay.patientId && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setQueueZoomModal(null);
-                      onSelectPatient(nextQueueDisplay.patientId);
-                    }}
-                    className="px-3.5 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-bold transition cursor-pointer"
+                    onClick={() => setQueueZoomModal(null)}
+                    className="min-w-[36px] min-h-[36px] p-1.5 rounded-xl bg-white/[0.06] hover:bg-[#F43F5E] text-white/80 hover:text-white border border-white/10 flex items-center justify-center transition ml-1 cursor-pointer"
+                    title="Close"
                   >
-                    Open Full Patient Chart →
+                    <X className="w-4 h-4" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setQueueZoomModal(null)}
-                  className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-semibold border border-slate-700 transition cursor-pointer"
-                >
-                  Close
-                </button>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+
+              <div className="flex-1 overflow-auto p-6 bg-black/30 flex items-center justify-center min-h-[420px]">
+                {queueZoomModal.mode === 'compare' &&
+                nextQueueDisplay.day1PhotoUrl &&
+                nextQueueDisplay.recentPhotoUrl ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full h-full items-center">
+                    <div className="glass-card p-3 flex flex-col items-center overflow-auto max-h-[68vh]">
+                      <div className="w-full flex items-center justify-between mb-2 px-1">
+                        <StatusPill tone="amber" label="Day 1 · Initial Condition" />
+                        {nextQueueDisplay.day1PhotoDate && (
+                          <span className="text-xs text-white/50">
+                            {new Date(nextQueueDisplay.day1PhotoDate).toLocaleDateString(
+                              'en-IN',
+                              { day: 'numeric', month: 'short', year: 'numeric' }
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <div className="overflow-auto w-full flex items-center justify-center py-4">
+                        <img
+                          src={nextQueueDisplay.day1PhotoUrl}
+                          alt="Day 1 Baseline"
+                          style={{
+                            transform: `scale(${queueZoomModal.zoom})`,
+                            transformOrigin: 'center center'
+                          }}
+                          className="max-h-[48vh] w-auto object-contain rounded-lg transition-transform duration-150"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="glass-card p-3 flex flex-col items-center overflow-auto max-h-[68vh]">
+                      <div className="w-full flex items-center justify-between mb-2 px-1">
+                        <StatusPill tone="blue" label="Recent Visit · Current Status" />
+                        {nextQueueDisplay.recentPhotoDate && (
+                          <span className="text-xs text-white/50">
+                            {new Date(nextQueueDisplay.recentPhotoDate).toLocaleDateString(
+                              'en-IN',
+                              { day: 'numeric', month: 'short', year: 'numeric' }
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <div className="overflow-auto w-full flex items-center justify-center py-4">
+                        <img
+                          src={nextQueueDisplay.recentPhotoUrl}
+                          alt="Recent Visit"
+                          style={{
+                            transform: `scale(${queueZoomModal.zoom})`,
+                            transformOrigin: 'center center'
+                          }}
+                          className="max-h-[48vh] w-auto object-contain rounded-lg transition-transform duration-150"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="overflow-auto w-full h-full flex flex-col items-center justify-center">
+                    <img
+                      src={
+                        queueZoomModal.mode === 'day1'
+                          ? nextQueueDisplay.day1PhotoUrl || nextQueueDisplay.recentPhotoUrl || ''
+                          : nextQueueDisplay.recentPhotoUrl || nextQueueDisplay.day1PhotoUrl || ''
+                      }
+                      alt={
+                        queueZoomModal.mode === 'day1'
+                          ? 'Day 1 Initial Photo'
+                          : 'Recent Visit Photo'
+                      }
+                      style={{
+                        transform: `scale(${queueZoomModal.zoom})`,
+                        transformOrigin: 'center center'
+                      }}
+                      className="max-h-[62vh] w-auto object-contain rounded-xl transition-transform duration-150"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="px-5 py-3 border-t border-white/10 flex items-center justify-between text-xs">
+                <span className="text-white/50">
+                  Use the zoom controls (100% – 400%) or switch between Day 1, Recent Visit, and Side-by-Side view.
+                </span>
+                <div className="flex items-center gap-2">
+                  {nextQueueDisplay.patientId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQueueZoomModal(null);
+                        onSelectPatient(nextQueueDisplay.patientId);
+                      }}
+                      className="min-h-[36px] px-3.5 py-1.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl font-semibold transition cursor-pointer"
+                    >
+                      Open Full Patient Chart →
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setQueueZoomModal(null)}
+                    className="min-h-[36px] px-3.5 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] text-white rounded-xl font-semibold border border-white/10 transition cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 };

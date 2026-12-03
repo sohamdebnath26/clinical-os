@@ -130,9 +130,10 @@
       "id": "pat-mumnf2c6-8awj",
       "patientCode": "P-24618",
       "createdAt": "2026-09-29T12:24:30.102Z",
-      "updatedAt": "2026-10-09T03:22:27.503Z",
-      "lastVisitAt": "2026-10-09T03:22:27.503Z",
-      "primaryDiagnosis": "Post-treatment follow-up"
+      "updatedAt": "2026-12-02T17:44:25.257Z",
+      "lastVisitAt": "2026-12-02T17:44:25.257Z",
+      "primaryDiagnosis": "Acne vulgaris",
+      "createdByEmail": "demo@clinicalos.med"
     },
     {
       "fullName": "Kabir Kashyap",
@@ -150,7 +151,8 @@
       "id": "pat-mv0er2l2-uln3",
       "patientCode": "P-24619",
       "createdAt": "2026-10-09T03:30:40.215Z",
-      "updatedAt": "2026-10-09T03:30:40.215Z"
+      "updatedAt": "2026-10-09T03:30:40.215Z",
+      "createdByEmail": "demo@clinicalos.med"
     }
   ],
   "consultations": [
@@ -248,11 +250,15 @@
       "patientGender": "Male",
       "doctorId": "doc-demo-001",
       "doctorName": "Dr. Demo",
-      "consultationDate": "2026-10-09T03:21:47.102Z",
-      "status": "draft",
-      "fee": 500,
-      "symptoms": [],
-      "diagnoses": [],
+      "consultationDate": "2026-12-02T17:21:20.914Z",
+      "status": "signed",
+      "fee": 650,
+      "symptoms": [
+        "Post-treatment follow-up"
+      ],
+      "diagnoses": [
+        "Acne vulgaris"
+      ],
       "tests": [],
       "procedures": [],
       "clinicalNotes": {
@@ -262,11 +268,17 @@
       },
       "bodyMarkers": [],
       "images": [],
-      "followUp": {},
+      "followUp": {
+        "date": "",
+        "instructions": "",
+        "notes": ""
+      },
       "prescriptions": [],
-      "aiSummary": "",
+      "aiSummary": "CONSULTATION — 2026-12-02\n\nCHIEF COMPLAINTS: Post-treatment follow-up\nDIAGNOSIS\n• Acne vulgaris\n\nCHARGES\n• Procedures: ₹0\n• Consultation fee: ₹650\n• Total: ₹650",
       "createdAt": "2026-10-09T03:21:47.102Z",
-      "updatedAt": "2026-10-09T03:21:47.102Z"
+      "updatedAt": "2026-12-02T17:21:23.007Z",
+      "paymentStatus": "pending",
+      "signedAt": "2026-12-02T17:21:23.007Z"
     },
     {
       "id": "con-mv0egdyf-wz88",
@@ -345,11 +357,15 @@
       "patientGender": "Male",
       "doctorId": "doc-demo-001",
       "doctorName": "Dr. Demo",
-      "consultationDate": "2026-10-17T18:07:18.243Z",
-      "status": "draft",
-      "fee": 500,
-      "symptoms": [],
-      "diagnoses": [],
+      "consultationDate": "2026-12-02T17:44:23.122Z",
+      "status": "signed",
+      "fee": 650,
+      "symptoms": [
+        "Acne vulgaris"
+      ],
+      "diagnoses": [
+        "Acne vulgaris"
+      ],
       "tests": [],
       "procedures": [],
       "clinicalNotes": {
@@ -359,11 +375,17 @@
       },
       "bodyMarkers": [],
       "images": [],
-      "followUp": {},
+      "followUp": {
+        "date": "",
+        "instructions": "",
+        "notes": ""
+      },
       "prescriptions": [],
-      "aiSummary": "",
+      "aiSummary": "CONSULTATION — 2026-12-02\n\nCHIEF COMPLAINTS: Acne vulgaris\nDIAGNOSIS\n• Acne vulgaris\n\nCHARGES\n• Procedures: ₹0\n• Consultation fee: ₹650\n• Total: ₹650",
       "createdAt": "2026-10-17T18:07:18.243Z",
-      "updatedAt": "2026-10-17T18:07:18.243Z"
+      "updatedAt": "2026-12-02T17:44:25.257Z",
+      "paymentStatus": "pending",
+      "signedAt": "2026-12-02T17:44:25.257Z"
     },
     {
       "id": "con-kabir-01",
@@ -521,6 +543,384 @@
     }
   ],
   "auditLogs": [
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx78npac-8gh5",
+      "timestamp": "2026-12-03T07:33:53.220Z",
+      "prevHash": "1d8ba4925144411289fea7b348978a1c",
+      "entryHash": "74002e5a89595354d8b145bfef52e854"
+    },
+    {
+      "actorId": "doc-rec-001",
+      "actorName": "Emily (Front Desk Receptionist)",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-rec-001",
+      "id": "aud-mx78kci8-foop",
+      "timestamp": "2026-12-03T07:31:16.688Z",
+      "prevHash": "a4a1ec447e0b5c0c7046c58356381c3f",
+      "entryHash": "1d8ba4925144411289fea7b348978a1c"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mv0er2l2-uln3",
+      "metadata": {
+        "patientCode": "P-24619"
+      },
+      "id": "aud-mx78kcc4-d38u",
+      "timestamp": "2026-12-03T07:31:16.468Z",
+      "prevHash": "c5579ff29a95ae1dda460e53e3d7a44b",
+      "entryHash": "a4a1ec447e0b5c0c7046c58356381c3f"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx78kc91-u3cu",
+      "timestamp": "2026-12-03T07:31:16.357Z",
+      "prevHash": "57c3e0051d4bf15677d272a38be096d8",
+      "entryHash": "c5579ff29a95ae1dda460e53e3d7a44b"
+    },
+    {
+      "actorId": "doc-rec-001",
+      "actorName": "Emily (Front Desk Receptionist)",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-rec-001",
+      "id": "aud-mx78ji9j-foxt",
+      "timestamp": "2026-12-03T07:30:37.495Z",
+      "prevHash": "e39b593d11e7a75fd3fc4d4a7d7ac4ec",
+      "entryHash": "57c3e0051d4bf15677d272a38be096d8"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mv0er2l2-uln3",
+      "metadata": {
+        "patientCode": "P-24619"
+      },
+      "id": "aud-mx78ji2x-guje",
+      "timestamp": "2026-12-03T07:30:37.257Z",
+      "prevHash": "06067c6aab15aa3c5e9389b0ce0627bd",
+      "entryHash": "e39b593d11e7a75fd3fc4d4a7d7ac4ec"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx78jhyt-4lif",
+      "timestamp": "2026-12-03T07:30:37.109Z",
+      "prevHash": "5ec483799e14dec13071de5e80a9c0fc",
+      "entryHash": "06067c6aab15aa3c5e9389b0ce0627bd"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mumnf2c6-8awj",
+      "metadata": {
+        "patientCode": "P-24618"
+      },
+      "id": "aud-mx6f1157-0xao",
+      "timestamp": "2026-12-02T17:44:26.635Z",
+      "prevHash": "5207500c9f2ade709ea6c5f12f4be5c4",
+      "entryHash": "5ec483799e14dec13071de5e80a9c0fc"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mumnf2c6-8awj",
+      "metadata": {
+        "patientCode": "P-24618"
+      },
+      "id": "aud-mx6f10ho-8w0e",
+      "timestamp": "2026-12-02T17:44:25.788Z",
+      "prevHash": "f4958d967593c45a7310df73c4d714e3",
+      "entryHash": "5207500c9f2ade709ea6c5f12f4be5c4"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mumnf2c6-8awj",
+      "metadata": {
+        "patientCode": "P-24618"
+      },
+      "id": "aud-mx6f105b-ici4",
+      "timestamp": "2026-12-02T17:44:25.343Z",
+      "prevHash": "3dd9b24fe3f54bb533a6861b090d16ce",
+      "entryHash": "f4958d967593c45a7310df73c4d714e3"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "consultation_signed",
+      "resourceType": "consultation",
+      "resourceId": "con-mvcpl8tf-k4wu",
+      "metadata": {
+        "patientId": "pat-mumnf2c6-8awj",
+        "patientCode": "P-24618",
+        "diagnosesCount": 1,
+        "fee": 650
+      },
+      "id": "aud-mx6f102x-il4f",
+      "timestamp": "2026-12-02T17:44:25.257Z",
+      "prevHash": "17483b8f2ec0a929553bbe17fb4ec23d",
+      "entryHash": "3dd9b24fe3f54bb533a6861b090d16ce"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mumnf2c6-8awj",
+      "metadata": {
+        "patientCode": "P-24618"
+      },
+      "id": "aud-mx6f0y0s-ajul",
+      "timestamp": "2026-12-02T17:44:22.588Z",
+      "prevHash": "6cbb888f5b1c3452490518a91dc235d9",
+      "entryHash": "17483b8f2ec0a929553bbe17fb4ec23d"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx6f0wh0-pzs7",
+      "timestamp": "2026-12-02T17:44:20.580Z",
+      "prevHash": "f421b4181ee45dc7bf13d8f9b7a062cd",
+      "entryHash": "6cbb888f5b1c3452490518a91dc235d9"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx6f0w2q-94dy",
+      "timestamp": "2026-12-02T17:44:20.066Z",
+      "prevHash": "71d0758f5f1ea07a6b0d40cbce787035",
+      "entryHash": "f421b4181ee45dc7bf13d8f9b7a062cd"
+    },
+    {
+      "actorId": "doc-rec-001",
+      "actorName": "Emily (Front Desk Receptionist)",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-rec-001",
+      "id": "aud-mx6f0v8m-h47h",
+      "timestamp": "2026-12-02T17:44:18.982Z",
+      "prevHash": "2c205e492a44175ed88a3d9cc0dc5171",
+      "entryHash": "71d0758f5f1ea07a6b0d40cbce787035"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mv0er2l2-uln3",
+      "metadata": {
+        "patientCode": "P-24619"
+      },
+      "id": "aud-mx6f0v4h-iuaf",
+      "timestamp": "2026-12-02T17:44:18.833Z",
+      "prevHash": "7c1651c6e85021f47667c866f1a8d219",
+      "entryHash": "2c205e492a44175ed88a3d9cc0dc5171"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx6f0v2c-zn3k",
+      "timestamp": "2026-12-02T17:44:18.756Z",
+      "prevHash": "b3b13baf1fc03a1bc0bf67ce246eb8c0",
+      "entryHash": "7c1651c6e85021f47667c866f1a8d219"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx6ev7f3-ytgt",
+      "timestamp": "2026-12-02T17:39:54.831Z",
+      "prevHash": "e02e900b480673ba606dc0f46a04991a",
+      "entryHash": "b3b13baf1fc03a1bc0bf67ce246eb8c0"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx6edc6k-gw7z",
+      "timestamp": "2026-12-02T17:26:01.196Z",
+      "prevHash": "e591cd4890a42474e2957a901c3717c7",
+      "entryHash": "e02e900b480673ba606dc0f46a04991a"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mumnf2c6-8awj",
+      "metadata": {
+        "patientCode": "P-24618"
+      },
+      "id": "aud-mx6e7ey2-2k6j",
+      "timestamp": "2026-12-02T17:21:24.842Z",
+      "prevHash": "e0de362e7698bdead92c6a61797fa29c",
+      "entryHash": "e591cd4890a42474e2957a901c3717c7"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mumnf2c6-8awj",
+      "metadata": {
+        "patientCode": "P-24618"
+      },
+      "id": "aud-mx6e7e4j-snjc",
+      "timestamp": "2026-12-02T17:21:23.779Z",
+      "prevHash": "b0d8f6bc4e58af351efec05847513db3",
+      "entryHash": "e0de362e7698bdead92c6a61797fa29c"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mumnf2c6-8awj",
+      "metadata": {
+        "patientCode": "P-24618"
+      },
+      "id": "aud-mx6e7dlk-y2xo",
+      "timestamp": "2026-12-02T17:21:23.096Z",
+      "prevHash": "a6db4230347347aee44697b276601ef9",
+      "entryHash": "b0d8f6bc4e58af351efec05847513db3"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "consultation_signed",
+      "resourceType": "consultation",
+      "resourceId": "con-mv0efn8e-hgh8",
+      "metadata": {
+        "patientId": "pat-mumnf2c6-8awj",
+        "patientCode": "P-24618",
+        "diagnosesCount": 1,
+        "fee": 650
+      },
+      "id": "aud-mx6e7dj4-1lfe",
+      "timestamp": "2026-12-02T17:21:23.008Z",
+      "prevHash": "e2f7d0a68c6dca20b77ededddda5cfee",
+      "entryHash": "a6db4230347347aee44697b276601ef9"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mumnf2c6-8awj",
+      "metadata": {
+        "patientCode": "P-24618"
+      },
+      "id": "aud-mx6e7bhk-mlh7",
+      "timestamp": "2026-12-02T17:21:20.360Z",
+      "prevHash": "492122af3c2364362c17f9a807cae86c",
+      "entryHash": "e2f7d0a68c6dca20b77ededddda5cfee"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx6e79vt-bohb",
+      "timestamp": "2026-12-02T17:21:18.281Z",
+      "prevHash": "dfa50d867bc45b4cf0cda3e6dc7c355d",
+      "entryHash": "492122af3c2364362c17f9a807cae86c"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx6e78my-m54e",
+      "timestamp": "2026-12-02T17:21:16.666Z",
+      "prevHash": "b9f6914bff8ab59d79d45bb32fbbb326",
+      "entryHash": "dfa50d867bc45b4cf0cda3e6dc7c355d"
+    },
+    {
+      "actorId": "doc-rec-001",
+      "actorName": "Emily (Front Desk Receptionist)",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-rec-001",
+      "id": "aud-mx6ddfuv-bgld",
+      "timestamp": "2026-12-02T16:58:06.343Z",
+      "prevHash": "b9005c878b39556cae1914007162fcb0",
+      "entryHash": "b9f6914bff8ab59d79d45bb32fbbb326"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "view_patient_chart",
+      "resourceType": "patient",
+      "resourceId": "pat-mv0er2l2-uln3",
+      "metadata": {
+        "patientCode": "P-24619"
+      },
+      "id": "aud-mx6ddfqg-b3f0",
+      "timestamp": "2026-12-02T16:58:06.184Z",
+      "prevHash": "47aad0257aa345ead0ab379b817f8a59",
+      "entryHash": "b9005c878b39556cae1914007162fcb0"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx6ddfop-37mn",
+      "timestamp": "2026-12-02T16:58:06.121Z",
+      "prevHash": "204767ca0fa2d5c60209a55f50a639f9",
+      "entryHash": "47aad0257aa345ead0ab379b817f8a59"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx6ahr71-mluw",
+      "timestamp": "2026-12-02T15:37:28.813Z",
+      "prevHash": "5ad7114b978a82da06f4d26c64935505",
+      "entryHash": "204767ca0fa2d5c60209a55f50a639f9"
+    },
     {
       "actorId": "doc-demo-001",
       "actorName": "Dr. Demo",
@@ -1646,7 +2046,7 @@
   "meta": {
     "lastPatientNumber": 24621,
     "version": 1,
-    "updatedAt": "2026-12-02T06:16:04.783Z"
+    "updatedAt": "2026-12-03T07:33:53.220Z"
   },
   "appointments": [
     {
@@ -1662,12 +2062,12 @@
       "date": "2026-10-21",
       "time": "10:00 AM",
       "type": "follow_up",
-      "status": "scheduled",
+      "status": "completed",
       "consultationId": "con-muy1aite-6kt4",
       "instructions": "Repeat dermoscopy evaluation in OPD",
       "notes": "",
       "createdAt": "2026-10-07T11:38:20.746Z",
-      "updatedAt": "2026-10-07T11:38:20.746Z"
+      "updatedAt": "2026-12-02T17:21:23.007Z"
     },
     {
       "id": "apt-fup-con-kabir-01",
@@ -3532,6 +3932,12 @@
     }
   ],
   "revokedSessions": {
-    "6aef96e357a96fd41b3fd7a3b0befc7307ca6b663ed75f0bea54833a8a90be46": 1798784164783
+    "6aef96e357a96fd41b3fd7a3b0befc7307ca6b663ed75f0bea54833a8a90be46": 1798784164783,
+    "1af62f79ff0270ff33baa59606137597cacbbbf6ab269e5e521d1ca9b45494d0": 1798822686358,
+    "69b8a4755a72483f8453caae69595341886afa27b52be509a365dae089f6a942": 1798824085638,
+    "1836cff5d6329b0277e97049b2056408589038fe1681118b4eadcb30e3e18d45": 1798825459000,
+    "fb8211425b261e0fcf3fc471b325d29247caa27cd3882a2c216df18047faf479": 1798825467292,
+    "dce5ae974cf832859155e431c893328b3f4cea5bea44d6ae6624f04ddc31355e": 1798875037562,
+    "165e626bf34c263702539aeb8db3d30e1d5ab21df7071777a0f05129f4843279": 1798875076728
   }
 }
