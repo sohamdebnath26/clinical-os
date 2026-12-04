@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { ThemeToggleButton } from '../context/ThemeContext';
 import { LanguageSelector } from './LanguageSelector';
 import {
   Stethoscope,
@@ -105,11 +106,12 @@ export const AuthView: React.FC = () => {
 
   return (
     <div className="min-h-screen glass-app-bg flex flex-col justify-center items-center p-4 sm:p-6 relative overflow-hidden select-none">
-      {/* Fixed dark overlay above the background so glass sits on a dark, even surface */}
-      <div className="fixed inset-0 bg-[#0B1220]/60 pointer-events-none z-0" aria-hidden="true" />
+      {/* Theme-aware overlay (dark in dark mode, transparent in light mode) */}
+      <div className="glass-app-overlay fixed inset-0 pointer-events-none z-0" aria-hidden="true" />
 
-      {/* Language Switcher */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
+      {/* Theme Toggle & Language Switcher */}
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center gap-2">
+        <ThemeToggleButton variant="topbar" />
         <LanguageSelector />
       </div>
 

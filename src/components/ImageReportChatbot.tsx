@@ -303,7 +303,7 @@ export const ImageReportChatbot: React.FC<ImageReportChatbotProps> = ({
       className="bg-white rounded-2xl border border-teal-200/90 shadow-xs overflow-hidden print:hidden"
     >
       {/* Top Header Bar */}
-      <div className="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-teal-800/60">
+      <div className="theme-preserve-dark bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-teal-800/60">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center shrink-0">
             <Bot className="w-5 h-5 text-teal-300" />

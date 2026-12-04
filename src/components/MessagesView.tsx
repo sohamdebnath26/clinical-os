@@ -17,6 +17,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { Patient, Consultation, PrescriptionItem } from '../types';
 import { api } from '../lib/api';
 import {
@@ -109,6 +110,7 @@ const formatFileSize = (bytes: number): string => {
 
 export const MessagesView: React.FC = () => {
   const { doctor } = useAuth();
+  const { isDark } = useTheme();
   const reduced = useReducedMotion();
 
   const [threads, setThreads] = useState<Thread[]>([]);
@@ -994,11 +996,11 @@ export const MessagesView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Scrollable Messages Area (3.10: incoming = glass grey bubble left, outgoing = solid blue bubble right) */}
+              {/* Scrollable Messages Area (3.10: incoming = glass grey/slate-100 bubble left, outgoing = solid blue bubble right) */}
               <div className="relative z-0 flex-1 p-5 overflow-y-auto">
                 {activeThread.messages.length === 0 ? (
                   <div className="h-full flex items-center justify-center">
-                    <p className="text-xs text-white bg-slate-800/70 border border-white/10 px-4 py-2 rounded-full">
+                    <p className="text-xs text-slate-700 dark:text-white bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-white/10 px-4 py-2 rounded-full">
                       No messages in this conversation yet.
                     </p>
                   </div>
@@ -1012,6 +1014,7 @@ export const MessagesView: React.FC = () => {
                   >
                     {activeThread.messages.map(msg => {
                       const isMe = msg.sender === 'me';
+                      const useLightBubbleText = !isMe && !isDark;
                       return (
                         <motion.div
                           key={msg.id}
@@ -1020,15 +1023,15 @@ export const MessagesView: React.FC = () => {
                           className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                         >
                           <div
-                            className={`max-w-lg rounded-2xl px-4 py-2.5 text-xs leading-relaxed text-white ${
+                            className={`max-w-lg rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${
                               isMe
-                                ? 'bg-[#3B82F6] text-white border border-white/20 shadow-[0_10px_28px_rgba(59,130,246,0.40)] rounded-br-xs'
-                                : 'bg-slate-800/80 backdrop-blur-xl text-white border border-white/10 shadow-lg rounded-bl-xs'
+                                ? 'chat-bubble-outgoing bg-[#2563EB] dark:bg-[#3B82F6] text-white border border-blue-500/20 dark:border-white/20 shadow-[0_10px_28px_rgba(37,99,235,0.28)] dark:shadow-[0_10px_28px_rgba(59,130,246,0.40)] rounded-br-xs'
+                                : 'bg-slate-100 dark:bg-slate-800/80 backdrop-blur-xl text-slate-900 dark:text-white border border-slate-200 dark:border-white/10 shadow-xs dark:shadow-lg rounded-bl-xs'
                             }`}
                           >
                             {/* Image Attachment */}
                             {msg.imageUrl && (
-                              <div className="mb-2 rounded-xl overflow-hidden border border-white/15 bg-black/20">
+                              <div className="mb-2 rounded-xl overflow-hidden border border-slate-200 dark:border-white/15 bg-slate-900/10 dark:bg-black/20">
                                 <img
                                   src={msg.imageUrl}
                                   alt={msg.imageCaption || 'Attached photo'}
@@ -1044,18 +1047,28 @@ export const MessagesView: React.FC = () => {
                                 className={`mb-2 p-2.5 rounded-xl border flex items-center justify-between gap-3 ${
                                   isMe
                                     ? 'bg-slate-900/30 border-white/20'
+                                    : useLightBubbleText
+                                    ? 'bg-white border-slate-200'
                                     : 'bg-slate-900/60 border-white/10'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0 font-bold text-[10px]">
+                                  <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-400/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 font-bold text-[10px]">
                                     PDF
                                   </div>
                                   <div className="min-w-0">
-                                    <div className="font-semibold text-xs text-white truncate">
+                                    <div
+                                      className={`font-semibold text-xs truncate ${
+                                        useLightBubbleText ? 'text-slate-900' : 'text-white'
+                                      }`}
+                                    >
                                       {msg.pdfAttachment.filename}
                                     </div>
-                                    <div className="text-[10px] text-white/90">
+                                    <div
+                                      className={`text-[10px] ${
+                                        useLightBubbleText ? 'text-slate-500' : 'text-white/90'
+                                      }`}
+                                    >
                                       {msg.pdfAttachment.sizeLabel}
                                     </div>
                                   </div>
@@ -1066,7 +1079,11 @@ export const MessagesView: React.FC = () => {
                                     msg.pdfAttachment &&
                                     handleDownloadAttachedPdf(msg.pdfAttachment)
                                   }
-                                  className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition"
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition ${
+                                    useLightBubbleText
+                                      ? 'bg-slate-100 hover:bg-slate-200 text-slate-900'
+                                      : 'bg-white/15 hover:bg-white/25 text-white'
+                                  }`}
                                 >
                                   <Download className="w-3 h-3" />
                                   <span>Download</span>
@@ -1075,18 +1092,28 @@ export const MessagesView: React.FC = () => {
                             )}
 
                             {/* Formatted Message Body */}
-                            <div className="text-white [&_strong]:text-white [&_em]:text-white [&_a]:underline">
+                            <div
+                              className={
+                                useLightBubbleText
+                                  ? 'text-slate-900 [&_strong]:text-slate-900 [&_em]:text-slate-700 [&_a]:underline'
+                                  : 'text-white [&_strong]:text-white [&_em]:text-white [&_a]:underline'
+                              }
+                            >
                               <WhatsAppMessageRenderer
                                 text={msg.text}
                                 timeString={msg.time}
-                                variant="dark"
+                                variant={useLightBubbleText ? 'light' : 'dark'}
                               />
                             </div>
 
                             {/* Timestamp & Delivery Ticks */}
                             <div
                               className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
-                                isMe ? 'text-white/90' : 'text-white/85'
+                                isMe
+                                  ? 'text-white/90'
+                                  : useLightBubbleText
+                                  ? 'text-slate-500'
+                                  : 'text-white/85'
                               }`}
                             >
                               <span>{msg.time}</span>
@@ -1207,7 +1234,7 @@ export const MessagesView: React.FC = () => {
                           }
                         }}
                         style={{ maxHeight: '160px' }}
-                        className="flex-1 px-3.5 py-2.5 bg-slate-900/70 border border-slate-600 rounded-xl text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 resize-none overflow-y-auto leading-5 transition"
+                        className="flex-1 px-3.5 py-2.5 bg-white dark:bg-slate-900/70 border border-slate-300 dark:border-slate-600 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-500/30 dark:focus:ring-cyan-400/30 resize-none overflow-y-auto leading-5 transition"
                       />
 
                       <motion.button

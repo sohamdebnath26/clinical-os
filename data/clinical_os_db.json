@@ -549,6 +549,50 @@
       "action": "doctor_login",
       "resourceType": "auth",
       "resourceId": "doc-demo-001",
+      "id": "aud-mx8mibph-ug5w",
+      "timestamp": "2026-12-04T06:49:23.141Z",
+      "prevHash": "cfba30ff5c3a406327af7613a5b3de1a",
+      "entryHash": "3debbd8fd732d19cd6e0d8efefac4729"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx8l27sc-ge28",
+      "timestamp": "2026-12-04T06:08:51.948Z",
+      "prevHash": "95afe69b68a20c5813526e72a3f4a02c",
+      "entryHash": "cfba30ff5c3a406327af7613a5b3de1a"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx8kna75-1z35",
+      "timestamp": "2026-12-04T05:57:15.233Z",
+      "prevHash": "76c4a3e2619a02a9126123a2804daeba",
+      "entryHash": "95afe69b68a20c5813526e72a3f4a02c"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
+      "id": "aud-mx8kgrm4-9yzj",
+      "timestamp": "2026-12-04T05:52:11.212Z",
+      "prevHash": "74002e5a89595354d8b145bfef52e854",
+      "entryHash": "76c4a3e2619a02a9126123a2804daeba"
+    },
+    {
+      "actorId": "doc-demo-001",
+      "actorName": "Dr. Demo",
+      "action": "doctor_login",
+      "resourceType": "auth",
+      "resourceId": "doc-demo-001",
       "id": "aud-mx78npac-8gh5",
       "timestamp": "2026-12-03T07:33:53.220Z",
       "prevHash": "1d8ba4925144411289fea7b348978a1c",
@@ -2046,7 +2090,7 @@
   "meta": {
     "lastPatientNumber": 24621,
     "version": 1,
-    "updatedAt": "2026-12-03T07:33:53.220Z"
+    "updatedAt": "2026-12-04T06:49:23.141Z"
   },
   "appointments": [
     {

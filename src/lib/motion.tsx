@@ -358,10 +358,10 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(
 
     const baseClasses =
       variant === 'greenHero'
-        ? 'rounded-2xl bg-gradient-to-br from-[#14B8A6] to-[#0EA5E9] text-slate-100 border border-cyan-300/30 shadow-xl hover:border-cyan-300/50'
+        ? 'hero-gradient-card rounded-2xl bg-gradient-to-br from-[#14B8A6] to-[#0EA5E9] text-white border border-cyan-300/30 shadow-xl hover:border-cyan-300/50'
         : variant === 'whiteDetail'
-        ? 'rounded-2xl bg-white text-slate-900 border border-slate-200/80 shadow-2xl'
-        : 'glass-card rounded-2xl bg-slate-800/70 backdrop-blur-xl border border-white/10 text-slate-100 shadow-lg hover:border-cyan-400/30 hover:shadow-2xl';
+        ? 'detail-panel-card rounded-2xl bg-white text-slate-900 border border-slate-200 shadow-lg dark:shadow-2xl'
+        : 'glass-card rounded-2xl bg-white/80 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200 dark:border-white/10 text-slate-900 dark:text-slate-100 shadow-sm dark:shadow-lg hover:border-blue-300 dark:hover:border-cyan-400/30 hover:shadow-md dark:hover:shadow-2xl';
 
     const paddingClass = noPadding ? '' : 'p-6';
 
@@ -485,32 +485,32 @@ export const StatusPill: React.FC<StatusPillProps> = ({
 }) => {
   const toneStyles: Record<NonNullable<StatusPillProps['tone']>, { pill: string; dot: string }> = {
     blue: {
-      pill: 'bg-blue-500/20 text-blue-300 border border-blue-400/30',
-      dot: 'bg-[#3B82F6]'
+      pill: 'bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-400/30',
+      dot: 'bg-[#2563EB] dark:bg-[#3B82F6]'
     },
     cyan: {
-      pill: 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/30',
-      dot: 'bg-[#22D3EE]'
+      pill: 'bg-cyan-100 text-cyan-700 border border-cyan-200 dark:bg-cyan-500/20 dark:text-cyan-300 dark:border-cyan-400/30',
+      dot: 'bg-[#0891B2] dark:bg-[#22D3EE]'
     },
     green: {
-      pill: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30',
-      dot: 'bg-[#34D399]'
+      pill: 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-400/30',
+      dot: 'bg-[#059669] dark:bg-[#34D399]'
     },
     pink: {
-      pill: 'bg-red-500/20 text-red-300 border border-red-400/30',
-      dot: 'bg-[#F87171]'
+      pill: 'bg-red-100 text-red-700 border border-red-200 dark:bg-red-500/20 dark:text-red-300 dark:border-red-400/30',
+      dot: 'bg-[#DC2626] dark:bg-[#F87171]'
     },
     amber: {
-      pill: 'bg-amber-500/20 text-amber-300 border border-amber-400/30',
-      dot: 'bg-[#FBBF24]'
+      pill: 'bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-400/30',
+      dot: 'bg-[#D97706] dark:bg-[#FBBF24]'
     },
     violet: {
-      pill: 'bg-violet-500/20 text-violet-300 border border-violet-400/30',
-      dot: 'bg-[#A78BFA]'
+      pill: 'bg-violet-100 text-violet-700 border border-violet-200 dark:bg-violet-500/20 dark:text-violet-300 dark:border-violet-400/30',
+      dot: 'bg-[#7C3AED] dark:bg-[#A78BFA]'
     },
     neutral: {
-      pill: 'bg-slate-500/20 text-slate-300 border border-slate-400/30',
-      dot: 'bg-slate-300'
+      pill: 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-400/30',
+      dot: 'bg-slate-500 dark:bg-slate-300'
     }
   };
 
@@ -556,11 +556,11 @@ export const LiveBadge: React.FC<{ label?: string; showGreenOrb?: boolean }> = (
 }) => {
   const reduced = useReducedMotion();
   return (
-    <span className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-900/70 border border-white/10 text-[10px] font-semibold tracking-wider text-slate-100 uppercase">
+    <span className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-white/10 text-[10px] font-semibold tracking-wider text-slate-900 dark:text-slate-100 uppercase shadow-2xs dark:shadow-none">
       <motion.span
         animate={reduced ? undefined : { opacity: [1, 0.3, 1] }}
         transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
-        className="w-1.5 h-1.5 rounded-full bg-[#F87171]"
+        className="w-1.5 h-1.5 rounded-full bg-[var(--accent-danger)]"
       />
       <span>{label}</span>
       {showGreenOrb && (
@@ -574,7 +574,7 @@ export const LiveBadge: React.FC<{ label?: string; showGreenOrb?: boolean }> = (
                 }
           }
           transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-          className="w-2 h-2 rounded-full bg-[#34D399] shadow-[0_0_10px_#34D399]"
+          className="w-2 h-2 rounded-full bg-[var(--accent-success)] shadow-[0_0_10px_var(--accent-success)]"
         />
       )}
     </span>
@@ -592,7 +592,7 @@ export const AnimatedSparkline: React.FC<{
   height?: number;
 }> = ({
   points = [18, 28, 22, 36, 31, 48, 44, 62],
-  color = '#34D399',
+  color = 'var(--accent-success)',
   width = 84,
   height = 28
 }) => {
@@ -687,16 +687,16 @@ export const SemicircleGauge: React.FC<SemicircleGaugeProps> = ({
 
   return (
     <div ref={ref} className="relative flex flex-col items-center select-none">
-      <div className="text-[11px] font-medium text-slate-400 mb-1 tracking-wide">
+      <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1 tracking-wide">
         {targetLabel}
       </div>
       <div className="relative w-[220px] h-[126px]">
         <svg viewBox="0 0 220 126" className="w-full h-full overflow-visible">
           <defs>
             <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#3B82F6" />
-              <stop offset="50%" stopColor="#22D3EE" />
-              <stop offset="100%" stopColor="#34D399" />
+              <stop offset="0%" stopColor="var(--accent-primary)" />
+              <stop offset="50%" stopColor="var(--accent-secondary)" />
+              <stop offset="100%" stopColor="var(--accent-success)" />
             </linearGradient>
           </defs>
 
@@ -704,7 +704,7 @@ export const SemicircleGauge: React.FC<SemicircleGaugeProps> = ({
           <path
             d={arcPath}
             fill="none"
-            stroke="rgba(148,163,184,0.18)"
+            stroke="var(--gauge-track)"
             strokeWidth={12}
             strokeLinecap="round"
           />
@@ -727,37 +727,37 @@ export const SemicircleGauge: React.FC<SemicircleGaugeProps> = ({
             y1={cy - r - 9}
             x2={cx}
             y2={cy - r + 5}
-            stroke="rgba(148,163,184,0.5)"
+            stroke="var(--gauge-tick)"
             strokeWidth={1.5}
             strokeLinecap="round"
           />
 
-          {/* White knob with blue border riding the tip of the arc */}
+          {/* White knob with primary blue border riding the tip of the arc */}
           <circle
             cx={knob.x}
             cy={knob.y}
             r={7}
             fill="#FFFFFF"
-            stroke="#3B82F6"
+            stroke="var(--accent-primary)"
             strokeWidth={3.5}
           />
         </svg>
 
         {/* Center KPI value */}
         <div className="absolute inset-x-0 bottom-3 flex flex-col items-center justify-end pointer-events-none">
-          <div className="text-4xl font-semibold text-slate-100 tracking-tight leading-none">
+          <div className="text-4xl font-semibold text-slate-900 dark:text-slate-100 tracking-tight leading-none">
             <AnimatedNumber
               value={Math.round(ratio * 100)}
               suffix={suffix}
-              unitClassName="text-lg font-medium text-slate-300 ml-0.5"
+              unitClassName="text-lg font-medium text-slate-700 dark:text-slate-300 ml-0.5"
             />
           </div>
-          <span className="text-xs text-slate-400 mt-1">{label}</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">{label}</span>
         </div>
       </div>
 
       {/* Min / Max labels at the ends */}
-      <div className="w-[196px] flex items-center justify-between text-[11px] text-slate-400 -mt-1">
+      <div className="w-[196px] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 -mt-1">
         <span>{minLabel}</span>
         <span>{maxLabel}</span>
       </div>
@@ -796,12 +796,12 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   const ratio = clampRatio(value, max);
 
   const colorMap: Record<NonNullable<ProgressRingProps['tone']>, string> = {
-    blue: '#3B82F6',
-    cyan: '#22D3EE',
-    green: '#22D3EE',
-    violet: '#A78BFA',
-    pink: '#A78BFA',
-    amber: '#FBBF24'
+    blue: 'var(--accent-primary)',
+    cyan: 'var(--accent-secondary)',
+    green: 'var(--accent-secondary)',
+    violet: 'var(--accent-highlight)',
+    pink: 'var(--accent-highlight)',
+    amber: 'var(--accent-warning)'
   };
   const strokeColor = colorMap[tone];
 
@@ -820,7 +820,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           cy={center}
           r={radius}
           fill="none"
-          stroke="rgba(148,163,184,0.18)"
+          stroke="var(--gauge-track)"
           strokeWidth={strokeWidth}
         />
         <motion.circle
@@ -837,18 +837,18 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-lg font-semibold text-slate-100 leading-none">
+        <span className="text-lg font-semibold text-slate-900 dark:text-slate-100 leading-none">
           {isInView ? (
             <AnimatedNumber
               value={Math.round(ratio * 100)}
               suffix={suffix}
-              unitClassName="text-xs font-medium text-slate-300 ml-0.5"
+              unitClassName="text-xs font-medium text-slate-700 dark:text-slate-300 ml-0.5"
             />
           ) : (
             `0${suffix}`
           )}
         </span>
-        {sublabel && <span className="text-[10px] text-slate-400 mt-0.5">{sublabel}</span>}
+        {sublabel && <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{sublabel}</span>}
       </div>
     </div>
   );
@@ -885,23 +885,23 @@ export const AnimatedBar: React.FC<AnimatedBarProps> = ({
   const ratio = clampRatio(value, max);
 
   const barColors: Record<NonNullable<AnimatedBarProps['tone']>, string> = {
-    green: 'bg-[#34D399]',
-    blue: 'bg-[#3B82F6]',
-    cyan: 'bg-[#22D3EE]',
-    pink: 'bg-[#A78BFA]',
-    violet: 'bg-[#A78BFA]',
-    amber: 'bg-[#FBBF24]'
+    green: 'bg-[var(--accent-success)]',
+    blue: 'bg-[var(--accent-primary)]',
+    cyan: 'bg-[var(--accent-secondary)]',
+    pink: 'bg-[var(--accent-highlight)]',
+    violet: 'bg-[var(--accent-highlight)]',
+    amber: 'bg-[var(--accent-warning)]'
   };
 
   return (
     <div ref={ref} className="w-full space-y-1.5">
       {(label || rightLabel) && (
         <div className="flex items-center justify-between text-xs">
-          <span className="text-slate-100 font-medium truncate">{label}</span>
-          <span className="text-slate-300 tabular-nums shrink-0 ml-2">{rightLabel}</span>
+          <span className="text-slate-900 dark:text-slate-100 font-medium truncate">{label}</span>
+          <span className="text-slate-700 dark:text-slate-300 tabular-nums shrink-0 ml-2">{rightLabel}</span>
         </div>
       )}
-      <div className={`w-full ${heightClass} rounded-full bg-slate-700/60 overflow-hidden`}>
+      <div className={`w-full ${heightClass} rounded-full bg-slate-200 dark:bg-slate-700/60 overflow-hidden`}>
         <motion.div
           initial={{ scaleX: reduced ? ratio : 0 }}
           animate={{ scaleX: isInView ? ratio : 0 }}
@@ -921,7 +921,7 @@ export const AnimatedBar: React.FC<AnimatedBarProps> = ({
 /**
  * 3.9 TOGGLES & CONTROLS:
  * iOS-style toggles: knob slides with layout spring {stiffness:700, damping:30};
- * track colour cross-fades grey->#3B82F6 with soft glow shadow rgba(59,130,246,0.45).
+ * track colour cross-fades grey->primary blue with soft glow shadow.
  */
 export interface IOSToggleProps {
   checked: boolean;
@@ -940,8 +940,8 @@ export const IOSToggle: React.FC<IOSToggleProps> = ({
 }) => {
   const activeBg =
     activeColor === 'green'
-      ? 'bg-[#3B82F6] border-[#22D3EE]/50 shadow-[0_0_14px_rgba(59,130,246,0.45)]'
-      : 'bg-[#3B82F6] border-[#3B82F6] shadow-[0_0_14px_rgba(59,130,246,0.45)]';
+      ? 'bg-[var(--accent-primary)] border-[var(--accent-secondary)]/50 shadow-[0_0_14px_var(--accent-primary-glow)]'
+      : 'bg-[var(--accent-primary)] border-[var(--accent-primary)] shadow-[0_0_14px_var(--accent-primary-glow)]';
 
   return (
     <button
@@ -952,7 +952,7 @@ export const IOSToggle: React.FC<IOSToggleProps> = ({
       disabled={disabled}
       onClick={() => !disabled && onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 border transition-colors duration-200 cursor-pointer disabled:opacity-50 ${
-        checked ? activeBg : 'bg-slate-700/80 border-slate-600'
+        checked ? activeBg : 'bg-slate-200 dark:bg-slate-700/80 border-slate-300 dark:border-slate-600'
       } ${checked ? 'justify-end' : 'justify-start'}`}
     >
       <motion.span
@@ -991,7 +991,7 @@ export const VerticalGlassSlider: React.FC<VerticalGlassSliderProps> = ({
           const clickRatio = 1 - (e.clientY - rect.top) / rect.height;
           onChange(Math.round(Math.min(100, Math.max(0, clickRatio * 100))));
         }}
-        className="relative w-8 h-28 rounded-full bg-slate-900/70 border border-slate-600 p-1 flex flex-col justify-end overflow-hidden cursor-pointer"
+        className="relative w-8 h-28 rounded-full bg-slate-100 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-600 p-1 flex flex-col justify-end overflow-hidden cursor-pointer"
         role="slider"
         aria-label={label}
         aria-valuenow={Math.round(ratio * 100)}
@@ -1003,7 +1003,7 @@ export const VerticalGlassSlider: React.FC<VerticalGlassSliderProps> = ({
           animate={{ scaleY: ratio }}
           transition={{ duration: reduced ? 0.15 : 0.8, ease: 'easeOut' }}
           style={{ transformOrigin: 'bottom' }}
-          className="w-full h-full rounded-full bg-gradient-to-t from-[#3B82F6] to-[#22D3EE]"
+          className="w-full h-full rounded-full bg-gradient-to-t from-[var(--accent-primary)] to-[var(--accent-secondary)]"
         />
         <motion.div
           initial={{ y: reduced ? -(ratio * 76) : 0 }}
@@ -1012,7 +1012,7 @@ export const VerticalGlassSlider: React.FC<VerticalGlassSliderProps> = ({
           className="absolute bottom-1.5 left-1.5 right-1.5 h-5 rounded-full bg-white shadow-md pointer-events-none"
         />
       </div>
-      {label && <span className="text-[10px] text-slate-400">{label}</span>}
+      {label && <span className="text-[10px] text-slate-500 dark:text-slate-400">{label}</span>}
     </div>
   );
 };
@@ -1035,7 +1035,7 @@ export function GlassFilterTabs<T extends string>({
   layoutGroupId = 'default-filter'
 }: FilterTabsProps<T>) {
   return (
-    <div className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-900/70 border border-slate-700">
+    <div className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700">
       {tabs.map(tab => {
         const isActive = tab.id === activeTab;
         return (
@@ -1044,7 +1044,9 @@ export function GlassFilterTabs<T extends string>({
             type="button"
             onClick={() => onChange(tab.id)}
             className={`relative px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              isActive ? 'text-slate-900 font-semibold' : 'text-slate-300 hover:text-white'
+              isActive
+                ? 'text-slate-900 font-semibold'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {isActive && (
@@ -1059,7 +1061,7 @@ export function GlassFilterTabs<T extends string>({
               {typeof tab.count === 'number' && (
                 <span
                   className={`text-[10px] tabular-nums ${
-                    isActive ? 'text-slate-600' : 'text-slate-400'
+                    isActive ? 'text-slate-600' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {tab.count}
@@ -1080,5 +1082,5 @@ export function GlassFilterTabs<T extends string>({
 export const GlassSkeleton: React.FC<{ className?: string }> = ({
   className = 'h-24 w-full rounded-2xl'
 }) => {
-  return <div className={`glass-shimmer bg-slate-800/70 border border-white/10 ${className}`} />;
+  return <div className={`glass-shimmer ${className}`} />;
 };

@@ -549,7 +549,9 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                       layout
                       onMouseEnter={() => setSelectedPreviewId(appt.id)}
                       className={`p-4 sm:p-5 transition-colors duration-120 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-                        isSelected ? 'bg-slate-700/60' : 'hover:bg-slate-700/50'
+                        isSelected
+                          ? 'bg-blue-50 dark:bg-slate-700/60'
+                          : 'hover:bg-slate-100 dark:hover:bg-slate-700/50'
                       }`}
                     >
                       {/* Left Patient & Date Details */}
@@ -746,7 +748,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
               exit="exit"
               className="lg:col-span-4 space-y-3"
             >
-              <div className="bg-white text-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200 space-y-4">
+              <div className="detail-panel-card bg-white text-slate-900 rounded-2xl p-6 shadow-lg dark:shadow-2xl border border-slate-200 space-y-4">
                 <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
                   <div>
                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">

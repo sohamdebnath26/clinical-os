@@ -239,7 +239,7 @@ export const VoiceDictationButton: React.FC<VoiceDictationButtonProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="absolute z-50 right-0 top-full mt-2 min-w-[200px] max-w-xs p-2.5 bg-slate-900/95 backdrop-blur-md text-white rounded-xl shadow-xl border border-slate-700 text-[11px] animate-in fade-in zoom-in-95 duration-150 pointer-events-none"
+          className="theme-tooltip absolute z-50 right-0 top-full mt-2 min-w-[200px] max-w-xs p-2.5 bg-slate-900/95 backdrop-blur-md text-white rounded-xl shadow-xl border border-slate-700 text-[11px] animate-in fade-in zoom-in-95 duration-150 pointer-events-none"
         >
           <div className="flex items-center gap-1.5 text-rose-400 font-bold text-[10px] uppercase tracking-wider mb-1">
             <Volume2 className="w-3 h-3 animate-pulse" />

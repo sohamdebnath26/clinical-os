@@ -261,7 +261,9 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
                       layout
                       onClick={() => onSelectPatient(p.id)}
                       className={`px-4 py-3.5 flex items-center gap-3 cursor-pointer transition-colors duration-120 ${
-                        isSelected ? 'bg-slate-700/60' : 'hover:bg-slate-700/50'
+                        isSelected
+                          ? 'bg-blue-50 dark:bg-slate-700/60'
+                          : 'hover:bg-slate-100 dark:hover:bg-slate-700/50'
                       }`}
                     >
                       <div className="w-9 h-9 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-300 text-xs font-bold flex items-center justify-center shrink-0">
@@ -350,7 +352,9 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
                             onMouseEnter={() => setSelectedPreviewId(p.id)}
                             onClick={() => onSelectPatient(p.id)}
                             className={`transition-colors duration-120 cursor-pointer group ${
-                              isSelected ? 'bg-slate-700/60' : 'hover:bg-slate-700/50'
+                              isSelected
+                                ? 'bg-blue-50 dark:bg-slate-700/60'
+                                : 'hover:bg-slate-100 dark:hover:bg-slate-700/50'
                             }`}
                           >
                             <td className="py-3.5 px-4 font-semibold text-slate-100 group-hover:text-cyan-300">
@@ -449,7 +453,7 @@ export const PatientsListView: React.FC<PatientsListViewProps> = ({
               exit="exit"
               className="lg:col-span-4 space-y-3"
             >
-              <div className="bg-white text-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200 space-y-4">
+              <div className="detail-panel-card bg-white text-slate-900 rounded-2xl p-6 shadow-lg dark:shadow-2xl border border-slate-200 space-y-4">
                 <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
                   <div>
                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">

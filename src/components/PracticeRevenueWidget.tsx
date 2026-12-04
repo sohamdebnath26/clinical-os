@@ -107,7 +107,7 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
                 y1={tick.y}
                 x2={vbWidth - padRight}
                 y2={tick.y}
-                stroke={i === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)'}
+                stroke={i === 0 ? 'var(--chart-grid-strong)' : 'var(--chart-grid)'}
                 strokeWidth={i === 0 ? 1.5 : 1}
                 strokeDasharray={i === 0 ? 'none' : '3 3'}
               />
@@ -152,7 +152,7 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
                   y={padTop}
                   width={colWidth}
                   height={chartH}
-                  fill={isHovered ? 'rgba(51, 65, 85, 0.45)' : 'transparent'}
+                  fill={isHovered ? 'var(--chart-hover-bg)' : 'transparent'}
                   rx={4}
                   className="transition-colors duration-150"
                 />
@@ -163,7 +163,7 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
                     y={yConsult}
                     width={barW}
                     height={hConsult}
-                    fill={isHovered ? '#60A5FA' : '#3B82F6'}
+                    fill={isHovered ? 'var(--accent-secondary)' : 'var(--accent-primary)'}
                     rx={hProc > 0 ? 0 : 3}
                     className="transition-all duration-150"
                   />
@@ -175,7 +175,7 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
                     y={yProc}
                     width={barW}
                     height={hProc}
-                    fill={isHovered ? '#22D3EE' : '#34D399'}
+                    fill={isHovered ? 'var(--accent-secondary)' : 'var(--accent-success)'}
                     rx={3}
                     className="transition-all duration-150"
                   />
@@ -186,7 +186,7 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
                     cx={xCenter}
                     cy={padTop + chartH - 2}
                     r={2}
-                    fill={isHovered ? '#3B82F6' : 'rgba(148,163,184,0.4)'}
+                    fill={isHovered ? 'var(--accent-primary)' : 'var(--chart-zero-dot)'}
                   />
                 )}
 
@@ -212,7 +212,7 @@ const DailyStackedBarChart: React.FC<{ data: DailyRevenuePoint[] }> = ({ data })
               left: `${((padLeft + hoveredIndex * colWidth + colWidth / 2) / vbWidth) * 100}%`
             }}
           >
-            <div className="bg-slate-900/95 backdrop-blur-xl text-slate-100 rounded-xl shadow-2xl px-3 py-2 text-xs border border-slate-700 space-y-1 min-w-[155px]">
+            <div className="theme-tooltip bg-slate-900/95 backdrop-blur-xl text-white rounded-xl shadow-2xl px-3 py-2 text-xs border border-slate-700 space-y-1 min-w-[155px]">
               <div className="font-semibold text-[11px] text-cyan-300 border-b border-white/10 pb-1">
                 {activeItem.dayLabel || activeItem.date}
               </div>
@@ -335,8 +335,8 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
         >
           <defs>
             <linearGradient id="mrrGlassAreaGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#3B82F6" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="var(--accent-primary)" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="var(--accent-primary)" stopOpacity={0.02} />
             </linearGradient>
           </defs>
 
@@ -347,7 +347,7 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
                 y1={tick.y}
                 x2={vbWidth - padRight}
                 y2={tick.y}
-                stroke={i === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)'}
+                stroke={i === 0 ? 'var(--chart-grid-strong)' : 'var(--chart-grid)'}
                 strokeWidth={i === 0 ? 1.5 : 1}
                 strokeDasharray={i === 0 ? 'none' : '3 3'}
               />
@@ -368,7 +368,7 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
             <path
               d={pathD}
               fill="none"
-              stroke="#3B82F6"
+              stroke="var(--accent-primary)"
               strokeWidth={3}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -400,7 +400,7 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
                     y1={padTop}
                     x2={pt.x}
                     y2={padTop + chartH}
-                    stroke="#22D3EE"
+                    stroke="var(--accent-secondary)"
                     strokeWidth={1.5}
                     strokeDasharray="3 3"
                   />
@@ -411,7 +411,7 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
                   cy={pt.y}
                   r={isHovered ? 6 : 4}
                   fill="#ffffff"
-                  stroke="#3B82F6"
+                  stroke="var(--accent-primary)"
                   strokeWidth={2.5}
                   className="transition-all duration-150"
                 />
@@ -438,7 +438,7 @@ const MonthlyMRRAreaChart: React.FC<{ data: MonthlyRevenuePoint[] }> = ({ data }
               left: `${(activePoint.x / vbWidth) * 100}%`
             }}
           >
-            <div className="bg-slate-900/95 backdrop-blur-xl text-slate-100 rounded-xl shadow-2xl px-3 py-2 text-xs border border-slate-700 space-y-1 min-w-[165px]">
+            <div className="theme-tooltip bg-slate-900/95 backdrop-blur-xl text-white rounded-xl shadow-2xl px-3 py-2 text-xs border border-slate-700 space-y-1 min-w-[165px]">
               <div className="font-semibold text-[11px] text-cyan-300 border-b border-white/10 pb-1">
                 {activePoint.d.monthLabel || activePoint.d.month}
               </div>
@@ -1032,7 +1032,9 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
                         layout
                         onMouseEnter={() => setSelectedPreviewPatientId(p.patientId)}
                         className={`transition-colors duration-120 ${
-                          isSelected ? 'bg-slate-700/60' : 'hover:bg-slate-700/50'
+                          isSelected
+                            ? 'bg-blue-50 dark:bg-slate-700/60'
+                            : 'hover:bg-slate-100 dark:hover:bg-slate-700/50'
                         }`}
                       >
                         <div className="px-4 py-3.5 grid grid-cols-12 gap-3 items-center text-xs">
@@ -1269,7 +1271,7 @@ export const PracticeRevenueWidget: React.FC<PracticeRevenueWidgetProps> = ({
                 const isPending = pendingVisits.length > 0;
                 return (
                   <>
-                    <div className="bg-white text-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200 space-y-4">
+                    <div className="detail-panel-card bg-white text-slate-900 rounded-2xl p-6 shadow-lg dark:shadow-2xl border border-slate-200 space-y-4">
                       <div className="flex items-start justify-between gap-2 pb-4 border-b border-slate-100">
                         <div>
                           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">

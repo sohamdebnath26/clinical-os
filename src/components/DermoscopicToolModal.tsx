@@ -190,7 +190,7 @@ export const DermoscopicToolModal: React.FC<DermoscopicToolModalProps> = ({
         className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[94vh] border border-white/20 overflow-hidden"
       >
         {/* Header */}
-        <div className="px-6 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white rounded-t-2xl flex-wrap gap-2">
+        <div className="theme-preserve-dark px-6 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white rounded-t-2xl flex-wrap gap-2">
           <div className="flex items-center gap-2.5">
             <span className="p-1.5 rounded-lg bg-teal-500/20 text-teal-400 border border-teal-500/30">
               <Ruler className="w-4 h-4" />
@@ -220,7 +220,7 @@ export const DermoscopicToolModal: React.FC<DermoscopicToolModalProps> = ({
         {/* Workspace Body */}
         <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
           {/* LEFT: Interactive Magnifier & Digital Caliper (7 cols) */}
-          <div className="lg:col-span-7 p-4 sm:p-6 flex flex-col bg-slate-950 text-white select-none">
+          <div className="theme-preserve-dark lg:col-span-7 p-4 sm:p-6 flex flex-col bg-slate-950 text-white select-none">
             {/* Viewer Controls */}
             <div className="flex items-center justify-between mb-3 bg-slate-900/80 p-2 rounded-xl border border-slate-800 text-xs">
               <div className="flex items-center gap-1.5">

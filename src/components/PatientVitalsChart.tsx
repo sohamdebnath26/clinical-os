@@ -381,7 +381,7 @@ const NativeVitalsSvgChart: React.FC<{
               left: `${(activePoint.x / vbWidth) * 100}%`
             }}
           >
-            <div className="bg-slate-900 text-white rounded-xl shadow-xl px-3 py-2 text-xs border border-slate-700/80 space-y-1 min-w-[170px]">
+            <div className="theme-tooltip bg-slate-900 text-white rounded-xl shadow-xl px-3 py-2 text-xs border border-slate-700/80 space-y-1 min-w-[170px]">
               <div className="flex items-center justify-between border-b border-slate-700 pb-1 mb-1">
                 <span className="font-semibold text-slate-200">{activePoint.d.date}</span>
                 <span className="text-[10px] text-teal-400 font-mono px-1.5 py-0.5 bg-teal-950/80 rounded border border-teal-800">
@@ -836,7 +836,7 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
       </div>
 
       {/* Main Chart Container (White card so SVG lines/ticks stay crisp) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-lg">
+      <div className="detail-panel-card bg-white rounded-2xl border border-slate-200 p-6 shadow-lg">
         {chartData.length === 0 ? (
           <div className="h-72 flex flex-col items-center justify-center text-slate-500 text-xs">
             <Activity className="w-8 h-8 text-slate-400 mb-2" />

@@ -434,9 +434,9 @@ function MainApp() {
   const pageStaggerVariants = getPageStaggerVariants(reducedMotion);
 
   return (
-    <div className="glass-app-bg relative h-screen w-full overflow-hidden flex items-center justify-center p-2 sm:p-4 md:p-5 text-slate-100 antialiased selection:bg-[#3B82F6] selection:text-white">
-      {/* Fixed dark overlay above the background so glass sits on a dark, even surface */}
-      <div className="fixed inset-0 bg-[#0B1220]/60 pointer-events-none z-0" aria-hidden="true" />
+    <div className="glass-app-bg relative h-screen w-full overflow-hidden flex items-center justify-center p-2 sm:p-4 md:p-5 text-slate-900 dark:text-slate-100 antialiased selection:bg-[var(--accent-primary)] selection:text-white">
+      {/* Theme-aware overlay (dark in dark mode, transparent in light mode) */}
+      <div className="glass-app-overlay fixed inset-0 pointer-events-none z-0" aria-hidden="true" />
 
       <div className="relative z-10 w-full h-full max-w-[1600px] flex items-center gap-4 min-h-0">
         {/* A) LEFT FLOATING DOCK (detached ~16px left of the glass window on desktop; floating bottom pill on mobile) */}
@@ -478,7 +478,7 @@ function MainApp() {
           variants={glassWindowVariants}
           initial="hidden"
           animate="visible"
-          className={`glass-window bg-slate-900/60 border border-white/10 flex-1 flex flex-col min-w-0 h-full overflow-hidden ${
+          className={`glass-window flex-1 flex flex-col min-w-0 h-full overflow-hidden ${
             reducedMotion ? '' : 'backdrop-blur-2xl'
           }`}
         >

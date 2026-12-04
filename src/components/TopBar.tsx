@@ -16,6 +16,7 @@ import { PREDEFINED_DIAGNOSES } from '../data/clinicalCatalogues';
 import { useLanguage } from '../context/LanguageContext';
 import { LanguageSelector } from './LanguageSelector';
 import { useAuth } from '../context/AuthContext';
+import { ThemeToggleButton } from '../context/ThemeContext';
 import {
   motion,
   AnimatePresence,
@@ -201,10 +202,10 @@ export const TopBar: React.FC<TopBarProps> = ({
                 }
           }
           transition={DOCK_ACTIVE_SPRING}
-          className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-slate-900/70 backdrop-blur-xl border transition-all ${
+          className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white dark:bg-slate-900/70 backdrop-blur-xl border transition-all ${
             isFocused
-              ? 'border-cyan-400 ring-2 ring-cyan-400/30 shadow-[0_0_24px_rgba(34,211,238,0.2)]'
-              : 'border-slate-600 hover:border-cyan-400/40'
+              ? 'border-blue-500 dark:border-cyan-400 ring-2 ring-blue-500/30 dark:ring-cyan-400/30 shadow-[0_0_20px_rgba(37,99,235,0.16)] dark:shadow-[0_0_24px_rgba(34,211,238,0.2)]'
+              : 'border-slate-300 dark:border-slate-600 hover:border-blue-400 dark:hover:border-cyan-400/40'
           }`}
         >
           {/* Conic gradient orb rotating slowly (6s linear infinite) */}
@@ -233,7 +234,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               if (query.trim()) setIsOpen(true);
             }}
             onBlur={() => setIsFocused(false)}
-            className="w-full bg-transparent text-xs text-slate-100 placeholder-slate-400 focus:outline-none"
+            className="w-full bg-transparent text-xs text-slate-900 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none"
           />
 
           {query ? (
@@ -244,7 +245,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 setIsOpen(false);
               }}
               aria-label="Clear search"
-              className="text-slate-300 hover:text-white p-0.5 cursor-pointer"
+              className="text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white p-0.5 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -254,7 +255,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               onClick={onOpenAIAssistant}
               title={t('aiAssistant')}
               aria-label="Voice / AI Assistant"
-              className="text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer"
+              className="text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0 cursor-pointer"
             >
               <Mic className="w-3.5 h-3.5" />
             </button>
@@ -357,6 +358,9 @@ export const TopBar: React.FC<TopBarProps> = ({
           <LanguageSelector variant="compact" />
         </div>
 
+        {/* Sun / Moon theme toggle right next to the Settings button */}
+        <ThemeToggleButton variant="topbar" />
+
         {!isReceptionist && handleSettingsClick && (
           <motion.button
             type="button"
@@ -365,7 +369,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             aria-label={t('settings')}
             whileHover={reduced ? undefined : { scale: 1.06 }}
             whileTap={reduced ? undefined : { scale: 0.94 }}
-            className="w-9 h-9 rounded-full bg-slate-800/70 hover:bg-slate-700/70 border border-white/10 hover:border-cyan-400/30 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-full bg-white/80 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-white/10 hover:border-blue-300 dark:hover:border-cyan-400/30 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shadow-xs dark:shadow-none transition-colors duration-300 cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" />
           </motion.button>

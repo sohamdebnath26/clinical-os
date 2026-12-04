@@ -54,7 +54,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 type="button"
                 onClick={() => onNavigate(tab.id)}
                 className={`text-xs font-medium tracking-tight transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isActive ? 'text-white font-semibold' : 'text-slate-300 hover:text-white'
+                  isActive
+                    ? 'text-[#2563EB] dark:text-white font-semibold'
+                    : 'text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -71,7 +73,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-label={primaryActionLabel}
           whileHover={reduced ? undefined : { scale: 1.08 }}
           whileTap={reduced ? undefined : { scale: 0.92 }}
-          className="w-8 h-8 rounded-full bg-[#3B82F6] text-white flex items-center justify-center shadow-[0_0_20px_rgba(59,130,246,0.45)] border border-white/20 shrink-0 cursor-pointer"
+          className="w-8 h-8 rounded-full bg-[var(--accent-primary)] text-white flex items-center justify-center shadow-[0_0_20px_var(--accent-primary-glow)] border border-white/20 shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
         </motion.button>
@@ -93,10 +95,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 <motion.span
                   layoutId="page-dot"
                   transition={reduced ? { duration: 0.15 } : DOCK_ACTIVE_SPRING}
-                  className="block w-6 h-1.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.6)]"
+                  className="block w-6 h-1.5 rounded-full bg-[#2563EB] dark:bg-white shadow-[0_0_8px_rgba(37,99,235,0.45)] dark:shadow-[0_0_8px_rgba(255,255,255,0.6)]"
                 />
               ) : (
-                <span className="block w-1.5 h-1.5 rounded-full bg-slate-500 hover:bg-slate-300 transition-colors" />
+                <span className="block w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-500 hover:bg-slate-400 dark:hover:bg-slate-300 transition-colors" />
               )}
             </button>
           );

@@ -417,7 +417,7 @@ export const FullScreenSideBySideModal: React.FC<FullScreenSideBySideModalProps>
       onClick={e => e.stopPropagation()}
       onMouseDown={e => e.stopPropagation()}
       onMouseUp={e => e.stopPropagation()}
-      className="fixed inset-0 z-[100] bg-slate-950 text-white flex flex-col overflow-hidden animate-in fade-in duration-150 select-none"
+      className="theme-preserve-dark fixed inset-0 z-[100] bg-slate-950 text-white flex flex-col overflow-hidden animate-in fade-in duration-150 select-none"
     >
       {/* Top Clinical Toolbar */}
       <div className="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">

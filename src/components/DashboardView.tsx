@@ -680,7 +680,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </span>
               </div>
             </div>
-            <AnimatedSparkline points={sparklinePoints} color="#34D399" />
+            <AnimatedSparkline points={sparklinePoints} color="var(--accent-success)" />
           </div>
         </GlassCard>
 
@@ -1116,7 +1116,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     className="group relative flex-1 h-full flex flex-col items-center justify-end gap-2 focus:outline-none cursor-pointer min-h-[40px]"
                   >
                     {isHighlighted && (
-                      <div className="absolute -top-6 px-2 py-0.5 rounded-md bg-[#3B82F6] text-white text-[10px] font-semibold tabular-nums shadow-md whitespace-nowrap">
+                      <div className="theme-tooltip absolute -top-6 px-2 py-0.5 rounded-md bg-slate-900 dark:bg-[#3B82F6] text-white text-[10px] font-semibold tabular-nums shadow-md whitespace-nowrap">
                         {m.count}
                       </div>
                     )}
@@ -1140,12 +1140,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         }}
                         className={`w-full max-w-[16px] rounded-t-lg rounded-b-sm transition-colors will-change-transform ${
                           m.isCurrent
-                            ? 'bg-[#3B82F6] shadow-[0_0_16px_rgba(59,130,246,0.45)]'
+                            ? 'bg-[var(--accent-primary)] shadow-[0_0_16px_var(--accent-primary-glow)]'
                             : isHighlighted
-                            ? 'bg-[#22D3EE]'
+                            ? 'bg-[var(--accent-secondary)]'
                             : m.count > 0
-                            ? 'bg-slate-500/50 group-hover:bg-slate-400/70'
-                            : 'bg-slate-700/60'
+                            ? 'bg-slate-300 dark:bg-slate-500/50 group-hover:bg-slate-400 dark:group-hover:bg-slate-400/70'
+                            : 'bg-slate-200 dark:bg-slate-700/60'
                         }`}
                       />
                     </div>
@@ -1153,10 +1153,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span
                       className={`text-[10px] font-medium tracking-tight ${
                         m.isCurrent
-                          ? 'text-cyan-300 font-semibold'
+                          ? 'text-[#0891B2] dark:text-cyan-300 font-semibold'
                           : isHighlighted
-                          ? 'text-slate-100'
-                          : 'text-slate-400'
+                          ? 'text-slate-900 dark:text-slate-100'
+                          : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       {m.shortLabel}
@@ -1447,7 +1447,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex-1 overflow-auto p-6 bg-slate-950/60 flex items-center justify-center min-h-[420px]">
+              <div className="theme-preserve-dark flex-1 overflow-auto p-6 bg-slate-950/60 flex items-center justify-center min-h-[420px]">
                 {queueZoomModal.mode === 'compare' &&
                 nextQueueDisplay.day1PhotoUrl &&
                 nextQueueDisplay.recentPhotoUrl ? (

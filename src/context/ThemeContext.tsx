@@ -1,7 +1,14 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from '../lib/motion';
+import {
+  ThemeMode,
+  THEME_STORAGE_KEY,
+  resolveInitialTheme,
+  getNextTheme
+} from '../lib/themeUtils';
 
-export type ThemeMode = 'light' | 'dark';
+export type { ThemeMode };
 
 interface ThemeContextType {
   theme: ThemeMode;
@@ -11,50 +18,88 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: 'light',
-  isDark: false,
+  theme: 'dark',
+  isDark: true,
   toggleTheme: () => {},
   setTheme: () => {}
 });
 
-const STORAGE_KEY = 'clinical_os_theme';
+function readInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'dark';
+  const existingAttr = document.documentElement.getAttribute('data-theme');
+  if (existingAttr === 'dark' || existingAttr === 'light') {
+    return existingAttr;
+  }
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(THEME_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  const prefersDark =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return resolveInitialTheme(saved, prefersDark);
+}
+
+function applyThemeToDocument(mode: ThemeMode) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.setAttribute('data-theme', mode);
+  root.style.colorScheme = mode;
+}
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
+  const [theme, setThemeState] = useState<ThemeMode>(readInitialTheme);
+  const [hasExplicitChoice, setHasExplicitChoice] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === 'dark' || saved === 'light') {
-        return saved;
-      }
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'dark' || saved === 'light';
     } catch {
-      // ignore storage errors
+      return false;
     }
-    return 'light';
   });
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-      root.style.colorScheme = 'dark';
-    } else {
-      root.classList.remove('dark');
-      root.style.colorScheme = 'light';
-    }
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // ignore
-    }
+    applyThemeToDocument(theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setThemeState(prev => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  // Follow system preference changes if the user hasn't manually overridden it
+  useEffect(() => {
+    if (hasExplicitChoice || typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      setThemeState(e.matches ? 'dark' : 'light');
+    };
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, [hasExplicitChoice]);
 
-  const setTheme = (mode: ThemeMode) => {
+  const setTheme = useCallback((mode: ThemeMode) => {
+    setHasExplicitChoice(true);
     setThemeState(mode);
-  };
+    applyThemeToDocument(mode);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setHasExplicitChoice(true);
+    setThemeState(prev => {
+      const next = getNextTheme(prev);
+      applyThemeToDocument(next);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   return (
     <ThemeContext.Provider
@@ -73,27 +118,76 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 export const useTheme = () => useContext(ThemeContext);
 
 interface ThemeToggleButtonProps {
-  variant?: 'navbar' | 'dashboard' | 'sidebar-rail' | 'sidebar-expanded';
+  variant?: 'topbar' | 'navbar' | 'dashboard' | 'sidebar-rail' | 'sidebar-expanded';
 }
 
+const THEME_ICON_SPRING = {
+  type: 'spring' as const,
+  stiffness: 340,
+  damping: 22
+};
+
 export const ThemeToggleButton: React.FC<ThemeToggleButtonProps> = ({
-  variant = 'navbar'
+  variant = 'topbar'
 }) => {
   const { isDark, toggleTheme } = useTheme();
+  const reduced = useReducedMotion();
+
+  const label = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+
+  if (variant === 'topbar') {
+    return (
+      <motion.button
+        type="button"
+        onClick={toggleTheme}
+        title={label}
+        aria-label={label}
+        whileHover={reduced ? undefined : { scale: 1.06 }}
+        whileTap={reduced ? undefined : { scale: 0.94 }}
+        className="relative w-9 h-9 rounded-full bg-white/80 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-white/10 hover:border-blue-300 dark:hover:border-cyan-400/30 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shadow-xs dark:shadow-none transition-colors duration-300 cursor-pointer overflow-hidden"
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          {isDark ? (
+            <motion.span
+              key="sun"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, rotate: -180, scale: 0.65 }}
+              animate={reduced ? { opacity: 1 } : { opacity: 1, rotate: 0, scale: 1 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, rotate: 180, scale: 0.65 }}
+              transition={reduced ? { duration: 0.15 } : THEME_ICON_SPRING}
+              className="flex items-center justify-center"
+            >
+              <Sun className="w-4 h-4 text-[#FBBF24]" />
+            </motion.span>
+          ) : (
+            <motion.span
+              key="moon"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, rotate: -180, scale: 0.65 }}
+              animate={reduced ? { opacity: 1 } : { opacity: 1, rotate: 0, scale: 1 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, rotate: 180, scale: 0.65 }}
+              transition={reduced ? { duration: 0.15 } : THEME_ICON_SPRING}
+              className="flex items-center justify-center"
+            >
+              <Moon className="w-4 h-4 text-[#2563EB]" />
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </motion.button>
+    );
+  }
 
   if (variant === 'sidebar-rail') {
     return (
       <button
         type="button"
         onClick={toggleTheme}
-        title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        className="w-full rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center py-2 px-1 gap-1 text-[#c9e3df] hover:bg-white/8 hover:text-white font-medium"
+        title={label}
+        aria-label={label}
+        className="w-full rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center py-2 px-1 gap-1 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/8 hover:text-slate-900 dark:hover:text-white font-medium"
       >
         {isDark ? (
-          <Sun className="w-[18px] h-[18px] text-amber-300 shrink-0" />
+          <Sun className="w-[18px] h-[18px] text-[#FBBF24] shrink-0" />
         ) : (
-          <Moon className="w-[18px] h-[18px] shrink-0" />
+          <Moon className="w-[18px] h-[18px] text-[#2563EB] shrink-0" />
         )}
         <span className="text-[10px] leading-tight text-center">
           {isDark ? 'Light' : 'Dark'}
@@ -107,40 +201,16 @@ export const ThemeToggleButton: React.FC<ThemeToggleButtonProps> = ({
       <button
         type="button"
         onClick={toggleTheme}
-        title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        className="w-full rounded-xl transition-all cursor-pointer flex items-center gap-2.5 px-3 py-2 text-xs text-[#c9e3df] hover:bg-white/8 hover:text-white font-medium"
+        title={label}
+        aria-label={label}
+        className="w-full rounded-xl transition-all cursor-pointer flex items-center gap-2.5 px-3 py-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/8 hover:text-slate-900 dark:hover:text-white font-medium"
       >
         {isDark ? (
-          <Sun className="w-[18px] h-[18px] text-amber-300 shrink-0" />
+          <Sun className="w-[18px] h-[18px] text-[#FBBF24] shrink-0" />
         ) : (
-          <Moon className="w-[18px] h-[18px] shrink-0" />
+          <Moon className="w-[18px] h-[18px] text-[#2563EB] shrink-0" />
         )}
         <span className="truncate">{isDark ? 'Light Mode' : 'Dark Mode'}</span>
-      </button>
-    );
-  }
-
-  if (variant === 'dashboard') {
-    return (
-      <button
-        type="button"
-        onClick={toggleTheme}
-        title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        className="px-4 py-3.5 bg-white dark:bg-[#132623] hover:bg-[#f7faf9] dark:hover:bg-[#1a332f] border border-[#dce5e3] dark:border-[#25423e] rounded-2xl text-sm font-bold text-[#0f2926] dark:text-[#e2f1ee] transition-colors shrink-0 cursor-pointer flex items-center gap-2"
-      >
-        {isDark ? (
-          <>
-            <Sun className="w-4 h-4 text-amber-400" />
-            <span className="hidden sm:inline">Light</span>
-          </>
-        ) : (
-          <>
-            <Moon className="w-4 h-4 text-[#115e56]" />
-            <span className="hidden sm:inline">Dark</span>
-          </>
-        )}
       </button>
     );
   }
@@ -149,18 +219,18 @@ export const ThemeToggleButton: React.FC<ThemeToggleButtonProps> = ({
     <button
       type="button"
       onClick={toggleTheme}
-      title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-      aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-[#132623] hover:bg-slate-50 dark:hover:bg-[#1a332f] border border-slate-300 dark:border-[#25423e] rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition-colors cursor-pointer"
+      title={label}
+      aria-label={label}
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition-colors duration-300 cursor-pointer"
     >
       {isDark ? (
         <>
-          <Sun className="w-3.5 h-3.5 text-amber-400" />
+          <Sun className="w-3.5 h-3.5 text-[#FBBF24]" />
           <span className="hidden sm:inline">Light</span>
         </>
       ) : (
         <>
-          <Moon className="w-3.5 h-3.5 text-slate-600" />
+          <Moon className="w-3.5 h-3.5 text-[#2563EB]" />
           <span className="hidden sm:inline">Dark</span>
         </>
       )}
