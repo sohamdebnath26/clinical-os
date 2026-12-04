@@ -391,11 +391,11 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
   if (error || !patient) {
     return (
       <GlassCard className="p-8 max-w-md mx-auto text-center space-y-4">
-        <p className="text-sm text-[#F43F5E] font-semibold">{error || 'Patient not found'}</p>
+        <p className="text-sm text-red-300 font-semibold">{error || 'Patient not found'}</p>
         <button
           type="button"
           onClick={onBack}
-          className="px-4 py-2 bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold rounded-xl cursor-pointer"
+          className="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold rounded-xl cursor-pointer"
         >
           Return to Patient Directory
         </button>
@@ -630,7 +630,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed bottom-6 right-6 z-50 px-3.5 py-2 rounded-full bg-black/80 border border-white/15 text-xs text-white shadow-xl"
+            className="fixed bottom-6 right-6 z-50 px-3.5 py-2 rounded-full bg-slate-900/95 border border-white/15 text-xs text-slate-100 shadow-xl"
           >
             {tabAdvanceToast}
           </motion.div>
@@ -639,7 +639,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
 
       {/* Breadcrumb Navigation */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs text-white/45">
+        <div className="flex items-center gap-2 text-xs text-slate-400">
           <button
             type="button"
             onClick={onBack}
@@ -649,9 +649,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
             <span>Patients</span>
           </button>
           <span>/</span>
-          <span className="text-white/85 font-semibold">{patient.fullName}</span>
+          <span className="text-slate-100 font-semibold">{patient.fullName}</span>
           <span>/</span>
-          <span className="capitalize text-white/60">
+          <span className="capitalize text-slate-300">
             {activeTab === 'timeline'
               ? 'Visits & Timeline'
               : activeTab === 'images'
@@ -666,12 +666,12 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
       {/* Patient Header GlassCard */}
       <GlassCard className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
         <div className="flex items-start sm:items-center gap-4 min-w-0">
-          <div className="w-14 h-14 rounded-2xl bg-[#3B5BFF] text-white font-bold text-xl flex items-center justify-center shrink-0 border border-white/25 shadow-[0_8px_24px_rgba(59,91,255,0.4)]">
+          <div className="w-14 h-14 rounded-2xl bg-[#3B82F6] text-white font-bold text-xl flex items-center justify-center shrink-0 border border-white/25 shadow-[0_8px_24px_rgba(59,130,246,0.45)]">
             {patient.fullName.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight truncate">
+              <h1 className="text-xl sm:text-2xl font-semibold text-slate-100 tracking-tight truncate">
                 {patient.fullName}
               </h1>
               <StatusPill tone="blue" label={patient.patientCode} />
@@ -679,26 +679,26 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                 <StatusPill tone="amber" label={`${markers.length} Body Markers`} />
               )}
             </div>
-            <div className="flex items-center gap-2 mt-1.5 text-xs text-white/60 flex-wrap tabular-nums">
+            <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-300 flex-wrap tabular-nums">
               <span>{patient.age} yrs</span>
               <span aria-hidden="true">·</span>
               <span>{patient.gender}</span>
               {patient.bloodGroup && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="text-white/85 font-medium">Blood {patient.bloodGroup}</span>
+                  <span className="text-slate-100 font-medium">Blood {patient.bloodGroup}</span>
                 </>
               )}
               {patient.mobile && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono text-white/75">{patient.mobile}</span>
+                  <span className="font-mono text-slate-200">{patient.mobile}</span>
                 </>
               )}
               {patient.allergies && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#F43F5E] font-semibold inline-flex items-center gap-1">
+                  <span className="text-red-300 font-semibold inline-flex items-center gap-1">
                     <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                     <span>Allergies: {patient.allergies}</span>
                   </span>
@@ -715,9 +715,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setShowEditModal(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-xl text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 rounded-xl text-xs font-semibold text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Pencil className="w-3.5 h-3.5 text-white/60" />
+            <Pencil className="w-3.5 h-3.5 text-slate-300" />
             <span>Edit Profile</span>
           </motion.button>
           {!isReceptionist && (
@@ -731,7 +731,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   setDeleteError(null);
                   setShowDeleteModal(true);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white/[0.06] hover:bg-[#F43F5E]/20 border border-white/10 hover:border-[#F43F5E]/40 rounded-xl text-xs font-semibold text-white/70 hover:text-[#F43F5E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-900/70 hover:bg-red-500/20 border border-slate-600 hover:border-red-400/40 rounded-xl text-xs font-semibold text-slate-300 hover:text-red-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 title="Delete patient and medical records"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -742,9 +742,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setShowPrintRx(true)}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-xl text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 rounded-xl text-xs font-semibold text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5 text-white/60" />
+                <Printer className="w-3.5 h-3.5 text-slate-300" />
                 <span>Print Rx</span>
               </motion.button>
               <motion.button
@@ -763,10 +763,10 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     }
                   })
                 }
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#34D399]/20 hover:bg-[#34D399]/30 border border-[#34D399]/35 text-[#34D399] rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-300 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 title="Send WhatsApp Summary & Medical Report PDF to patient"
               >
-                <WhatsAppIcon className="w-3.5 h-3.5 fill-[#34D399]" />
+                <WhatsAppIcon className="w-3.5 h-3.5 fill-emerald-300" />
                 <span>WhatsApp Summary</span>
               </motion.button>
             </>
@@ -777,7 +777,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => setShowScheduleModal(true)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,91,255,0.4)] transition whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,130,246,0.45)] transition whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Calendar className="w-3.5 h-3.5" />
               <span>+ Book Appointment</span>
@@ -788,7 +788,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => onStartConsultation(patient)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,91,255,0.4)] transition whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,130,246,0.45)] transition whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Stethoscope className="w-3.5 h-3.5" />
               <span>New Consultation</span>
@@ -798,7 +798,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
       </GlassCard>
 
       {/* Streamlined 5-Tab Clinical Navigation Bar with Sliding White Pill (Section 3.6) */}
-      <div className="p-1.5 rounded-full bg-white/[0.06] border border-white/10 flex items-center gap-1 overflow-x-auto">
+      <div className="p-1.5 rounded-full bg-slate-900/70 border border-slate-600 flex items-center gap-1 overflow-x-auto">
         {PROFILE_TAB_ORDER.map(tab => {
           const isActive = activeTab === tab;
           return (
@@ -807,7 +807,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               type="button"
               onClick={() => setActiveTab(tab)}
               className={`relative py-2 px-4 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer tabular-nums ${
-                isActive ? 'text-neutral-900 font-semibold' : 'text-white/60 hover:text-white'
+                isActive ? 'text-slate-900 font-semibold' : 'text-slate-300 hover:text-white'
               }`}
             >
               {isActive && (
@@ -846,30 +846,30 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <GlassCard className="flex items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <span className="text-xs text-white/40 uppercase tracking-wider">
+                  <span className="text-xs text-slate-400 uppercase tracking-wider">
                     Record Completeness
                   </span>
-                  <div className="text-3xl font-semibold text-white">
+                  <div className="text-3xl font-semibold text-slate-100">
                     <AnimatedNumber value={totalUnifiedCount} />
-                    <span className="text-xs font-normal text-white/50 ml-1.5">visits logged</span>
+                    <span className="text-xs font-normal text-slate-400 ml-1.5">visits logged</span>
                   </div>
                   <StatusPill tone="pink" label="EHR Synced" />
                 </div>
                 <ProgressRing
                   value={recordCompleteness}
-                  tone="pink"
+                  tone="violet"
                   sublabel="Profile"
                 />
               </GlassCard>
 
               <GlassCard className="flex items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <span className="text-xs text-white/40 uppercase tracking-wider">
+                  <span className="text-xs text-slate-400 uppercase tracking-wider">
                     Signed Consultations
                   </span>
-                  <div className="text-3xl font-semibold text-white">
+                  <div className="text-3xl font-semibold text-slate-100">
                     <AnimatedNumber value={prescriptions.length} />
-                    <span className="text-xs font-normal text-white/50 ml-1.5">active meds</span>
+                    <span className="text-xs font-normal text-slate-400 ml-1.5">active meds</span>
                   </div>
                   <StatusPill tone="blue" label={`${signedVisitsCount} signed`} />
                 </div>
@@ -882,18 +882,18 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
 
               <GlassCard className="flex items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <span className="text-xs text-white/40 uppercase tracking-wider">
+                  <span className="text-xs text-slate-400 uppercase tracking-wider">
                     Follow-up &amp; Imaging
                   </span>
-                  <div className="text-3xl font-semibold text-white">
+                  <div className="text-3xl font-semibold text-slate-100">
                     <AnimatedNumber value={images.length + testReports.length} />
-                    <span className="text-xs font-normal text-white/50 ml-1.5">files archived</span>
+                    <span className="text-xs font-normal text-slate-400 ml-1.5">files archived</span>
                   </div>
                   <StatusPill tone="green" label={`${appointments.length} appts`} />
                 </div>
                 <ProgressRing
                   value={followUpAdherence}
-                  tone="green"
+                  tone="cyan"
                   sublabel="Adherence"
                 />
               </GlassCard>
@@ -908,13 +908,13 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   {/* 1. Clinical Background, Allergies & Active Medications (Doctor Only) */}
                   <GlassCard className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-white">
+                      <h3 className="text-sm font-semibold text-slate-100">
                         Clinical Background &amp; Allergies
                       </h3>
                       <button
                         type="button"
                         onClick={() => setShowEditModal(true)}
-                        className="text-xs font-medium text-[#7C93FF] hover:text-white flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-medium text-cyan-300 hover:text-white flex items-center gap-1 cursor-pointer"
                       >
                         <Pencil className="w-3 h-3" />
                         <span>Edit</span>
@@ -922,31 +922,31 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                      <div className="p-3.5 rounded-xl bg-[#F43F5E]/10 border border-[#F43F5E]/25 space-y-1">
-                        <span className="font-semibold text-[#F43F5E] block">
+                      <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-400/25 space-y-1">
+                        <span className="font-semibold text-red-300 block">
                           Known Drug Allergies
                         </span>
-                        <p className="text-white/80 leading-relaxed">
+                        <p className="text-slate-200 leading-relaxed">
                           {patient.allergies ||
                             'No known drug or environmental allergies documented.'}
                         </p>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-[#34D399]/10 border border-[#34D399]/25 space-y-1">
-                        <span className="font-semibold text-[#34D399] block">
+                      <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/25 space-y-1">
+                        <span className="font-semibold text-emerald-300 block">
                           Current Medications
                         </span>
-                        <p className="text-white/80 leading-relaxed">
+                        <p className="text-slate-200 leading-relaxed">
                           {patient.currentMedications ||
                             'No ongoing long-term medications documented.'}
                         </p>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-white/[0.05] border border-white/10 space-y-1">
-                        <span className="font-semibold text-white/90 block">
+                      <div className="p-3.5 rounded-xl bg-slate-900/50 border border-white/10 space-y-1">
+                        <span className="font-semibold text-slate-100 block">
                           Medical &amp; Surgical History
                         </span>
-                        <p className="text-white/70 leading-relaxed">
+                        <p className="text-slate-300 leading-relaxed">
                           {patient.medicalHistory ||
                             'No past surgical or chronic medical history reported.'}
                         </p>
@@ -959,14 +959,14 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="text-sm font-semibold text-white">
+                          <h3 className="text-sm font-semibold text-slate-100">
                             Previous vs. Current Image Comparison
                           </h3>
-                          <span className="text-xs text-white/40 tabular-nums">
+                          <span className="text-xs text-slate-400 tabular-nums">
                             · {images.length} {images.length === 1 ? 'photo' : 'photos'} stored
                           </span>
                         </div>
-                        <p className="text-xs text-white/55 mt-0.5">
+                        <p className="text-xs text-slate-300 mt-0.5">
                           Compare baseline and current follow-up photos side-by-side with 1x–4x zoom, lesion marking, and AI progression analysis.
                         </p>
                       </div>
@@ -977,7 +977,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           whileHover={{ scale: 1.03 }}
                           whileTap={{ scale: 0.95 }}
                           onClick={() => setShowProfileQrModal(true)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white rounded-xl text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-slate-100 rounded-xl text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0"
                           title="Scan QR code with phone camera to upload lesion photo"
                         >
                           <QrCode className="w-3.5 h-3.5 text-[#34D399]" />
@@ -989,9 +989,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           whileTap={{ scale: 0.95 }}
                           onClick={() => quickCompareInputRef.current?.click()}
                           disabled={isUploadingProfileImage}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white rounded-xl text-xs font-medium transition cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-slate-100 rounded-xl text-xs font-medium transition cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                         >
-                          <Upload className="w-3.5 h-3.5 text-[#7C93FF]" />
+                          <Upload className="w-3.5 h-3.5 text-cyan-300" />
                           <span>{isUploadingProfileImage ? 'Uploading...' : 'Upload Image'}</span>
                         </motion.button>
                         <motion.button
@@ -1003,7 +1003,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                             setSelectedCurrImageOverride(null);
                             setShowProgressionModal(true);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_4px_16px_rgba(59,91,255,0.4)] transition cursor-pointer whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_4px_16px_rgba(59,130,246,0.45)] transition cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <Maximize2 className="w-3.5 h-3.5" />
                           <span>Compare Images</span>
@@ -1024,9 +1024,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                             pastImageInputRef.current?.click();
                           }
                         }}
-                        className="group rounded-xl border border-white/10 bg-white/[0.04] p-3 flex items-center gap-3.5 hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer"
+                        className="group rounded-xl border border-white/10 bg-slate-900/50 p-3 flex items-center gap-3.5 hover:border-cyan-400/30 hover:bg-slate-700/50 transition cursor-pointer"
                       >
-                        <div className="w-16 h-16 rounded-lg bg-black/40 overflow-hidden shrink-0 flex items-center justify-center border border-white/10">
+                        <div className="w-16 h-16 rounded-lg bg-slate-950/60 overflow-hidden shrink-0 flex items-center justify-center border border-white/10">
                           {previousProfileImage ? (
                             <img
                               src={previousProfileImage.url}
@@ -1035,19 +1035,19 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                             />
                           ) : (
-                            <ImageIcon className="w-5 h-5 text-white/40" />
+                            <ImageIcon className="w-5 h-5 text-slate-400" />
                           )}
                         </div>
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <span className="text-[11px] font-medium text-white/45 block">
+                          <span className="text-[11px] font-medium text-slate-400 block">
                             01. Previous Baseline
                           </span>
                           {previousProfileImage ? (
                             <>
-                              <p className="text-xs font-semibold text-white truncate">
+                              <p className="text-xs font-semibold text-slate-100 truncate">
                                 {previousProfileImage.caption || 'Clinical Baseline Photo'}
                               </p>
-                              <p className="text-[11px] text-white/50 tabular-nums">
+                              <p className="text-[11px] text-slate-400 tabular-nums">
                                 {new Date(previousProfileImage.createdAt).toLocaleDateString(
                                   'en-IN',
                                   {
@@ -1059,7 +1059,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                               </p>
                             </>
                           ) : (
-                            <p className="text-xs font-medium text-[#7C93FF]">
+                            <p className="text-xs font-medium text-cyan-300">
                               + Upload baseline photo
                             </p>
                           )}
@@ -1077,9 +1077,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                             quickCompareInputRef.current?.click();
                           }
                         }}
-                        className="group rounded-xl border border-white/10 bg-white/[0.04] p-3 flex items-center gap-3.5 hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer"
+                        className="group rounded-xl border border-white/10 bg-slate-900/50 p-3 flex items-center gap-3.5 hover:border-cyan-400/30 hover:bg-slate-700/50 transition cursor-pointer"
                       >
-                        <div className="w-16 h-16 rounded-lg bg-black/40 overflow-hidden shrink-0 flex items-center justify-center border border-white/10">
+                        <div className="w-16 h-16 rounded-lg bg-slate-950/60 overflow-hidden shrink-0 flex items-center justify-center border border-white/10">
                           {currentProfileImage ? (
                             <img
                               src={currentProfileImage.url}
@@ -1092,15 +1092,15 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           )}
                         </div>
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <span className="text-[11px] font-medium text-[#34D399] block">
+                          <span className="text-[11px] font-medium text-emerald-300 block">
                             02. Current Follow-up
                           </span>
                           {currentProfileImage ? (
                             <>
-                              <p className="text-xs font-semibold text-white truncate">
+                              <p className="text-xs font-semibold text-slate-100 truncate">
                                 {currentProfileImage.caption || 'Latest Follow-up Photo'}
                               </p>
-                              <p className="text-[11px] text-white/50 tabular-nums">
+                              <p className="text-[11px] text-slate-400 tabular-nums">
                                 {new Date(currentProfileImage.createdAt).toLocaleDateString(
                                   'en-IN',
                                   {
@@ -1112,7 +1112,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                               </p>
                             </>
                           ) : (
-                            <p className="text-xs font-medium text-[#34D399]">
+                            <p className="text-xs font-medium text-emerald-300">
                               + Upload current photo to compare
                             </p>
                           )}
@@ -1128,7 +1128,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                 <GlassCard className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-sm font-semibold text-white">
+                      <h3 className="text-sm font-semibold text-slate-100">
                         Most Recent Consultation (
                         {new Date(unifiedChronologicalEntries[0].date).toLocaleDateString('en-IN', {
                           day: 'numeric',
@@ -1137,7 +1137,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                         })}
                         )
                       </h3>
-                      <p className="text-xs text-white/60 mt-0.5">
+                      <p className="text-xs text-slate-300 mt-0.5">
                         {unifiedChronologicalEntries[0].diagnoses.join(', ') ||
                           'General Consultation'}{' '}
                         · Dr. {unifiedChronologicalEntries[0].doctorName.replace(/^Dr\.\s*/i, '')}
@@ -1146,7 +1146,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveTab('timeline')}
-                      className="text-xs font-semibold text-[#7C93FF] hover:text-white flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-cyan-300 hover:text-white flex items-center gap-1 cursor-pointer"
                     >
                       <span>All {totalUnifiedCount} Visits</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -1158,9 +1158,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                       {unifiedChronologicalEntries[0].prescriptions.map((rx, i) => (
                         <span
                           key={rx.id || i}
-                          className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-xs text-white/80"
+                          className="px-2.5 py-1 rounded-lg bg-slate-900/50 border border-white/10 text-xs text-slate-300"
                         >
-                          <strong className="text-white">{rx.medicineName}</strong> · {rx.dosage} (
+                          <strong className="text-slate-100">{rx.medicineName}</strong> · {rx.dosage} (
                           {rx.frequency})
                         </span>
                       ))}
@@ -1176,33 +1176,33 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                 isReceptionist) && (
                 <GlassCard>
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-white/40">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Additional Contact &amp; Registration Info
                     </h3>
                     <button
                       type="button"
                       onClick={() => setShowEditModal(true)}
-                      className="text-xs font-medium text-[#7C93FF] hover:text-white cursor-pointer"
+                      className="text-xs font-medium text-cyan-300 hover:text-white cursor-pointer"
                     >
                       Edit
                     </button>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                     <div>
-                      <span className="text-[11px] text-white/40 block">Date of Birth</span>
-                      <span className="font-medium text-white/85">
+                      <span className="text-[11px] text-slate-400 block">Date of Birth</span>
+                      <span className="font-medium text-slate-100">
                         {patient.dateOfBirth || 'Not recorded'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[11px] text-white/40 block">Emergency Contact</span>
-                      <span className="font-medium text-white/85">
+                      <span className="text-[11px] text-slate-400 block">Emergency Contact</span>
+                      <span className="font-medium text-slate-100">
                         {patient.emergencyContact || 'Not recorded'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[11px] text-white/40 block">Residential Address</span>
-                      <span className="font-medium text-white/85">
+                      <span className="text-[11px] text-slate-400 block">Residential Address</span>
+                      <span className="font-medium text-slate-100">
                         {patient.address || 'Not recorded'}
                       </span>
                     </div>
@@ -1226,7 +1226,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   return (
                     <GlassCard className="text-xs space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-white flex items-center gap-1.5">
+                        <span className="font-semibold text-slate-100 flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-[#34D399]" />
                           <span>Follow-up Status</span>
                         </span>
@@ -1236,12 +1236,12 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                             setEditingAppointment(null);
                             setShowScheduleModal(true);
                           }}
-                          className="text-xs font-semibold text-[#7C93FF] hover:text-white cursor-pointer"
+                          className="text-xs font-semibold text-cyan-300 hover:text-white cursor-pointer"
                         >
                           + Schedule
                         </button>
                       </div>
-                      <p className="text-xs text-white/55">
+                      <p className="text-xs text-slate-300">
                         No upcoming follow-up appointment scheduled.
                       </p>
                     </GlassCard>
@@ -1257,9 +1257,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                       </span>
                       <StatusPill tone="amber" label={upcomingAppt?.time || '10:00 AM'} />
                     </div>
-                    <p className="text-white font-semibold text-base tabular-nums">{followUpDate}</p>
+                    <p className="text-slate-100 font-semibold text-base tabular-nums">{followUpDate}</p>
                     {followUpInstructions && (
-                      <p className="text-white/80 text-xs leading-relaxed bg-white/[0.06] p-3 rounded-xl border border-white/10">
+                      <p className="text-slate-200 text-xs leading-relaxed bg-slate-900/50 p-3 rounded-xl border border-white/10">
                         {followUpInstructions}
                       </p>
                     )}
@@ -1270,7 +1270,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           whileHover={{ scale: 1.03 }}
                           whileTap={{ scale: 0.95 }}
                           onClick={() => onStartConsultation(patient)}
-                          className="flex-1 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 py-2 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Stethoscope className="w-3.5 h-3.5" />
                           <span>Start Visit</span>
@@ -1282,7 +1282,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           setEditingAppointment(upcomingAppt || null);
                           setShowScheduleModal(true);
                         }}
-                        className="py-2 px-3 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-xl text-xs font-semibold text-white transition-colors cursor-pointer"
+                        className="py-2 px-3 bg-slate-900/50 hover:bg-slate-700/50 border border-white/10 rounded-xl text-xs font-semibold text-slate-100 transition-colors cursor-pointer"
                       >
                         Reschedule
                       </button>
@@ -1295,10 +1295,10 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               {!isReceptionist && (
                 <GlassCard className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-white">
+                    <span className="text-xs font-semibold text-slate-100">
                       Clinical Chart Activity
                     </span>
-                    <span className="text-xs text-white/40">EHR Metrics</span>
+                    <span className="text-xs text-slate-400">EHR Metrics</span>
                   </div>
                   <div className="space-y-3 pt-1">
                     <AnimatedBar
@@ -1330,14 +1330,14 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               {!isReceptionist && (
                 <GlassCard className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#7C93FF]" />
+                    <span className="text-xs font-semibold text-slate-100 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
                       <span>Clinical AI Assistant</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => onOpenAIWithPrompt?.('')}
-                      className="text-[11px] font-medium text-[#7C93FF] hover:text-white cursor-pointer"
+                      className="text-[11px] font-medium text-cyan-300 hover:text-white cursor-pointer"
                     >
                       Open Chat
                     </button>
@@ -1348,7 +1348,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                       onClick={() =>
                         onOpenAIWithPrompt?.(`Summarize ${patient.fullName}'s clinical history`)
                       }
-                      className="text-left px-3 py-2 bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 rounded-xl text-xs font-medium text-white/85 transition-colors cursor-pointer"
+                      className="text-left px-3 py-2 bg-slate-900/50 hover:bg-slate-700/50 border border-white/10 rounded-xl text-xs font-medium text-slate-100 transition-colors cursor-pointer"
                     >
                       Summarize patient clinical history
                     </button>
@@ -1359,7 +1359,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           `Generate a structured SOAP note for ${patient.fullName}`
                         )
                       }
-                      className="text-left px-3 py-2 bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 rounded-xl text-xs font-medium text-white/85 transition-colors cursor-pointer"
+                      className="text-left px-3 py-2 bg-slate-900/50 hover:bg-slate-700/50 border border-white/10 rounded-xl text-xs font-medium text-slate-100 transition-colors cursor-pointer"
                     >
                       Generate structured SOAP note
                     </button>
@@ -1368,7 +1368,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                       onClick={() =>
                         onOpenAIWithPrompt?.(`Draft a follow-up plan for ${patient.fullName}`)
                       }
-                      className="text-left px-3 py-2 bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 rounded-xl text-xs font-medium text-white/85 transition-colors cursor-pointer"
+                      className="text-left px-3 py-2 bg-slate-900/50 hover:bg-slate-700/50 border border-white/10 rounded-xl text-xs font-medium text-slate-100 transition-colors cursor-pointer"
                     >
                       Draft follow-up &amp; medication plan
                     </button>
@@ -1387,10 +1387,10 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
           <GlassCard className="space-y-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-semibold text-white">
+                <h3 className="text-sm font-semibold text-slate-100">
                   Clinical Image Archive &amp; Progression Comparison
                 </h3>
-                <p className="text-xs text-white/55 mt-0.5">
+                <p className="text-xs text-slate-300 mt-0.5">
                   Store baseline or follow-up clinical images and compare previous vs. current photos side-by-side.
                 </p>
               </div>
@@ -1400,7 +1400,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setShowProfileQrModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900/50 hover:bg-slate-700/50 border border-white/10 text-slate-100 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <QrCode className="w-3.5 h-3.5 text-[#34D399]" />
                   <span>Scan QR from Mobile</span>
@@ -1414,7 +1414,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     setSelectedCurrImageOverride(null);
                     setShowProgressionModal(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,91,255,0.4)] transition cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,130,246,0.45)] transition cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
                   <span>Compare Previous vs. Current</span>
@@ -1423,9 +1423,9 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
             </div>
 
             {/* Clean Upload Form */}
-            <div className="p-4 bg-white/[0.04] rounded-2xl border border-white/10 space-y-3">
+            <div className="p-4 bg-slate-900/50 rounded-2xl border border-white/10 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="text-xs font-semibold text-white">
+                <span className="text-xs font-semibold text-slate-100">
                   Add Medical Image to Permanent Archive
                 </span>
                 <GlassFilterTabs
@@ -1450,24 +1450,24 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-white/45 block mb-1">
+                  <label className="text-[11px] font-medium text-slate-400 block mb-1">
                     Exam / Capture Date
                   </label>
                   <input
                     type="date"
                     value={uploadExamDate}
                     onChange={e => setUploadExamDate(e.target.value)}
-                    className="w-full text-xs px-3 py-2 bg-white/[0.06] border border-white/10 text-white rounded-xl focus:outline-none focus:border-white/25"
+                    className="w-full text-xs px-3 py-2 bg-slate-900/70 border border-slate-600 text-slate-100 rounded-xl focus:outline-none focus:border-cyan-400"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-white/45 block mb-1">
+                  <label className="text-[11px] font-medium text-slate-400 block mb-1">
                     Image Modality
                   </label>
                   <select
                     value={uploadModality}
                     onChange={e => setUploadModality(e.target.value as MedicalImageModality)}
-                    className="w-full text-xs px-3 py-2 bg-[#231d1a] border border-white/10 text-white rounded-xl focus:outline-none focus:border-white/25"
+                    className="w-full text-xs px-3 py-2 bg-slate-900 border border-slate-600 text-slate-100 rounded-xl focus:outline-none focus:border-cyan-400"
                   >
                     {[
                       'Clinical Photo',
@@ -1486,7 +1486,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   </select>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="text-[11px] font-medium text-white/45 block mb-1">
+                  <label className="text-[11px] font-medium text-slate-400 block mb-1">
                     Anatomical Site / Clinical Caption
                   </label>
                   <div className="flex items-center gap-2">
@@ -1495,7 +1495,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                       value={uploadCaption}
                       onChange={e => setUploadCaption(e.target.value)}
                       placeholder="e.g., Left forearm plaque"
-                      className="flex-1 text-xs px-3 py-2 bg-white/[0.06] border border-white/10 text-white placeholder:text-white/35 rounded-xl focus:outline-none focus:border-white/25"
+                      className="flex-1 text-xs px-3 py-2 bg-slate-900/70 border border-slate-600 text-slate-100 placeholder:text-slate-400 rounded-xl focus:outline-none focus:border-cyan-400"
                     />
                     <motion.button
                       type="button"
@@ -1503,7 +1503,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                       whileTap={{ scale: 0.95 }}
                       onClick={() => profileImageInputRef.current?.click()}
                       disabled={isUploadingProfileImage}
-                      className="px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                      className="px-4 py-2 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>{isUploadingProfileImage ? 'Uploading...' : 'Upload Image'}</span>
@@ -1517,11 +1517,11 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
           {/* Patient Medical Image Archive Grid */}
           {sortedPatientImages.length === 0 ? (
             <GlassCard className="p-12 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-white/[0.08] border border-white/10 text-white/70 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-slate-900/70 border border-white/10 text-slate-300 flex items-center justify-center mx-auto">
                 <ImageIcon className="w-6 h-6" />
               </div>
-              <p className="text-sm font-semibold text-white">No Medical Images Stored Yet</p>
-              <p className="text-xs text-white/50 max-w-md mx-auto">
+              <p className="text-sm font-semibold text-slate-100">No Medical Images Stored Yet</p>
+              <p className="text-xs text-slate-300 max-w-md mx-auto">
                 Upload a baseline or current clinical image above to track visual progression for{' '}
                 {patient.fullName}.
               </p>
@@ -1538,14 +1538,14 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     className="overflow-hidden flex flex-col justify-between"
                   >
                     <div>
-                      <div className="relative h-48 bg-black/40 overflow-hidden">
+                      <div className="relative h-48 bg-slate-950/60 overflow-hidden">
                         <img
                           src={img.dataUrl || img.url}
                           alt={img.caption || 'Patient medical image'}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 flex items-end justify-between text-xs text-white">
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent p-3 flex items-end justify-between text-xs text-slate-100">
                           <span className="font-medium">
                             {img.imageRole === 'past'
                               ? 'Past Baseline'
@@ -1554,7 +1554,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                               : 'Follow-up'}
                             {img.modality ? ` · ${img.modality}` : ''}
                           </span>
-                          <span className="font-mono text-[11px] tabular-nums text-white/75">
+                          <span className="font-mono text-[11px] tabular-nums text-slate-300">
                             {new Date(displayDate).toLocaleDateString('en-IN', {
                               day: 'numeric',
                               month: 'short',
@@ -1564,15 +1564,15 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                         </div>
                       </div>
                       <div className="p-4 space-y-1.5">
-                        <p className="text-xs font-semibold text-white">
+                        <p className="text-xs font-semibold text-slate-100">
                           {img.caption || img.bodyArea || 'Clinical Examination Image'}
                         </p>
                         {img.extractedFindings ? (
-                          <p className="text-[11px] text-white/60 line-clamp-2 leading-relaxed">
+                          <p className="text-[11px] text-slate-300 line-clamp-2 leading-relaxed">
                             {img.extractedFindings}
                           </p>
                         ) : (
-                          <p className="text-[11px] text-white/50">
+                          <p className="text-[11px] text-slate-400">
                             {img.modality || 'Clinical Photo'}
                           </p>
                         )}
@@ -1598,7 +1598,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           }
                           setShowProgressionModal(true);
                         }}
-                        className="w-full py-2 px-3 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
+                        className="w-full py-2 px-3 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         <Maximize2 className="w-3.5 h-3.5" />
                         <span>Compare Image</span>
@@ -1631,10 +1631,10 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-white tracking-tight">
+              <h3 className="text-sm font-semibold text-slate-100 tracking-tight">
                 Appointments &amp; Follow-up History
               </h3>
-              <p className="text-xs text-white/55">
+              <p className="text-xs text-slate-300">
                 Scheduled reviews and follow-up dates consistent with clinical consultations
               </p>
             </div>
@@ -1646,7 +1646,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                 setEditingAppointment(null);
                 setShowScheduleModal(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,91,255,0.4)] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,130,246,0.45)] transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Schedule Follow-up</span>
@@ -1655,13 +1655,13 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
 
           {appointments.length === 0 ? (
             <GlassCard className="p-12 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#3B5BFF]/20 border border-[#3B5BFF]/30 text-[#7C93FF] flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-400/30 text-blue-300 flex items-center justify-center mx-auto">
                 <Calendar className="w-6 h-6" />
               </div>
-              <p className="text-sm font-semibold text-white">
+              <p className="text-sm font-semibold text-slate-100">
                 No appointments scheduled for this patient
               </p>
-              <p className="text-xs text-white/50 max-w-sm mx-auto">
+              <p className="text-xs text-slate-300 max-w-sm mx-auto">
                 Follow-ups set during consultation automatically sync here, or schedule an appointment below.
               </p>
               <motion.button
@@ -1672,7 +1672,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   setEditingAppointment(null);
                   setShowScheduleModal(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#3B5BFF] text-white rounded-xl text-xs font-semibold hover:brightness-110 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#3B82F6] text-white rounded-xl text-xs font-semibold hover:brightness-110 transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Schedule Follow-up</span>
@@ -1684,22 +1684,22 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                 variants={listContainerVariants}
                 initial="hidden"
                 animate="visible"
-                className="divide-y divide-white/[0.06]"
+                className="divide-y divide-white/10"
               >
                 {appointments.map(appt => (
                   <motion.div
                     key={appt.id}
                     variants={listRowVariants}
-                    className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-white/[0.06] transition-colors"
+                    className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-700/50 transition-colors"
                   >
                     <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-semibold text-white flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-slate-100 flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-[#34D399]" />
                           {appt.date}
                         </span>
-                        <span className="text-xs text-white/60 font-medium flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-white/40" />
+                        <span className="text-xs text-slate-300 font-medium flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5 text-slate-400" />
                           {appt.time || '10:00 AM'}
                         </span>
                         <StatusPill
@@ -1714,19 +1714,19 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           }
                           label={appt.status.replace('_', ' ')}
                         />
-                        <span className="text-[10px] font-semibold bg-white/10 text-white/75 px-2 py-0.5 rounded-full capitalize">
+                        <span className="text-[10px] font-semibold bg-slate-900/70 text-slate-300 px-2 py-0.5 rounded-full capitalize">
                           {appt.type.replace('_', ' ')}
                         </span>
                       </div>
 
                       {appt.instructions && (
-                        <p className="text-xs text-white/80 bg-white/[0.05] p-2.5 rounded-xl border border-white/10">
-                          <strong className="text-white">Doctor Instructions:</strong>{' '}
+                        <p className="text-xs text-slate-200 bg-slate-900/50 p-2.5 rounded-xl border border-white/10">
+                          <strong className="text-slate-100">Doctor Instructions:</strong>{' '}
                           {appt.instructions}
                         </p>
                       )}
                       {appt.notes && (
-                        <p className="text-[11px] text-white/50 italic">Notes: {appt.notes}</p>
+                        <p className="text-[11px] text-slate-400 italic">Notes: {appt.notes}</p>
                       )}
                     </div>
 
@@ -1737,7 +1737,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           whileHover={{ scale: 1.03 }}
                           whileTap={{ scale: 0.95 }}
                           onClick={() => onStartConsultation(patient)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition cursor-pointer"
                         >
                           <Stethoscope className="w-3.5 h-3.5 text-white" />
                           <span>Start Consultation</span>
@@ -1749,7 +1749,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           setEditingAppointment(appt);
                           setShowScheduleModal(true);
                         }}
-                        className="px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                        className="px-3 py-1.5 bg-slate-900/50 hover:bg-slate-700/50 border border-white/10 text-slate-100 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                       >
                         Reschedule
                       </button>
@@ -1769,11 +1769,11 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
           <GlassCard className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-white tracking-tight flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-slate-100 tracking-tight flex items-center gap-2">
                   <Clock className="w-4 h-4 text-[#34D399]" />
                   <span>Unified Visits &amp; Clinical Timeline</span>
                 </h3>
-                <p className="text-xs text-white/55 mt-0.5">
+                <p className="text-xs text-slate-300 mt-0.5">
                   Complete chronological history of consultations, diagnoses, procedures, billing, and clinical notes
                 </p>
               </div>
@@ -1783,14 +1783,14 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => toggleAllEvents(true)}
-                      className="px-2.5 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-xl text-[11px] font-semibold text-white/80 transition cursor-pointer"
+                      className="px-2.5 py-1.5 bg-slate-900/50 hover:bg-slate-700/50 border border-white/10 rounded-xl text-[11px] font-semibold text-slate-300 hover:text-white transition cursor-pointer"
                     >
                       Expand All
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleAllEvents(false)}
-                      className="px-2.5 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-xl text-[11px] font-semibold text-white/80 transition cursor-pointer"
+                      className="px-2.5 py-1.5 bg-slate-900/50 hover:bg-slate-700/50 border border-white/10 rounded-xl text-[11px] font-semibold text-slate-300 hover:text-white transition cursor-pointer"
                     >
                       Collapse All
                     </button>
@@ -1801,7 +1801,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => onStartConsultation(patient)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_4px_16px_rgba(59,91,255,0.4)] transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_4px_16px_rgba(59,130,246,0.45)] transition cursor-pointer"
                 >
                   <Stethoscope className="w-3.5 h-3.5" />
                   <span>New Visit</span>
@@ -1813,13 +1813,13 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-3 border-t border-white/10">
                 {/* Search Input */}
                 <div className="relative flex-1 max-w-md">
-                  <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={timelineSearch}
                     onChange={e => setTimelineSearch(e.target.value)}
                     placeholder="Filter visits by diagnosis, symptom, procedure, medicine, or doctor..."
-                    className="w-full text-xs pl-8 pr-3 py-1.5 bg-white/[0.06] border border-white/10 text-white placeholder:text-white/40 rounded-xl focus:outline-none focus:border-white/25"
+                    className="w-full text-xs pl-8 pr-3 py-1.5 bg-slate-900/70 border border-slate-600 text-slate-100 placeholder:text-slate-400 rounded-xl focus:outline-none focus:border-cyan-400"
                   />
                 </div>
 
@@ -1839,7 +1839,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setTimelineSortOrder(prev => (prev === 'desc' ? 'asc' : 'desc'))}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-full text-[11px] font-semibold text-white/80 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/50 hover:bg-slate-700/50 border border-white/10 rounded-full text-[11px] font-semibold text-slate-300 hover:text-white transition cursor-pointer"
                     title="Toggle chronological sort order"
                   >
                     <ArrowUpDown className="w-3.5 h-3.5 text-[#34D399]" />
@@ -1853,13 +1853,13 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
           {/* Chronological Stream */}
           {unifiedChronologicalEntries.length === 0 ? (
             <GlassCard className="p-12 text-center space-y-2">
-              <Clock className="w-8 h-8 text-white/30 mx-auto" />
-              <p className="text-xs font-semibold text-white">
+              <Clock className="w-8 h-8 text-slate-400 mx-auto" />
+              <p className="text-xs font-semibold text-slate-100">
                 {totalUnifiedCount === 0
                   ? 'No Consultations or Timeline Visits Recorded Yet'
                   : 'No Visits Match Your Filter'}
               </p>
-              <p className="text-[11px] text-white/50 max-w-sm mx-auto">
+              <p className="text-[11px] text-slate-300 max-w-sm mx-auto">
                 {totalUnifiedCount === 0
                   ? `When you start or sign a consultation for ${patient.fullName}, each visit and its clinical details will appear here in chronological order.`
                   : 'Try clearing your search query or switching the status filter to view all visits.'}
@@ -1915,7 +1915,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   <div key={evt.id} className="relative pl-12">
                     {/* Chronological Node Indicator */}
                     <div
-                      className={`absolute left-5 top-4 -translate-x-1/2 w-4 h-4 rounded-full border-2 border-[#231d1a] shadow-xs z-10 ${
+                      className={`absolute left-5 top-4 -translate-x-1/2 w-4 h-4 rounded-full border-2 border-[#0B1220] shadow-xs z-10 ${
                         evt.status === 'signed' ? 'bg-[#34D399]' : 'bg-amber-400'
                       }`}
                       title={
@@ -1927,55 +1927,55 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                       {/* Unified Visit & Timeline Header */}
                       <div
                         onClick={() => toggleExpandEvent(evt.id)}
-                        className="p-4 bg-white/[0.04] border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer select-none"
+                        className="p-4 bg-slate-900/50 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer select-none"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[10px] font-mono font-bold text-white/70 bg-white/[0.08] px-2 py-0.5 rounded-md border border-white/10">
+                            <span className="text-[10px] font-mono font-bold text-slate-300 bg-slate-900/70 px-2 py-0.5 rounded-md border border-white/10">
                               Visit #{visitNumber}
                             </span>
-                            <span className="text-xs font-bold text-white tracking-tight">
+                            <span className="text-xs font-bold text-slate-100 tracking-tight">
                               {dateFormatted}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
                                 evt.status === 'signed'
-                                  ? 'bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/25'
-                                  : 'bg-amber-400/15 text-amber-300 border border-amber-400/25'
+                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/25'
+                                  : 'bg-amber-500/20 text-amber-300 border border-amber-400/25'
                               }`}
                             >
                               {evt.status === 'signed' ? (
-                                <CheckCircle2 className="w-3 h-3 text-[#34D399]" />
+                                <CheckCircle2 className="w-3 h-3 text-emerald-300" />
                               ) : (
                                 <FileEdit className="w-3 h-3 text-amber-300" />
                               )}
                               {evt.status.toUpperCase()}
                             </span>
-                            <span className="text-white/25 hidden sm:inline">•</span>
-                            <span className="text-xs font-semibold text-[#34D399]">
+                            <span className="text-slate-400 hidden sm:inline">•</span>
+                            <span className="text-xs font-semibold text-emerald-300">
                               {evt.diagnoses.join(', ') || 'Consultation Encounter'}
                             </span>
                           </div>
 
                           {/* Visit Metadata Summary Row */}
-                          <div className="flex items-center gap-2.5 flex-wrap text-[11px] text-white/55">
+                          <div className="flex items-center gap-2.5 flex-wrap text-[11px] text-slate-300">
                             <span>
                               Doctor:{' '}
-                              <strong className="text-white/85">
+                              <strong className="text-slate-100">
                                 Dr. {evt.doctorName.replace(/^Dr\.\s*/i, '')}
                               </strong>
                             </span>
                             <span>•</span>
                             <span>
                               Fee:{' '}
-                              <strong className="text-white/85">
+                              <strong className="text-slate-100">
                                 ₹{Number(evt.fee || 0).toLocaleString('en-IN')}
                               </strong>
                             </span>
                             <span>•</span>
                             <span>
                               Procedures:{' '}
-                              <strong className="text-white/85">
+                              <strong className="text-slate-100">
                                 {evt.procedures?.length || 0}
                               </strong>
                             </span>
@@ -1984,7 +1984,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                                 <span>•</span>
                                 <span>
                                   Rx:{' '}
-                                  <strong className="text-white/85">
+                                  <strong className="text-slate-100">
                                     {evt.prescriptions.length} meds
                                   </strong>
                                 </span>
@@ -2013,18 +2013,18 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                                 data: { consultation: consultationForShare }
                               });
                             }}
-                            className="px-2.5 py-1 bg-[#34D399]/15 hover:bg-[#34D399]/25 text-[#34D399] border border-[#34D399]/30 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                            className="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
                             title="Send Consultation Visit Report to Patient's WhatsApp"
                           >
                             <WhatsAppIcon className="w-3.5 h-3.5 fill-[#34D399]" />
                             <span>WhatsApp</span>
                           </button>
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-white/[0.06] border border-white/10 rounded-lg text-[11px] font-semibold text-white/75 hover:text-white">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-900/50 border border-white/10 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white">
                             <span>{isExpanded ? 'Hide Details' : 'Full Record'}</span>
                             {isExpanded ? (
-                              <ChevronUp className="w-3.5 h-3.5 text-white/50" />
+                              <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
                             ) : (
-                              <ChevronDown className="w-3.5 h-3.5 text-white/50" />
+                              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                             )}
                           </span>
                         </div>
@@ -2035,14 +2035,14 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                         {/* Symptoms */}
                         {evt.symptoms && evt.symptoms.length > 0 && (
                           <div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-1">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
                               SYMPTOMS &amp; COMPLAINTS
                             </span>
                             <div className="flex flex-wrap gap-1.5">
                               {evt.symptoms.map((s: string) => (
                                 <span
                                   key={s}
-                                  className="px-2.5 py-0.5 bg-white/[0.08] border border-white/10 text-white/85 rounded-full font-medium text-[11px]"
+                                  className="px-2.5 py-0.5 bg-slate-900/70 border border-white/10 text-slate-100 rounded-full font-medium text-[11px]"
                                 >
                                   {s}
                                 </span>
@@ -2054,11 +2054,11 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                         {/* AI Summary Block */}
                         {evt.aiSummary && (
                           <div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#34D399] flex items-center gap-1 mb-1">
-                              <Sparkles className="w-3 h-3 text-[#34D399]" />
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1 mb-1">
+                              <Sparkles className="w-3 h-3 text-emerald-300" />
                               VISIT SUMMARY &amp; CHARGES
                             </span>
-                            <div className="p-3.5 bg-white/[0.04] border border-white/10 rounded-xl text-[11px] text-white/85 leading-relaxed">
+                            <div className="p-3.5 bg-slate-900/50 border border-white/10 rounded-xl text-[11px] text-slate-100 leading-relaxed">
                               <MarkdownView content={evt.aiSummary} />
                             </div>
                           </div>
@@ -2069,10 +2069,10 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           <div className="pt-3 border-t border-white/10 space-y-3.5">
                             {evt.clinicalNotes?.examination && (
                               <div>
-                                <span className="font-bold text-white/90 block mb-0.5">
+                                <span className="font-bold text-slate-100 block mb-0.5">
                                   Clinical Examination:
                                 </span>
-                                <p className="text-white/70 bg-white/[0.04] p-2.5 rounded-lg border border-white/10">
+                                <p className="text-slate-300 bg-slate-900/50 p-2.5 rounded-lg border border-white/10">
                                   {evt.clinicalNotes.examination}
                                 </p>
                               </div>
@@ -2080,10 +2080,10 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
 
                             {evt.clinicalNotes?.plan && (
                               <div>
-                                <span className="font-bold text-white/90 block mb-0.5">
+                                <span className="font-bold text-slate-100 block mb-0.5">
                                   Treatment Plan:
                                 </span>
-                                <p className="text-white/70 bg-white/[0.04] p-2.5 rounded-lg border border-white/10">
+                                <p className="text-slate-300 bg-slate-900/50 p-2.5 rounded-lg border border-white/10">
                                   {evt.clinicalNotes.plan}
                                 </p>
                               </div>
@@ -2091,17 +2091,17 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
 
                             {evt.procedures && evt.procedures.length > 0 && (
                               <div>
-                                <span className="font-bold text-white/90 block mb-1">
+                                <span className="font-bold text-slate-100 block mb-1">
                                   Procedures Performed:
                                 </span>
                                 <div className="flex flex-wrap gap-2">
                                   {evt.procedures.map((proc, idx) => (
                                     <div
                                       key={proc.id || idx}
-                                      className="px-3 py-1.5 bg-[#34D399]/10 border border-[#34D399]/25 rounded-lg text-[11px] text-white flex items-center gap-2"
+                                      className="px-3 py-1.5 bg-emerald-500/20 border border-emerald-400/25 rounded-lg text-[11px] text-slate-100 flex items-center gap-2"
                                     >
                                       <span className="font-semibold">{proc.name}</span>
-                                      <span className="font-mono font-bold text-[#34D399]">
+                                      <span className="font-mono font-bold text-emerald-300">
                                         ₹{Number(proc.cost || 0).toLocaleString('en-IN')}
                                       </span>
                                     </div>
@@ -2112,22 +2112,22 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
 
                             {evt.tests && evt.tests.length > 0 && (
                               <div>
-                                <span className="font-bold text-white/90 block mb-0.5">
+                                <span className="font-bold text-slate-100 block mb-0.5">
                                   Investigations Ordered:
                                 </span>
-                                <p className="text-white/70">{evt.tests.join(', ')}</p>
+                                <p className="text-slate-300">{evt.tests.join(', ')}</p>
                               </div>
                             )}
 
                             {evt.prescriptions && evt.prescriptions.length > 0 && (
                               <div>
-                                <span className="font-bold text-white/90 block mb-1">
+                                <span className="font-bold text-slate-100 block mb-1">
                                   Medications Prescribed:
                                 </span>
-                                <ul className="list-disc list-inside text-white/70 space-y-0.5">
+                                <ul className="list-disc list-inside text-slate-300 space-y-0.5">
                                   {evt.prescriptions.map((p: any, i: number) => (
                                     <li key={p.id || i}>
-                                      <span className="font-semibold text-white">
+                                      <span className="font-semibold text-slate-100">
                                         {p.medicineName}
                                       </span>{' '}
                                       ({p.dosage}, {p.frequency}
@@ -2141,14 +2141,14 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                             {evt.images && evt.images.length > 0 && (
                               <div>
                                 <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                                  <span className="font-bold text-white/90 flex items-center gap-1.5">
+                                  <span className="font-bold text-slate-100 flex items-center gap-1.5">
                                     <ImageIcon className="w-3.5 h-3.5 text-[#34D399]" />
                                     Clinical Photos Documented ({evt.images.length}):
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => setShowProgressionModal(true)}
-                                    className="px-2.5 py-1 bg-[#3B5BFF]/20 hover:bg-[#3B5BFF]/30 border border-[#3B5BFF]/30 text-[#7C93FF] rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer"
+                                    className="px-2.5 py-1 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/30 text-blue-300 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer"
                                   >
                                     <Activity className="w-3 h-3" />
                                     <span>Compare Prev vs. Current Image</span>
@@ -2159,7 +2159,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                                     <div
                                       key={img.id}
                                       onClick={() => setShowProgressionModal(true)}
-                                      className="group relative w-16 h-16 rounded-xl border border-white/15 overflow-hidden bg-black/40 cursor-pointer hover:border-[#34D399] transition"
+                                      className="group relative w-16 h-16 rounded-xl border border-white/15 overflow-hidden bg-slate-950/60 cursor-pointer hover:border-cyan-400 transition"
                                       title={
                                         img.caption ||
                                         'Click to compare with previous / current image'
@@ -2170,7 +2170,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                                         alt={img.caption || 'Encounter photo'}
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                                       />
-                                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[9px] font-bold transition-opacity">
+                                      <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[9px] font-bold transition-opacity">
                                         Compare
                                       </div>
                                     </div>
@@ -2193,8 +2193,8 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
       {/* TAB: PRESCRIPTIONS */}
       {activeTab === 'prescriptions' && (
         <GlassCard noPadding className="overflow-hidden">
-          <div className="p-4 bg-white/[0.04] border-b border-white/10 flex items-center justify-between flex-wrap gap-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white/60">
+          <div className="p-4 bg-slate-900/50 border-b border-white/10 flex items-center justify-between flex-wrap gap-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Active &amp; Historical Prescriptions ({prescriptions.length})
             </h4>
             <div className="flex items-center gap-2">
@@ -2209,7 +2209,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     data: { prescriptions }
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#34D399]/20 hover:bg-[#34D399]/30 border border-[#34D399]/35 text-[#34D399] rounded-xl text-xs font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-300 rounded-xl text-xs font-semibold transition cursor-pointer"
                 title="Send all prescriptions to patient's WhatsApp"
               >
                 <WhatsAppIcon className="w-3.5 h-3.5 fill-[#34D399]" />
@@ -2220,16 +2220,16 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setShowPrintRx(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] text-white rounded-xl text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/50 border border-white/10 hover:bg-slate-700/50 text-slate-100 rounded-xl text-xs font-semibold cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5 text-white/70" />
+                <Printer className="w-3.5 h-3.5 text-slate-300" />
                 <span>Print Prescription (Rx)</span>
               </motion.button>
             </div>
           </div>
 
           {prescriptions.length === 0 ? (
-            <div className="p-8 text-center text-xs text-white/50">
+            <div className="p-8 text-center text-xs text-slate-300">
               No prescriptions recorded for this patient.
             </div>
           ) : (
@@ -2237,31 +2237,31 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
               variants={listContainerVariants}
               initial="hidden"
               animate="visible"
-              className="divide-y divide-white/[0.06]"
+              className="divide-y divide-white/10"
             >
               {prescriptions.map(rx => (
                 <motion.div
                   key={rx.id}
                   variants={listRowVariants}
-                  className="p-4 flex items-center justify-between text-xs hover:bg-white/[0.06] transition-colors"
+                  className="p-4 flex items-center justify-between text-xs hover:bg-slate-700/50 transition-colors"
                 >
                   <div>
-                    <p className="font-semibold text-white text-sm">{rx.medicineName}</p>
-                    <p className="text-white/60 mt-0.5">
+                    <p className="font-semibold text-slate-100 text-sm">{rx.medicineName}</p>
+                    <p className="text-slate-300 mt-0.5">
                       {rx.dosage} •{' '}
-                      <span className="font-mono text-[#34D399] font-semibold">
+                      <span className="font-mono text-emerald-300 font-semibold">
                         {rx.frequency}
                       </span>{' '}
                       • {rx.duration}
                     </p>
                     {rx.instructions && (
-                      <p className="text-[11px] text-white/45 mt-0.5 italic">
+                      <p className="text-[11px] text-slate-400 mt-0.5 italic">
                         Instructions: {rx.instructions}
                       </p>
                     )}
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-[11px] text-white/40 tabular-nums">
+                    <span className="text-[11px] text-slate-400 tabular-nums">
                       {new Date(rx.date || rx.createdAt).toLocaleDateString('en-IN', {
                         day: '2-digit',
                         month: 'short',
@@ -2277,7 +2277,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                           data: { prescriptions: [rx] }
                         })
                       }
-                      className="p-1.5 text-[#34D399] hover:bg-[#34D399]/15 rounded-xl border border-transparent hover:border-[#34D399]/30 transition cursor-pointer"
+                      className="p-1.5 text-emerald-300 hover:bg-emerald-500/20 rounded-xl border border-transparent hover:border-emerald-400/30 transition cursor-pointer"
                       title="Send this prescription via WhatsApp"
                     >
                       <WhatsAppIcon className="w-4 h-4 fill-[#34D399]" />
@@ -2377,37 +2377,37 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
           >
             <motion.div
               variants={modalVariants}
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="glass-card rounded-2xl bg-[#221c19]/95 backdrop-blur-2xl max-w-md w-full p-6 shadow-2xl border border-[#F43F5E]/30 space-y-4 text-white"
+              className="glass-card rounded-2xl bg-slate-900/95 backdrop-blur-2xl max-w-md w-full p-6 shadow-2xl border border-[#F87171]/30 space-y-4 text-slate-100"
             >
-              <div className="flex items-center gap-3 text-[#F43F5E]">
-                <div className="w-10 h-10 rounded-xl bg-[#F43F5E]/15 border border-[#F43F5E]/30 flex items-center justify-center">
-                  <Trash2 className="w-5 h-5 text-[#F43F5E]" />
+              <div className="flex items-center gap-3 text-red-300">
+                <div className="w-10 h-10 rounded-xl bg-red-500/20 border border-red-400/30 flex items-center justify-center">
+                  <Trash2 className="w-5 h-5 text-red-300" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-white">Delete Patient Record</h3>
-                  <p className="text-xs text-[#F43F5E] font-medium">
+                  <h3 className="text-base font-semibold text-slate-100">Delete Patient Record</h3>
+                  <p className="text-xs text-red-300 font-medium">
                     Permanent Clinical Deletion
                   </p>
                 </div>
               </div>
 
-              <p className="text-xs text-white/70 leading-relaxed">
+              <p className="text-xs text-slate-300 leading-relaxed">
                 Are you sure you want to permanently delete{' '}
-                <strong className="text-white">{patient.fullName}</strong> (
-                <span className="font-mono text-white/85">{patient.patientCode}</span>)? This action
+                <strong className="text-slate-100">{patient.fullName}</strong> (
+                <span className="font-mono text-slate-100">{patient.patientCode}</span>)? This action
                 will remove all associated consultations, prescriptions, timeline events, and
                 medical imaging.
               </p>
 
-              <div className="bg-[#F43F5E]/10 border border-[#F43F5E]/25 rounded-xl p-3">
-                <label className="block text-[11px] font-semibold text-[#F43F5E] mb-1">
+              <div className="bg-red-500/15 border border-red-400/25 rounded-xl p-3">
+                <label className="block text-[11px] font-semibold text-red-300 mb-1">
                   Type <span className="font-mono font-bold">DELETE</span> to confirm:
                 </label>
                 <input
@@ -2416,11 +2416,11 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   onChange={e => setDeleteConfirmText(e.target.value)}
                   placeholder="DELETE"
                   autoFocus
-                  className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[#F43F5E]/40 bg-black/30 text-white placeholder:text-white/30 focus:outline-none focus:border-[#F43F5E]"
+                  className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-red-400/40 bg-slate-950/60 text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-red-400"
                 />
               </div>
 
-              {deleteError && <p className="text-xs text-[#F43F5E] font-medium">{deleteError}</p>}
+              {deleteError && <p className="text-xs text-red-300 font-medium">{deleteError}</p>}
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
@@ -2431,7 +2431,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                     setDeleteError(null);
                   }}
                   disabled={isDeleting}
-                  className="px-4 py-2 text-xs font-semibold text-white/70 hover:text-white hover:bg-white/10 rounded-xl transition cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -2439,7 +2439,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
                   type="button"
                   onClick={handleDeletePatient}
                   disabled={deleteConfirmText.trim() !== 'DELETE' || isDeleting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#F43F5E] hover:brightness-110 disabled:opacity-40 text-white text-xs font-semibold rounded-xl shadow-sm transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#F87171] hover:brightness-110 disabled:opacity-40 text-white text-xs font-semibold rounded-xl shadow-sm transition cursor-pointer"
                 >
                   {isDeleting ? (
                     <span>Deleting...</span>

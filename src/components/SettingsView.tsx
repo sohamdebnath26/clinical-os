@@ -442,7 +442,7 @@ export const SettingsView: React.FC = () => {
 
   if (isReceptionist) {
     return (
-      <GlassCard className="p-6 text-xs text-white/60">
+      <GlassCard className="p-6 text-xs text-slate-300">
         Role assignment and clinic settings are restricted to Doctors.
       </GlassCard>
     );
@@ -460,10 +460,10 @@ export const SettingsView: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <GlassCard className="flex items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="text-xs text-white/40 uppercase tracking-wider">
+            <span className="text-xs text-slate-400 uppercase tracking-wider">
               {t('practiceSettings')}
             </span>
-            <h1 className="text-xl font-semibold text-white tracking-tight">
+            <h1 className="text-xl font-semibold text-slate-100 tracking-tight">
               {clinicName || doctor?.clinicName || 'MiuHealth Clinic'}
             </h1>
             <StatusPill tone="blue" label="Active Role: Doctor (Admin)" />
@@ -478,17 +478,17 @@ export const SettingsView: React.FC = () => {
 
         <GlassCard className="flex items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="text-xs text-white/40 uppercase tracking-wider">
+            <span className="text-xs text-slate-400 uppercase tracking-wider">
               Clinic Team Accounts
             </span>
-            <div className="text-3xl font-semibold text-white">
+            <div className="text-3xl font-semibold text-slate-100">
               <AnimatedNumber value={staffList.length} />
             </div>
             <StatusPill tone="green" label="RBAC Active" />
           </div>
           <ProgressRing
             value={Math.min(100, staffList.length * 33)}
-            tone="green"
+            tone="cyan"
             size={76}
             sublabel="Staff"
           />
@@ -496,10 +496,10 @@ export const SettingsView: React.FC = () => {
 
         <GlassCard className="flex items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="text-xs text-white/40 uppercase tracking-wider">
+            <span className="text-xs text-slate-400 uppercase tracking-wider">
               SHA-256 Audit Events
             </span>
-            <div className="text-3xl font-semibold text-white">
+            <div className="text-3xl font-semibold text-slate-100">
               <AnimatedNumber value={auditLogs.length} />
             </div>
             <StatusPill
@@ -509,7 +509,7 @@ export const SettingsView: React.FC = () => {
           </div>
           <ProgressRing
             value={auditVerification?.verified === false ? 45 : 100}
-            tone="pink"
+            tone="violet"
             size={76}
             sublabel="SHA-256"
           />
@@ -517,14 +517,14 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {successMsg && (
-        <div className="p-3.5 bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] text-xs rounded-2xl flex items-center gap-2">
+        <div className="p-3.5 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs rounded-2xl flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-3.5 bg-[#F43F5E]/15 border border-[#F43F5E]/30 text-[#F43F5E] text-xs rounded-2xl flex items-center gap-2">
+        <div className="p-3.5 bg-red-500/20 border border-red-400/30 text-red-300 text-xs rounded-2xl flex items-center gap-2">
           <span>{errorMsg}</span>
         </div>
       )}
@@ -533,11 +533,11 @@ export const SettingsView: React.FC = () => {
       <GlassCard className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white/45 flex items-center gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
               <Shield className="w-4 h-4 text-[#34D399]" />
               Assign Role by Email Address (Doctor / Receptionist)
             </h3>
-            <p className="text-xs text-white/60 mt-1">
+            <p className="text-xs text-slate-300 mt-1">
               Assign any email address as a Doctor (full clinical, Rx, AI &amp; revenue access) or as a Receptionist (can only add patients and book appointments).
             </p>
           </div>
@@ -547,29 +547,29 @@ export const SettingsView: React.FC = () => {
         {/* Form to Assign an Email Address as Doctor or Receptionist */}
         <form
           onSubmit={handleAssignEmailRole}
-          className="bg-white/[0.04] p-4 rounded-2xl border border-white/10 space-y-3 text-xs"
+          className="bg-slate-900/50 p-4 rounded-2xl border border-white/10 space-y-3 text-xs"
         >
-          <div className="font-semibold text-white">Assign Role to an Email Address</div>
+          <div className="font-semibold text-slate-100">Assign Role to an Email Address</div>
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-5">
-              <label className="block text-[11px] font-medium text-white/50 mb-1">
+              <label className="block text-[11px] font-medium text-slate-400 mb-1">
                 Email Address *
               </label>
               <div className="relative">
-                <Mail className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="email"
                   required
                   placeholder="e.g. frontdesk@clinic.com or doctor@gmail.com"
                   value={assignEmail}
                   onChange={e => setAssignEmail(e.target.value)}
-                  className="w-full text-xs pl-8 pr-3 py-2 bg-white/[0.06] border border-white/10 text-white placeholder:text-white/35 rounded-xl focus:border-white/25 focus:outline-none"
+                  className="w-full text-xs pl-8 pr-3 py-2 bg-slate-900/70 border border-slate-600 text-slate-100 placeholder:text-slate-400 rounded-xl focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-[11px] font-medium text-white/50 mb-1">
+              <label className="block text-[11px] font-medium text-slate-400 mb-1">
                 Full Name (Optional)
               </label>
               <input
@@ -579,18 +579,18 @@ export const SettingsView: React.FC = () => {
                 }
                 value={assignName}
                 onChange={e => setAssignName(e.target.value)}
-                className="w-full text-xs px-3 py-2 bg-white/[0.06] border border-white/10 text-white placeholder:text-white/35 rounded-xl focus:border-white/25 focus:outline-none"
+                className="w-full text-xs px-3 py-2 bg-slate-900/70 border border-slate-600 text-slate-100 placeholder:text-slate-400 rounded-xl focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-4">
-              <label className="block text-[11px] font-medium text-white/50 mb-1">
+              <label className="block text-[11px] font-medium text-slate-400 mb-1">
                 Assigned Role *
               </label>
               <select
                 value={assignRole}
                 onChange={e => setAssignRole(e.target.value as 'doctor' | 'receptionist')}
-                className="w-full text-xs px-3 py-2 bg-[#231d1a] border border-white/10 text-white rounded-xl focus:border-white/25 focus:outline-none font-semibold"
+                className="w-full text-xs px-3 py-2 bg-slate-900 border border-slate-600 text-slate-100 rounded-xl focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 focus:outline-none font-semibold"
               >
                 <option value="receptionist">Receptionist (Front-Desk &amp; Queue)</option>
                 <option value="doctor">Doctor (Full Clinical &amp; Admin)</option>
@@ -599,16 +599,16 @@ export const SettingsView: React.FC = () => {
           </div>
 
           <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
-            <span className="text-[11px] text-white/50">
+            <span className="text-[11px] text-slate-300">
               When this user signs in with their email on the login screen, MiuHealth automatically loads their assigned role and links them to{' '}
-              <strong className="text-white/85">{doctor?.clinicName || 'your clinic'}</strong>.
+              <strong className="text-slate-100">{doctor?.clinicName || 'your clinic'}</strong>.
             </span>
             <motion.button
               type="submit"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.96 }}
               disabled={isAssigningRole}
-              className="px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,91,255,0.35)] transition cursor-pointer disabled:opacity-50 shrink-0"
+              className="px-4 py-2 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,130,246,0.45)] transition cursor-pointer disabled:opacity-50 shrink-0"
             >
               {isAssigningRole
                 ? 'Assigning...'
@@ -618,8 +618,8 @@ export const SettingsView: React.FC = () => {
         </form>
 
         {/* Assigned Clinic Team Accounts Table */}
-        <div className="border border-white/10 rounded-2xl overflow-hidden bg-white/[0.02]">
-          <div className="bg-white/[0.04] px-4 py-2.5 border-b border-white/10 flex items-center justify-between text-[11px] font-semibold text-white/45 uppercase tracking-wider">
+        <div className="border border-white/10 rounded-2xl overflow-hidden bg-slate-900/30">
+          <div className="bg-slate-900/50 px-4 py-2.5 border-b border-white/10 flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
             <span>Assigned Clinic Emails &amp; Roles ({staffList.length})</span>
             <span>Role Controls &amp; Live POV Test</span>
           </div>
@@ -627,7 +627,7 @@ export const SettingsView: React.FC = () => {
             variants={listContainerVariants}
             initial="hidden"
             animate="visible"
-            className="divide-y divide-white/[0.06]"
+            className="divide-y divide-white/10"
           >
             {staffList.map(member => {
               const memberIsRec = member.role === 'receptionist';
@@ -636,14 +636,14 @@ export const SettingsView: React.FC = () => {
                 <motion.div
                   key={member.id}
                   variants={listRowVariants}
-                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-white/[0.06] transition-colors"
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-slate-700/50 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-bold border ${
                         memberIsRec
-                          ? 'bg-[#34D399]/15 text-[#34D399] border-[#34D399]/30'
-                          : 'bg-[#3B5BFF]/20 text-[#7C93FF] border-[#3B5BFF]/30'
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+                          : 'bg-blue-500/20 text-blue-300 border-blue-400/30'
                       }`}
                     >
                       {memberIsRec ? (
@@ -654,18 +654,18 @@ export const SettingsView: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-white truncate">{member.name}</span>
+                        <span className="font-semibold text-slate-100 truncate">{member.name}</span>
                         <StatusPill
                           tone={memberIsRec ? 'green' : 'blue'}
                           label={memberIsRec ? 'Receptionist' : 'Doctor'}
                         />
                         {isCurrentUser && (
-                          <span className="text-[10.5px] font-medium text-white/45">
+                          <span className="text-[10.5px] font-medium text-slate-400">
                             (Active Session)
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-white/50 font-mono truncate mt-0.5">
+                      <div className="text-[11px] text-slate-300 font-mono truncate mt-0.5">
                         {member.email}
                       </div>
                     </div>
@@ -676,7 +676,7 @@ export const SettingsView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleToggleAccountRole(member)}
-                        className="px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white rounded-xl text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="px-3 py-1.5 bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-slate-100 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer"
                         title="Change assigned role for this email address"
                       >
                         Set as {memberIsRec ? 'Doctor' : 'Receptionist'}
@@ -689,7 +689,7 @@ export const SettingsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleRemoveStaffAccount(member)}
-                          className="p-1.5 text-white/40 hover:text-[#F43F5E] rounded-xl transition-colors cursor-pointer"
+                          className="p-1.5 text-slate-400 hover:text-red-300 rounded-xl transition-colors cursor-pointer"
                           title="Remove assigned email"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -710,15 +710,15 @@ export const SettingsView: React.FC = () => {
       <GlassCard className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white/45 flex items-center gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
               {theme === 'dark' ? (
-                <Moon className="w-4 h-4 text-[#7C93FF]" />
+                <Moon className="w-4 h-4 text-cyan-300" />
               ) : (
-                <Sun className="w-4 h-4 text-amber-400" />
+                <Sun className="w-4 h-4 text-amber-300" />
               )}
               Appearance &amp; Display Theme
             </h3>
-            <p className="text-xs text-white/60 mt-1">
+            <p className="text-xs text-slate-300 mt-1">
               Switch between Clinical Daylight (Light Mode) and Low-Glare Clinical Glass (Dark Mode) for comfortable extended consultations.
             </p>
           </div>
@@ -735,18 +735,18 @@ export const SettingsView: React.FC = () => {
             onClick={() => setTheme('light')}
             className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
               theme === 'light'
-                ? 'border-[#3B5BFF] bg-[#3B5BFF]/20 text-white shadow-[0_0_20px_rgba(59,91,255,0.25)]'
-                : 'border-white/10 bg-white/[0.04] text-white/60 hover:bg-white/[0.08]'
+                ? 'border-[#3B82F6] bg-[#3B82F6]/20 text-slate-100 shadow-[0_0_20px_rgba(59,130,246,0.3)]'
+                : 'border-white/10 bg-slate-900/50 text-slate-300 hover:bg-slate-700/50'
             }`}
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
                 <Sun className="w-4 h-4" />
               </div>
               <div>
-                <div className="font-semibold text-white">Light Mode (Clinical Daylight)</div>
-                <div className="text-[11px] text-white/50 mt-0.5">
-                  High-clarity warm glass &amp; daylight contrast
+                <div className="font-semibold text-slate-100">Light Mode (Clinical Daylight)</div>
+                <div className="text-[11px] text-slate-300 mt-0.5">
+                  High-clarity cool glass &amp; daylight contrast
                 </div>
               </div>
             </div>
@@ -758,17 +758,17 @@ export const SettingsView: React.FC = () => {
             onClick={() => setTheme('dark')}
             className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
               theme === 'dark'
-                ? 'border-[#3B5BFF] bg-[#3B5BFF]/20 text-white shadow-[0_0_20px_rgba(59,91,255,0.25)]'
-                : 'border-white/10 bg-white/[0.04] text-white/60 hover:bg-white/[0.08]'
+                ? 'border-[#3B82F6] bg-[#3B82F6]/20 text-slate-100 shadow-[0_0_20px_rgba(59,130,246,0.3)]'
+                : 'border-white/10 bg-slate-900/50 text-slate-300 hover:bg-slate-700/50'
             }`}
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#3B5BFF]/20 border border-[#3B5BFF]/30 text-[#7C93FF] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-400/30 text-blue-300 flex items-center justify-center shrink-0">
                 <Moon className="w-4 h-4" />
               </div>
               <div>
-                <div className="font-semibold text-white">Dark Mode (Clinical Slate)</div>
-                <div className="text-[11px] text-white/50 mt-0.5">
+                <div className="font-semibold text-slate-100">Dark Mode (Clinical Slate)</div>
+                <div className="text-[11px] text-slate-300 mt-0.5">
                   Low-glare dark glass surfaces
                 </div>
               </div>
@@ -781,11 +781,11 @@ export const SettingsView: React.FC = () => {
       {/* Language Preferences */}
       <GlassCard className="space-y-4">
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-white/45 flex items-center gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
             <Globe className="w-4 h-4 text-[#34D399]" />
             {t('languagePreferences')}
           </h3>
-          <p className="text-xs text-white/60 mt-1">{t('languageDescription')}</p>
+          <p className="text-xs text-slate-300 mt-1">{t('languageDescription')}</p>
         </div>
 
         <LanguageSelector variant="expanded" />
@@ -794,26 +794,26 @@ export const SettingsView: React.FC = () => {
       {/* Doctor & Clinic Profile */}
       <GlassCard>
         <form onSubmit={handleSaveProfile} className="space-y-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-white/45 flex items-center gap-2">
-            <Building className="w-4 h-4 text-[#7C93FF]" />
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+            <Building className="w-4 h-4 text-cyan-300" />
             {t('doctorProfile')}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block font-semibold text-white/70 uppercase tracking-wide mb-1">
+              <label className="block font-semibold text-slate-300 uppercase tracking-wide mb-1">
                 {t('doctorName')}
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                className="w-full text-xs px-3 py-2.5 bg-white/[0.06] border border-white/10 text-white rounded-xl focus:outline-none focus:border-white/25"
+                className="w-full text-xs px-3 py-2.5 bg-slate-900/70 border border-slate-600 text-slate-100 rounded-xl focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-white/70 uppercase tracking-wide mb-1">
+              <label className="block font-semibold text-slate-300 uppercase tracking-wide mb-1">
                 {t('regNumber')}
               </label>
               <input
@@ -821,7 +821,7 @@ export const SettingsView: React.FC = () => {
                 value={registrationNumber}
                 onChange={e => setRegistrationNumber(e.target.value)}
                 placeholder="e.g. DMC/R/12345"
-                className="w-full text-xs px-3 py-2.5 bg-white/[0.06] border border-white/10 text-white placeholder:text-white/35 rounded-xl focus:outline-none focus:border-white/25 font-mono"
+                className="w-full text-xs px-3 py-2.5 bg-slate-900/70 border border-slate-600 text-slate-100 placeholder:text-slate-400 rounded-xl focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 font-mono"
               />
               {!registrationNumber.trim() && doctor?.role !== 'receptionist' && (
                 <p className="mt-1 text-[11px] text-amber-300">
@@ -831,31 +831,31 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-semibold text-white/70 uppercase tracking-wide mb-1">
+              <label className="block font-semibold text-slate-300 uppercase tracking-wide mb-1">
                 {t('speciality')}
               </label>
               <input
                 type="text"
                 value={speciality}
                 onChange={e => setSpeciality(e.target.value)}
-                className="w-full text-xs px-3 py-2.5 bg-white/[0.06] border border-white/10 text-white rounded-xl focus:outline-none focus:border-white/25"
+                className="w-full text-xs px-3 py-2.5 bg-slate-900/70 border border-slate-600 text-slate-100 rounded-xl focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-white/70 uppercase tracking-wide mb-1">
+              <label className="block font-semibold text-slate-300 uppercase tracking-wide mb-1">
                 {t('clinicName')}
               </label>
               <input
                 type="text"
                 value={clinicName}
                 onChange={e => setClinicName(e.target.value)}
-                className="w-full text-xs px-3 py-2.5 bg-white/[0.06] border border-white/10 text-white rounded-xl focus:outline-none focus:border-white/25"
+                className="w-full text-xs px-3 py-2.5 bg-slate-900/70 border border-slate-600 text-slate-100 rounded-xl focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-white/70 uppercase tracking-wide mb-1">
+              <label className="block font-semibold text-slate-300 uppercase tracking-wide mb-1">
                 {t('clinicHotline')} (10 digits)
               </label>
               <div className="relative flex items-center">
@@ -867,10 +867,10 @@ export const SettingsView: React.FC = () => {
                   placeholder="9876543210"
                   value={phone}
                   onChange={e => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  className="w-full text-xs pl-3 pr-11 py-2.5 bg-white/[0.06] border border-white/10 text-white placeholder:text-white/35 rounded-xl focus:outline-none focus:border-white/25 font-mono"
+                  className="w-full text-xs pl-3 pr-11 py-2.5 bg-slate-900/70 border border-slate-600 text-slate-100 placeholder:text-slate-400 rounded-xl focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 font-mono"
                 />
                 {phone.length > 0 && (
-                  <span className="absolute right-2.5 text-[10px] font-mono text-white/40 pointer-events-none">
+                  <span className="absolute right-2.5 text-[10px] font-mono text-slate-400 pointer-events-none">
                     {phone.length}/10
                   </span>
                 )}
@@ -878,7 +878,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-semibold text-white/70 uppercase tracking-wide mb-1">
+              <label className="block font-semibold text-slate-300 uppercase tracking-wide mb-1">
                 {t('consultationFee')}
               </label>
               <input
@@ -887,7 +887,7 @@ export const SettingsView: React.FC = () => {
                 step="50"
                 value={defaultFee}
                 onChange={e => setDefaultFee(Number(e.target.value))}
-                className="w-full text-xs px-3 py-2.5 bg-white/[0.06] border border-white/10 text-white rounded-xl focus:outline-none focus:border-white/25"
+                className="w-full text-xs px-3 py-2.5 bg-slate-900/70 border border-slate-600 text-slate-100 rounded-xl focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30"
               />
             </div>
           </div>
@@ -898,7 +898,7 @@ export const SettingsView: React.FC = () => {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.96 }}
               disabled={isSaving}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,91,255,0.4)] transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_6px_20px_rgba(59,130,246,0.45)] transition cursor-pointer disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{isSaving ? t('saving') : t('saveSettings')}</span>
@@ -911,11 +911,11 @@ export const SettingsView: React.FC = () => {
       <GlassCard className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white/45 flex items-center gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
               <History className="w-4 h-4 text-[#34D399]" />
               Security &amp; Clinical Audit Trail ({auditLogs.length} Chained Events)
             </h3>
-            <p className="text-xs text-white/60 mt-0.5">
+            <p className="text-xs text-slate-300 mt-0.5">
               Immutable SHA-256 hash-chained log of patient chart access, prescription signing, and role updates (HIPAA / DISHA / DPDP compliant).
             </p>
           </div>
@@ -926,7 +926,7 @@ export const SettingsView: React.FC = () => {
               whileTap={{ scale: 0.95 }}
               onClick={handleVerifyAuditChain}
               disabled={isVerifyingAudit}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#34D399]/15 hover:bg-[#34D399]/25 text-[#34D399] border border-[#34D399]/30 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{isVerifyingAudit ? 'Verifying...' : 'Verify SHA-256 Chain'}</span>
@@ -937,9 +937,9 @@ export const SettingsView: React.FC = () => {
               whileTap={{ scale: 0.95 }}
               onClick={handleExportAuditCsv}
               disabled={auditLogs.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/70 hover:bg-slate-700/60 text-slate-100 border border-slate-600 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
-              <Download className="w-3.5 h-3.5 text-white/60" />
+              <Download className="w-3.5 h-3.5 text-slate-300" />
               <span>Export Audit CSV</span>
             </motion.button>
           </div>
@@ -949,8 +949,8 @@ export const SettingsView: React.FC = () => {
           <div
             className={`p-3 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
               auditVerification.verified
-                ? 'bg-[#34D399]/10 border-[#34D399]/25 text-[#34D399]'
-                : 'bg-[#F43F5E]/15 border-[#F43F5E]/30 text-[#F43F5E]'
+                ? 'bg-emerald-500/15 border-emerald-400/25 text-emerald-300'
+                : 'bg-red-500/20 border-red-400/30 text-red-300'
             }`}
           >
             <div className="flex items-center gap-2 flex-wrap">
@@ -962,30 +962,30 @@ export const SettingsView: React.FC = () => {
                     : 'CHAIN MISMATCH'
                 }
               />
-              <span className="font-semibold text-white">
+              <span className="font-semibold text-slate-100">
                 {auditVerification.totalChecked} clinical events cryptographically verified
               </span>
             </div>
-            <span className="font-mono text-[11px] text-white/60 truncate">
+            <span className="font-mono text-[11px] text-slate-300 truncate">
               Head: sha256:{auditVerification.hashChainHead.slice(0, 16)}…
             </span>
           </div>
         )}
 
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={auditSearch}
             onChange={e => setAuditSearch(e.target.value)}
             placeholder="Filter audit trail by doctor, action, resource type, or hash..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-white/[0.06] border border-white/10 text-white placeholder:text-white/40 rounded-xl focus:outline-none focus:border-white/25"
+            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-900/70 border border-slate-600 text-slate-100 placeholder:text-slate-400 rounded-xl focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30"
           />
         </div>
 
-        <div className="border border-white/10 rounded-2xl overflow-hidden divide-y divide-white/[0.06] max-h-72 overflow-y-auto bg-white/[0.02]">
+        <div className="border border-white/10 rounded-2xl overflow-hidden divide-y divide-white/10 max-h-72 overflow-y-auto bg-slate-900/30">
           {auditLogs.length === 0 ? (
-            <div className="p-6 text-center text-xs text-white/45">No audit logs recorded yet.</div>
+            <div className="p-6 text-center text-xs text-slate-400">No audit logs recorded yet.</div>
           ) : (
             auditLogs
               .filter(log => {
@@ -1002,24 +1002,24 @@ export const SettingsView: React.FC = () => {
               .map(log => (
                 <div
                   key={log.id}
-                  className="p-3 text-xs flex items-center justify-between gap-3 hover:bg-white/[0.06] transition-colors"
+                  className="p-3 text-xs flex items-center justify-between gap-3 hover:bg-slate-700/50 transition-colors"
                 >
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-bold text-[#34D399]">{log.action}</span>
-                      <span className="text-white/30">•</span>
-                      <span className="text-white/80 font-medium">{log.actorName}</span>
+                      <span className="font-mono font-bold text-emerald-300">{log.action}</span>
+                      <span className="text-slate-400">•</span>
+                      <span className="text-slate-100 font-medium">{log.actorName}</span>
                       {log.entryHash && (
-                        <span className="px-1.5 py-0.5 rounded bg-white/10 text-white/60 font-mono text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px]">
                           #{log.entryHash.slice(0, 10)}
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-white/45 font-mono truncate">
+                    <p className="text-[11px] text-slate-400 font-mono truncate">
                       Resource: {log.resourceType} ({log.resourceId})
                     </p>
                   </div>
-                  <span className="text-[11px] text-white/45 shrink-0 tabular-nums">
+                  <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
                     {new Date(log.timestamp).toLocaleString()}
                   </span>
                 </div>

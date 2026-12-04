@@ -342,7 +342,7 @@ export const PatientReplyPortalView: React.FC<PatientReplyPortalViewProps> = ({ 
           {/* Patient Context & Encryption Banner */}
           <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[10.5px] text-teal-100/90">
             <div className="flex items-center gap-1.5 truncate">
-              <span className="text-white/60">Patient:</span>
+              <span className="text-slate-300">Patient:</span>
               <span className="font-medium text-white truncate">{session?.patientName}</span>
             </div>
             <div className="flex items-center gap-1 text-emerald-300 shrink-0 font-medium">

@@ -639,17 +639,17 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
       )}
 
       {/* Top Header & Actions Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b border-white/10">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-800 flex items-center justify-center">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 flex items-center justify-center">
               <Activity className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                Historical Weight & Height Trends
+              <h2 className="text-sm font-bold text-slate-100 tracking-tight">
+                Historical Weight &amp; Height Trends
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-300">
                 Track growth trajectories, longitudinal weight changes, and BMI classification.
               </p>
             </div>
@@ -658,12 +658,12 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap">
           {/* Time range selector */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs font-semibold">
+          <div className="flex items-center bg-slate-900/70 border border-white/10 p-0.5 rounded-xl text-xs font-semibold">
             <button
               type="button"
               onClick={() => setTimeRange('6m')}
-              className={`px-2.5 py-1 rounded-lg transition-colors ${
-                timeRange === '6m' ? 'bg-white text-teal-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
+              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                timeRange === '6m' ? 'bg-[#3B82F6] text-white shadow-2xs font-bold' : 'text-slate-300 hover:text-white'
               }`}
             >
               6 Months
@@ -671,8 +671,8 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
             <button
               type="button"
               onClick={() => setTimeRange('1y')}
-              className={`px-2.5 py-1 rounded-lg transition-colors ${
-                timeRange === '1y' ? 'bg-white text-teal-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
+              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                timeRange === '1y' ? 'bg-[#3B82F6] text-white shadow-2xs font-bold' : 'text-slate-300 hover:text-white'
               }`}
             >
               1 Year
@@ -680,8 +680,8 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
             <button
               type="button"
               onClick={() => setTimeRange('all')}
-              className={`px-2.5 py-1 rounded-lg transition-colors ${
-                timeRange === 'all' ? 'bg-white text-teal-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
+              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                timeRange === 'all' ? 'bg-[#3B82F6] text-white shadow-2xs font-bold' : 'text-slate-300 hover:text-white'
               }`}
             >
               All Time
@@ -691,7 +691,7 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
           <button
             type="button"
             onClick={openLogModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shadow-[0_4px_14px_rgba(59,130,246,0.45)] transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Record Measurement</span>
@@ -702,19 +702,19 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {/* Latest Weight */}
-        <div className="clinical-card p-4 space-y-1">
+        <div className="glass-card rounded-2xl bg-slate-800/70 border border-white/10 hover:border-cyan-400/30 p-4 space-y-1 transition-colors">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider">Current Weight</span>
-            <Scale className="w-4 h-4 text-teal-700" />
+            <Scale className="w-4 h-4 text-cyan-300" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-slate-900 tracking-tight tabular-nums">
+            <span className="text-2xl font-extrabold text-slate-100 tracking-tight tabular-nums">
               {latestRecord ? `${latestRecord.weightKg} kg` : '—'}
             </span>
             {weightDelta !== 0 && (
               <span
                 className={`text-xs font-bold flex items-center gap-0.5 ${
-                  weightDelta > 0 ? 'text-amber-600' : 'text-emerald-600'
+                  weightDelta > 0 ? 'text-amber-300' : 'text-emerald-300'
                 }`}
               >
                 {weightDelta > 0 ? (
@@ -731,54 +731,54 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
               </span>
             )}
           </div>
-          <span className="text-[11px] text-slate-500 block">
+          <span className="text-[11px] text-slate-400 block">
             {latestRecord ? `Recorded ${latestRecord.displayDate}` : 'No records logged'}
           </span>
         </div>
 
         {/* Latest Height */}
-        <div className="clinical-card p-4 space-y-1">
+        <div className="glass-card rounded-2xl bg-slate-800/70 border border-white/10 hover:border-cyan-400/30 p-4 space-y-1 transition-colors">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider">Current Height</span>
-            <Ruler className="w-4 h-4 text-indigo-600" />
+            <Ruler className="w-4 h-4 text-violet-300" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-slate-900 tracking-tight tabular-nums">
+            <span className="text-2xl font-extrabold text-slate-100 tracking-tight tabular-nums">
               {latestRecord ? `${latestRecord.heightCm} cm` : '—'}
             </span>
           </div>
-          <span className="text-[11px] text-slate-500 block">
+          <span className="text-[11px] text-slate-400 block">
             {latestRecord ? `${(latestRecord.heightCm / 100).toFixed(2)} meters` : 'Standard stance'}
           </span>
         </div>
 
         {/* Calculated BMI */}
-        <div className="clinical-card p-4 space-y-1">
+        <div className="glass-card rounded-2xl bg-slate-800/70 border border-white/10 hover:border-cyan-400/30 p-4 space-y-1 transition-colors">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider">Calculated BMI</span>
-            <Activity className="w-4 h-4 text-emerald-600" />
+            <Activity className="w-4 h-4 text-emerald-300" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-slate-900 tracking-tight tabular-nums">
+            <span className="text-2xl font-extrabold text-slate-100 tracking-tight tabular-nums">
               {latestBmi > 0 ? latestBmi : '—'}
             </span>
-            <span className="text-xs text-slate-500 font-normal">kg/m²</span>
+            <span className="text-xs text-slate-400 font-normal">kg/m²</span>
           </div>
-          <span className="text-[11px] font-semibold text-emerald-700 block">
+          <span className="text-[11px] font-semibold text-emerald-300 block">
             {bmiCategory} (WHO standard)
           </span>
         </div>
 
         {/* Total Data Points */}
-        <div className="clinical-card p-4 space-y-1">
+        <div className="glass-card rounded-2xl bg-slate-800/70 border border-white/10 hover:border-cyan-400/30 p-4 space-y-1 transition-colors">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider">Telemetry Points</span>
-            <Calendar className="w-4 h-4 text-slate-500" />
+            <Calendar className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="text-2xl font-extrabold text-slate-900 tracking-tight tabular-nums">
+          <div className="text-2xl font-extrabold text-slate-100 tracking-tight tabular-nums">
             {chartData.length}
           </div>
-          <span className="text-[11px] text-slate-500 block">
+          <span className="text-[11px] text-slate-400 block">
             {chartData.length > 0 ? `From ${chartData[0].date} to date` : 'No historical points'}
           </span>
         </div>
@@ -792,21 +792,21 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
         <button
           type="button"
           onClick={() => setMetricMode('both')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 ${
+          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 cursor-pointer ${
             metricMode === 'both'
-              ? 'bg-teal-800 text-white shadow-2xs'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              ? 'bg-[#3B82F6] text-white shadow-2xs'
+              : 'bg-slate-800/70 border border-white/10 text-slate-300 hover:bg-slate-700/50 hover:text-white'
           }`}
         >
-          Combined Weight & Height
+          Combined Weight &amp; Height
         </button>
         <button
           type="button"
           onClick={() => setMetricMode('weight')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 ${
+          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 cursor-pointer ${
             metricMode === 'weight'
-              ? 'bg-teal-800 text-white shadow-2xs'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              ? 'bg-[#3B82F6] text-white shadow-2xs'
+              : 'bg-slate-800/70 border border-white/10 text-slate-300 hover:bg-slate-700/50 hover:text-white'
           }`}
         >
           Weight Only (kg)
@@ -814,10 +814,10 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
         <button
           type="button"
           onClick={() => setMetricMode('height')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 ${
+          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 cursor-pointer ${
             metricMode === 'height'
-              ? 'bg-teal-800 text-white shadow-2xs'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              ? 'bg-[#3B82F6] text-white shadow-2xs'
+              : 'bg-slate-800/70 border border-white/10 text-slate-300 hover:bg-slate-700/50 hover:text-white'
           }`}
         >
           Height Only (cm)
@@ -825,26 +825,26 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
         <button
           type="button"
           onClick={() => setMetricMode('bmi')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 ${
+          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 cursor-pointer ${
             metricMode === 'bmi'
-              ? 'bg-teal-800 text-white shadow-2xs'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              ? 'bg-[#3B82F6] text-white shadow-2xs'
+              : 'bg-slate-800/70 border border-white/10 text-slate-300 hover:bg-slate-700/50 hover:text-white'
           }`}
         >
           BMI Progression
         </button>
       </div>
 
-      {/* Main Chart Container */}
-      <div className="clinical-card p-6">
+      {/* Main Chart Container (White card so SVG lines/ticks stay crisp) */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-lg">
         {chartData.length === 0 ? (
-          <div className="h-72 flex flex-col items-center justify-center text-slate-400 text-xs">
-            <Activity className="w-8 h-8 text-slate-300 mb-2" />
-            <p className="font-semibold text-slate-600">
+          <div className="h-72 flex flex-col items-center justify-center text-slate-500 text-xs">
+            <Activity className="w-8 h-8 text-slate-400 mb-2" />
+            <p className="font-semibold text-slate-700">
               {vitalsLoaded ? 'No vitals recorded yet' : vitalsError ? 'Vitals unavailable' : 'Loading vitals…'}
             </p>
             {vitalsLoaded && (
-              <p className="text-slate-400 mt-1">Record a measurement to plot the patient&apos;s growth curves.</p>
+              <p className="text-slate-500 mt-1">Record a measurement to plot the patient&apos;s growth curves.</p>
             )}
           </div>
         ) : (
@@ -855,18 +855,18 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
       </div>
 
       {/* Historical Measurements Ledger Table */}
-      <div className="clinical-card overflow-hidden">
-        <div className="p-4 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-800">
+      <div className="glass-card rounded-2xl bg-slate-800/70 border border-white/10 overflow-hidden">
+        <div className="p-4 bg-slate-900/50 border-b border-white/10 flex items-center justify-between">
+          <span className="text-xs font-bold text-slate-100">
             Recorded Vitals Ledger ({chartData.length} entries)
           </span>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-400">
             Ordered chronologically
           </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <thead className="bg-slate-900/40 border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <tr>
                 <th className="py-2.5 px-4">Date</th>
                 <th className="py-2.5 px-4">Weight</th>
@@ -877,27 +877,27 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
                 <th className="py-2.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
+            <tbody className="divide-y divide-white/10 font-medium text-slate-100">
               {[...chartData].reverse().map(record => (
-                <tr key={record.id} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="py-3 px-4 font-bold text-slate-800">{record.date}</td>
-                  <td className="py-3 px-4 tabular-nums text-teal-900 font-bold">{record.weightKg} kg</td>
-                  <td className="py-3 px-4 tabular-nums text-slate-700">{record.heightCm} cm</td>
-                  <td className="py-3 px-4 tabular-nums font-mono font-bold text-slate-900">{record.bmi}</td>
+                <tr key={record.id} className="hover:bg-slate-700/50 transition-colors">
+                  <td className="py-3 px-4 font-bold text-slate-100">{record.date}</td>
+                  <td className="py-3 px-4 tabular-nums text-cyan-300 font-bold">{record.weightKg} kg</td>
+                  <td className="py-3 px-4 tabular-nums text-slate-300">{record.heightCm} cm</td>
+                  <td className="py-3 px-4 tabular-nums font-mono font-bold text-slate-100">{record.bmi}</td>
                   <td className="py-3 px-4">
                     <span
                       className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                         record.bmiCategory === 'Normal'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
                           : record.bmiCategory === 'Underweight'
-                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          ? 'bg-blue-500/20 text-blue-300 border border-blue-400/30'
+                          : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
                       }`}
                     >
                       {record.bmiCategory}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-slate-500 text-[11px] max-w-xs truncate">
+                  <td className="py-3 px-4 text-slate-300 text-[11px] max-w-xs truncate">
                     {record.notes || '—'}
                   </td>
                   <td className="py-3 px-4 text-right">
@@ -906,7 +906,7 @@ export const PatientVitalsChart: React.FC<PatientVitalsChartProps> = ({
                       onClick={() => {
                         setRecords(prev => prev.filter(r => r.id !== record.id));
                       }}
-                      className="text-slate-400 hover:text-rose-600 transition-colors p-1"
+                      className="text-slate-400 hover:text-red-300 transition-colors p-1 cursor-pointer"
                       title="Delete record"
                     >
                       <X className="w-3.5 h-3.5" />

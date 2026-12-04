@@ -105,6 +105,9 @@ export const AuthView: React.FC = () => {
 
   return (
     <div className="min-h-screen glass-app-bg flex flex-col justify-center items-center p-4 sm:p-6 relative overflow-hidden select-none">
+      {/* Fixed dark overlay above the background so glass sits on a dark, even surface */}
+      <div className="fixed inset-0 bg-[#0B1220]/60 pointer-events-none z-0" aria-hidden="true" />
+
       {/* Language Switcher */}
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
         <LanguageSelector />
@@ -125,14 +128,14 @@ export const AuthView: React.FC = () => {
         >
           {/* Brand Header */}
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#3B5BFF] border border-white/25 shadow-[0_10px_28px_rgba(59,91,255,0.45)] mb-3">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#3B82F6] border border-white/25 shadow-[0_10px_28px_rgba(59,130,246,0.45)] mb-3">
               <Stethoscope className="w-6 h-6 text-white" />
             </div>
             <div className="flex items-center justify-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-white">MiuHealth</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-100">MiuHealth</h1>
               <LiveBadge label="CLINICAL OS" showGreenOrb />
             </div>
-            <p className="text-xs text-white/60 mt-1">
+            <p className="text-xs text-slate-300 mt-1">
               {mode === 'signin'
                 ? 'Sign in with your clinic credentials to continue'
                 : 'Create a new verified practitioner account'}
@@ -157,7 +160,7 @@ export const AuthView: React.FC = () => {
             </div>
 
             {error && (
-              <div className="mb-4 p-3 bg-[#F43F5E]/15 border border-[#F43F5E]/30 rounded-xl flex items-start gap-2.5 text-[#F43F5E] text-xs">
+              <div className="mb-4 p-3 bg-red-500/20 border border-red-400/30 rounded-xl flex items-start gap-2.5 text-red-300 text-xs">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -166,29 +169,29 @@ export const AuthView: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === 'register' && (
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
                     Full Name
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={name}
                       onChange={e => setName(e.target.value)}
                       placeholder="Dr. Aditi Sharma"
                       disabled={isLoading}
-                      className="w-full pl-10 pr-4 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-white text-sm placeholder:text-white/35 focus:outline-none focus:border-white/30 focus:bg-white/[0.09] transition-all"
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-900/70 border border-slate-600 rounded-xl text-slate-100 text-sm placeholder:text-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 transition-all"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1.5">
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="email"
                     required
@@ -196,17 +199,17 @@ export const AuthView: React.FC = () => {
                     onChange={e => setEmail(e.target.value)}
                     placeholder="name@example.com"
                     disabled={isLoading}
-                    className="w-full pl-10 pr-4 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-white text-sm placeholder:text-white/35 focus:outline-none focus:border-white/30 focus:bg-white/[0.09] transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-900/70 border border-slate-600 rounded-xl text-slate-100 text-sm placeholder:text-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 transition-all"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1.5">
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="password"
                     required
@@ -215,7 +218,7 @@ export const AuthView: React.FC = () => {
                     onChange={e => setPassword(e.target.value)}
                     placeholder="••••••••"
                     disabled={isLoading}
-                    className="w-full pl-10 pr-4 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-white text-sm placeholder:text-white/35 focus:outline-none focus:border-white/30 focus:bg-white/[0.09] transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-900/70 border border-slate-600 rounded-xl text-slate-100 text-sm placeholder:text-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 transition-all"
                   />
                 </div>
               </div>
@@ -225,7 +228,7 @@ export const AuthView: React.FC = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.96 }}
                 disabled={isLoading}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#3B5BFF] hover:brightness-110 text-white font-semibold text-sm rounded-xl shadow-[0_8px_24px_rgba(59,91,255,0.45)] transition-all cursor-pointer disabled:opacity-60"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#3B82F6] hover:brightness-110 text-white font-semibold text-sm rounded-xl shadow-[0_8px_24px_rgba(59,130,246,0.45)] transition-all cursor-pointer disabled:opacity-60"
               >
                 {isLoading && activeAction === 'email' ? (
                   <>
@@ -243,7 +246,7 @@ export const AuthView: React.FC = () => {
 
             {/* Compact Quick Demo Buttons */}
             <div className="mt-5 pt-4 border-t border-white/10">
-              <span className="block text-[11px] text-white/45 text-center mb-2.5">
+              <span className="block text-[11px] text-slate-400 text-center mb-2.5">
                 Quick Demo Access
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -253,7 +256,7 @@ export const AuthView: React.FC = () => {
                   whileTap={{ scale: 0.96 }}
                   onClick={() => handleQuickDemo('doctor')}
                   disabled={isLoading}
-                  className="px-3 py-2 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-xl text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-3 py-2 bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 rounded-xl text-xs font-semibold text-slate-100 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isLoading && activeAction === 'doctor-demo' ? 'Loading...' : 'Doctor Demo'}
                 </motion.button>
@@ -263,7 +266,7 @@ export const AuthView: React.FC = () => {
                   whileTap={{ scale: 0.96 }}
                   onClick={() => handleQuickDemo('receptionist')}
                   disabled={isLoading}
-                  className="px-3 py-2 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-xl text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-3 py-2 bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 rounded-xl text-xs font-semibold text-slate-100 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isLoading && activeAction === 'receptionist-demo'
                     ? 'Loading...'

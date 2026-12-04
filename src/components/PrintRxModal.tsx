@@ -5,6 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { api } from '../lib/api';
 import { WhatsAppShareModal, WhatsAppIcon } from './WhatsAppShareModal';
 import { X, Printer, Pill, ShieldCheck, ExternalLink } from 'lucide-react';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 interface PrintRxModalProps {
   patient: Patient;
@@ -81,9 +82,23 @@ export const PrintRxModal: React.FC<PrintRxModalProps> = ({
     day: 'numeric'
   });
 
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[92vh] border border-slate-200">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    >
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[92vh] border border-white/20"
+      >
         {/* Modal Controls Header */}
         <div className="px-6 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50 rounded-t-2xl print:hidden flex-wrap gap-2">
           <span className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
@@ -282,7 +297,7 @@ export const PrintRxModal: React.FC<PrintRxModalProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {showWhatsApp && (
         <WhatsAppShareModal
@@ -296,6 +311,6 @@ export const PrintRxModal: React.FC<PrintRxModalProps> = ({
           }}
         />
       )}
-    </div>
+    </motion.div>
   );
 };

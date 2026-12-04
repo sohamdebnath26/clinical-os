@@ -7,6 +7,7 @@ import { COMMON_ALLERGIES, COMMON_MEDICATIONS } from '../data/clinicalCatalogues
 import { DropdownSuggest } from './DropdownSuggest';
 import { VoiceDictationButton } from './VoiceDictationButton';
 import { X, Save, AlertCircle, CheckCircle, Sparkles, UserCheck } from 'lucide-react';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 interface EditPatientModalProps {
   patient: Patient;
@@ -106,13 +107,27 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
     subtext: `${m.dosage} • ${m.frequency}`
   }));
 
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[92vh] border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    >
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[92vh] border border-white/20"
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 rounded-t-3xl">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-teal-800 text-white flex items-center justify-center font-bold shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-[#3B82F6] text-white flex items-center justify-center font-bold shadow-xs">
               <UserCheck className="w-5 h-5" />
             </div>
             <div>
@@ -390,14 +405,14 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2 bg-[#3B82F6] hover:brightness-110 active:scale-95 text-white rounded-xl text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               <span>{isSubmitting ? t('saving') : t('save')}</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

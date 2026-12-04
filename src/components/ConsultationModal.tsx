@@ -41,6 +41,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { AiSuggestionNotice } from './AiSuggestionNotice';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 interface ConsultationModalProps {
   consultation: Consultation;
@@ -1732,13 +1733,24 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
   const filteredTests = PREDEFINED_TESTS.filter(t =>
     t.toLowerCase().includes(testSearch.toLowerCase().trim())
   );
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
       onKeyDown={handleModalKeyDown}
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
     >
-      <div className="bg-clinical-bg rounded-3xl w-full max-w-[1060px] shadow-2xl flex flex-col max-h-[95vh] border border-clinical-border overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-clinical-bg rounded-3xl w-full max-w-[1060px] shadow-2xl flex flex-col max-h-[95vh] border border-white/20 overflow-hidden"
+      >
         {/* Deep Forest Teal Modal Header */}
         <div className="px-6 py-4 bg-clinical-teal flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0 text-white">
           <div className="min-w-0">
@@ -4993,12 +5005,23 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* AI Image Diagnostic Suggestion Overlay */}
       {(isAnalyzingImage || activeImageAnalysis) && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-150">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm"
+        >
+          <motion.div
+            variants={modalVars}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
+          >
             {/* Header */}
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
               <div className="flex items-center gap-2">
@@ -5197,8 +5220,8 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
                   )}
               </div>
             )}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
 
       {/* WhatsApp Medical Report Modal */}
@@ -5272,6 +5295,6 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
           });
         }}
       />
-    </div>
+    </motion.div>
   );
 };

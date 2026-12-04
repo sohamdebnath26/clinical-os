@@ -21,6 +21,7 @@ import {
   Check
 } from 'lucide-react';
 import { AiSuggestionNotice } from './AiSuggestionNotice';
+import { motion, useReducedMotion, getModalVariants, getChatBubbleVariants } from '../lib/motion';
 
 interface AIModalProps {
   onClose: () => void;
@@ -202,20 +203,34 @@ export const AIModal: React.FC<AIModalProps> = ({
 
   // Helper to determine if a prompt is the actively pending one
   const isPendingOption = (text: string) => pendingPrompt?.text === text;
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+  const bubbleVars = getChatBubbleVariants(reduced);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl w-full max-w-3xl shadow-2xl flex flex-col max-h-[92vh] border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    >
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-white rounded-3xl w-full max-w-3xl shadow-2xl flex flex-col max-h-[92vh] border border-white/20"
+      >
         {/* Top Header */}
         <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80 rounded-t-3xl">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-teal-800 text-white flex items-center justify-center shadow-xs">
-              <Sparkles className="w-5 h-5 text-teal-300" />
+            <div className="w-10 h-10 rounded-2xl bg-[#3B82F6] text-white flex items-center justify-center shadow-xs relative overflow-hidden">
+              <span className="w-5 h-5 rounded-full glass-conic-orb opacity-90" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-sm font-bold text-slate-900 tracking-tight">Clinical AI Assistant</h3>
-                <span className="text-[10px] font-bold bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="text-[10px] font-bold bg-[#3B82F6]/10 text-[#3B82F6] px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                   Conservative EMR Grounding
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2 py-0.5 rounded-full">
@@ -463,19 +478,29 @@ export const AIModal: React.FC<AIModalProps> = ({
 
           {history.map((item, idx) => (
             <div key={idx} className="space-y-3">
-              {/* Doctor query */}
-              <div className="flex justify-end">
-                <div className="bg-teal-800 text-white rounded-2xl rounded-tr-xs px-4 py-2.5 text-xs max-w-[85%] shadow-2xs font-medium">
+              {/* Doctor query (outgoing solid blue bubble right) */}
+              <motion.div
+                variants={bubbleVars}
+                initial="initial"
+                animate="animate"
+                className="flex justify-end"
+              >
+                <div className="bg-[#3B82F6] text-white rounded-2xl rounded-tr-xs px-4 py-2.5 text-xs max-w-[85%] shadow-md shadow-[#3B82F6]/20 font-medium">
                   {item.query}
                 </div>
-              </div>
+              </motion.div>
 
-              {/* AI response */}
-              <div className="flex justify-start">
+              {/* AI response (incoming bubble left) */}
+              <motion.div
+                variants={bubbleVars}
+                initial="initial"
+                animate="animate"
+                className="flex justify-start"
+              >
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-xs p-4 sm:p-5 text-xs text-slate-800 max-w-[92%] shadow-2xs space-y-2">
                   <div className="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-200 pb-2 mb-2 flex-wrap gap-2">
-                    <span className="font-bold text-teal-900 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+                    <span className="font-bold text-[#3B82F6] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#3B82F6]" />
                       {item.patientName ? `Clinical Grounding: ${item.patientName}` : 'Clinical Assistant Analysis'}
                     </span>
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
@@ -484,14 +509,14 @@ export const AIModal: React.FC<AIModalProps> = ({
                   </div>
                   <MarkdownView content={item.reply} />
                 </div>
-              </div>
+              </motion.div>
             </div>
           ))}
 
           {isLoading && (
             <div className="flex justify-start">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-xs p-4 text-xs text-slate-600 flex items-center gap-2 shadow-2xs animate-pulse">
-                <Loader2 className="w-4 h-4 text-teal-600 animate-spin shrink-0" />
+                <Loader2 className="w-4 h-4 text-[#3B82F6] animate-spin shrink-0" />
                 <span>Reviewing documented records & synthesizing clinical insights...</span>
               </div>
             </div>
@@ -536,7 +561,7 @@ export const AIModal: React.FC<AIModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleImmediateSend()}
-                    className="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 active:scale-95 text-white text-xs font-semibold rounded-xl shadow-2xs transition-all flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-[#3B82F6] hover:brightness-110 active:scale-95 text-white text-xs font-semibold rounded-xl shadow-2xs transition-all flex items-center gap-1.5"
                   >
                     <span>Send Now</span>
                     <CornerDownLeft className="w-3 h-3" />
@@ -554,7 +579,7 @@ export const AIModal: React.FC<AIModalProps> = ({
               {/* 2-second visual countdown progress bar */}
               <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mt-1.5 shadow-inner">
                 <div
-                  className="bg-teal-600 h-full transition-all ease-linear duration-100"
+                  className="bg-[#3B82F6] h-full transition-all ease-linear duration-100"
                   style={{ width: `${Math.min(100, Math.max(0, (countdownMs / 2000) * 100))}%` }}
                 />
               </div>
@@ -593,7 +618,7 @@ export const AIModal: React.FC<AIModalProps> = ({
                 className={`w-full text-xs px-4 py-2.5 rounded-xl shadow-2xs transition-all ${
                   pendingPrompt
                     ? 'bg-teal-50/40 border-2 border-teal-500 ring-2 ring-teal-400/30 text-slate-900 font-medium'
-                    : 'bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:bg-white text-slate-800'
+                    : 'bg-slate-50 border border-slate-300 focus:ring-2 focus:ring-[#3B82F6] focus:bg-white text-slate-800'
                 }`}
               />
               {pendingPrompt && (
@@ -606,7 +631,7 @@ export const AIModal: React.FC<AIModalProps> = ({
             <button
               type="submit"
               disabled={isLoading || !question.trim()}
-              className="px-5 py-2.5 bg-teal-800 hover:bg-teal-900 active:scale-95 text-white rounded-xl text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+              className="px-5 py-2.5 bg-[#3B82F6] hover:brightness-110 active:scale-95 text-white rounded-xl text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 shrink-0"
             >
               {isLoading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -626,7 +651,7 @@ export const AIModal: React.FC<AIModalProps> = ({
             </span>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

@@ -30,6 +30,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { VoiceDictationButton } from './VoiceDictationButton';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 interface WalkInModalProps {
   onClose: () => void;
@@ -692,13 +693,27 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
     ? `${window.location.origin}/?walkInToken=${encodeURIComponent(mobileSessionToken)}`
     : '';
 
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+
   // ============================================================================
   // STEP 1: OLDER "WALK-IN PATIENT" POPUP (Image 1)
   // ============================================================================
   if (step === 'search') {
     return (
-      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      >
+        <motion.div
+          variants={modalVars}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          className="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden border border-white/20"
+        >
           {/* Header */}
           <div className="p-6 border-b border-slate-100 flex items-start justify-between">
             <div>
@@ -824,7 +839,7 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                 <button
                   type="button"
                   onClick={handleProceedToRegister}
-                  className="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 bg-[#3B82F6] hover:brightness-110 active:scale-95 text-white rounded-xl text-xs font-semibold shadow-xs transition-all flex items-center justify-center gap-2"
                 >
                   <UserPlus className="w-4 h-4" />
                   {onStartConsultation ? 'Register & start consultation' : 'Register & check-in patient'}
@@ -832,8 +847,8 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     );
   }
 
@@ -844,8 +859,19 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
     const isPhoneComplete = mobile.replace(/\D/g, '').length === 10;
 
     return (
-      <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div className="bg-[#f8f7f4] rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden border border-slate-200/80 animate-in fade-in zoom-in-95 duration-200 my-auto">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      >
+        <motion.div
+          variants={modalVars}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          className="bg-[#f8f7f4] rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden border border-white/20 my-auto"
+        >
           {/* Patient Self-Intake Header */}
           <div className="px-6 pt-6 pb-4 bg-[#3f6f66] text-white flex items-start justify-between">
             <div className="flex items-start gap-3">
@@ -1226,15 +1252,15 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleCompletePatientSelfIntake(true)}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#3f6f66] hover:bg-[#335c54] text-white text-xs font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#3B82F6] hover:brightness-110 text-white text-xs font-semibold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
                 {isSubmitting ? 'Saving...' : 'Submit & Hand Back to Doctor'}
               </button>
             </div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     );
   }
 
@@ -1242,8 +1268,11 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
   // STEP 2, MODE A: DOCTOR / CLINIC "ADD PATIENT" WINDOW (Tabbed + Enter-to-Next-Tab)
   // ============================================================================
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onKeyDown={e => {
         if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
         const target = e.target as HTMLElement | null;
@@ -1257,7 +1286,13 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
         }
       }}
     >
-      <div className="bg-[#f9f8f6] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden border border-slate-200/90 animate-in fade-in zoom-in-95 duration-200 my-auto">
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-[#f9f8f6] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden border border-white/20 my-auto"
+      >
         {/* Header */}
         <div className="px-7 pt-6 pb-3 flex items-start justify-between">
           <div>
@@ -1305,8 +1340,8 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                 registerTab === 'details'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : isDetailsTabComplete
-                  ? 'text-emerald-800 hover:bg-white/60'
-                  : 'text-slate-600 hover:bg-white/50'
+                  ? 'text-emerald-800 hover:bg-slate-100'
+                  : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               {isDetailsTabComplete ? (
@@ -1326,8 +1361,8 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                 registerTab === 'clinical'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : isClinicalTabComplete
-                  ? 'text-emerald-800 hover:bg-white/60'
-                  : 'text-slate-600 hover:bg-white/50'
+                  ? 'text-emerald-800 hover:bg-slate-100'
+                  : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               {isClinicalTabComplete ? (
@@ -1352,8 +1387,8 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
                 registerTab === 'mobile'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : patientIntakeCompleted
-                  ? 'text-emerald-800 hover:bg-white/60'
-                  : 'text-slate-600 hover:bg-white/50'
+                  ? 'text-emerald-800 hover:bg-slate-100'
+                  : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               {patientIntakeCompleted ? (
@@ -2142,7 +2177,7 @@ export const WalkInModal: React.FC<WalkInModalProps> = ({
             Tip: When all fields in a tab are filled, pressing <strong>Enter ↵</strong> automatically moves to the next tab.
           </p>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

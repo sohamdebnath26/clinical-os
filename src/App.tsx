@@ -434,8 +434,11 @@ function MainApp() {
   const pageStaggerVariants = getPageStaggerVariants(reducedMotion);
 
   return (
-    <div className="glass-app-bg h-screen w-full overflow-hidden flex items-center justify-center p-2 sm:p-4 md:p-5 text-white antialiased selection:bg-[#3B5BFF] selection:text-white">
-      <div className="w-full h-full max-w-[1600px] flex items-center gap-4 min-h-0">
+    <div className="glass-app-bg relative h-screen w-full overflow-hidden flex items-center justify-center p-2 sm:p-4 md:p-5 text-slate-100 antialiased selection:bg-[#3B82F6] selection:text-white">
+      {/* Fixed dark overlay above the background so glass sits on a dark, even surface */}
+      <div className="fixed inset-0 bg-[#0B1220]/60 pointer-events-none z-0" aria-hidden="true" />
+
+      <div className="relative z-10 w-full h-full max-w-[1600px] flex items-center gap-4 min-h-0">
         {/* A) LEFT FLOATING DOCK (detached ~16px left of the glass window on desktop; floating bottom pill on mobile) */}
         <Dock
           currentRoute={activePatientId ? 'patients' : currentRoute}
@@ -475,19 +478,19 @@ function MainApp() {
           variants={glassWindowVariants}
           initial="hidden"
           animate="visible"
-          className={`glass-window flex-1 flex flex-col min-w-0 h-full overflow-hidden ${
+          className={`glass-window bg-slate-900/60 border border-white/10 flex-1 flex flex-col min-w-0 h-full overflow-hidden ${
             reducedMotion ? '' : 'backdrop-blur-2xl'
           }`}
         >
           {/* Front-Desk Receptionist Mode Banner with Return to Doctor View support */}
           {isReceptionist && (
-            <div className="shrink-0 bg-emerald-950/70 text-emerald-50 border-b border-white/10 px-4 sm:px-7 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-20">
+            <div className="shrink-0 bg-emerald-950/70 text-slate-100 border-b border-white/10 px-4 sm:px-7 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-20">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] font-bold uppercase tracking-wider text-[10px] shrink-0">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-bold uppercase tracking-wider text-[10px] shrink-0">
                   Receptionist Workspace
                 </span>
-                <span className="truncate text-white/80">
-                  Signed in as <strong>{doctor.name}</strong> ({doctor.email}) · Front-desk patient registration &amp; appointment booking only.
+                <span className="truncate text-slate-300">
+                  Signed in as <strong className="text-slate-100">{doctor.name}</strong> ({doctor.email}) · Front-desk patient registration &amp; appointment booking only.
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -519,13 +522,13 @@ function MainApp() {
                       value={elevationPassword}
                       onChange={e => setElevationPassword(e.target.value)}
                       placeholder="Doctor password..."
-                      className="px-2.5 py-1 rounded-lg bg-black/40 border border-white/20 text-white placeholder-white/40 text-[11px] focus:outline-hidden focus:border-[#34D399]"
+                      className="px-2.5 py-1 rounded-lg bg-slate-900/70 border border-slate-600 text-slate-100 placeholder-slate-400 text-[11px] focus:outline-hidden focus:ring-1 focus:ring-cyan-400 focus:border-cyan-400"
                       autoFocus
                     />
                     <button
                       type="submit"
                       disabled={isSwitchingRole || !elevationPassword}
-                      className="px-2.5 py-1 rounded-lg bg-[#34D399] hover:brightness-110 text-neutral-950 font-bold text-[11px] transition-all disabled:opacity-50 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#34D399] hover:brightness-110 text-slate-950 font-bold text-[11px] transition-all disabled:opacity-50 cursor-pointer"
                     >
                       {isSwitchingRole ? 'Verifying...' : 'Unlock'}
                     </button>
@@ -536,7 +539,7 @@ function MainApp() {
                         setElevationPassword('');
                         setRoleSwitchError(null);
                       }}
-                      className="p-1 text-white/60 hover:text-white cursor-pointer"
+                      className="p-1 text-slate-300 hover:text-white cursor-pointer"
                       title="Cancel"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -561,7 +564,7 @@ function MainApp() {
                         setIsSwitchingRole(false);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#34D399]/15 hover:bg-[#34D399]/25 border border-[#34D399]/30 text-[#34D399] font-semibold text-[11px] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 font-semibold text-[11px] transition-colors cursor-pointer"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>{isSwitchingRole ? 'Switching...' : 'Switch to Doctor View'}</span>

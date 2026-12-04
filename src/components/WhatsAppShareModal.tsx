@@ -28,6 +28,7 @@ import {
   FileText,
   Download
 } from 'lucide-react';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 type PdfReport = ReturnType<
   typeof import('../utils/generatePatientAiReportPdf').generatePatientMedicalReportPdf
@@ -234,6 +235,9 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
     return baseText;
   }, [reportType, data, doctor, patient, customNote, generatedPdfReport]);
 
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+
   if (!isOpen) return null;
 
   const handleDownloadPdf = () => {
@@ -319,13 +323,22 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]"
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -466,13 +479,13 @@ export const WhatsAppShareModal: React.FC<WhatsAppShareModalProps> = ({
             type="button"
             onClick={handleSendWhatsApp}
             disabled={isSending || !cleanedRecipient || phoneNumber.replace(/\D/g, '').length < 10}
-            className="px-4 py-2 rounded-xl bg-clinical-accent hover:bg-clinical-accent-hover text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-[#3B82F6] hover:brightness-110 active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-50"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{isSending ? 'Sending...' : 'Send PDF'}</span>
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

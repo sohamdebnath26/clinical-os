@@ -630,7 +630,7 @@ export const MessagesView: React.FC = () => {
             initial={{ opacity: 0, y: 12, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.95 }}
-            className="fixed bottom-6 right-6 z-50 bg-black/85 backdrop-blur-xl text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-white/15 flex items-center gap-2.5 text-xs font-medium"
+            className="fixed bottom-6 right-6 z-50 bg-slate-900/95 backdrop-blur-xl text-slate-100 px-4 py-2.5 rounded-2xl shadow-2xl border border-white/15 flex items-center gap-2.5 text-xs font-medium"
           >
             <WhatsAppIcon className="w-4 h-4 fill-[#34D399] shrink-0" />
             <span>{toastMessage}</span>
@@ -645,19 +645,19 @@ export const MessagesView: React.FC = () => {
       >
         {/* LEFT PANE: Patient Conversation List */}
         <div
-          className={`w-full lg:w-80 xl:w-96 border-r border-white/10 flex flex-col bg-white/[0.02] shrink-0 ${
+          className={`w-full lg:w-80 xl:w-96 border-r border-white/10 flex flex-col bg-slate-900/30 shrink-0 ${
             mobileChatOpen && activeThread ? 'hidden lg:flex' : 'flex'
           }`}
         >
           {/* Left Header: Title, Unread Count & New Chat Button */}
-          <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 bg-white/[0.03]">
+          <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 bg-slate-900/40">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
                 <WhatsAppIcon className="w-4 h-4 fill-[#34D399]" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="text-sm font-semibold text-white truncate tracking-tight">
+                  <h1 className="text-sm font-semibold text-slate-100 truncate tracking-tight">
                     Messages
                   </h1>
                   <LiveBadge label={waConnected ? 'CLOUD' : 'LIVE'} showGreenOrb />
@@ -671,7 +671,7 @@ export const MessagesView: React.FC = () => {
                     animate={{ scale: [0, 1.2, 1] }}
                     exit={{ scale: 0 }}
                     transition={{ duration: 0.25 }}
-                    className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#F43F5E] text-white shadow-[0_0_12px_rgba(244,63,94,0.5)]"
+                    className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#F87171] text-white shadow-[0_0_12px_rgba(248,113,113,0.5)]"
                     aria-label={`${totalUnreadCount} unread`}
                   >
                     {totalUnreadCount}
@@ -687,7 +687,7 @@ export const MessagesView: React.FC = () => {
               onClick={() => setShowNewMessageModal(true)}
               title="New chat"
               aria-label="New chat"
-              className="p-2 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white shadow-[0_4px_14px_rgba(59,91,255,0.4)] transition cursor-pointer"
+              className="p-2 rounded-xl bg-[#3B82F6] hover:brightness-110 text-white shadow-[0_4px_14px_rgba(59,130,246,0.45)] transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
             </motion.button>
@@ -696,13 +696,13 @@ export const MessagesView: React.FC = () => {
           {/* Search Box */}
           <div className="p-3 border-b border-white/10">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search patients or messages..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-white/[0.06] border border-white/10 rounded-xl text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-white/25 focus:bg-white/[0.09] transition-all"
+                className="w-full pl-9 pr-3 py-2 bg-slate-900/70 border border-slate-600 rounded-xl text-xs text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 transition-all"
               />
             </div>
           </div>
@@ -712,11 +712,11 @@ export const MessagesView: React.FC = () => {
             variants={listContainerVariants}
             initial="hidden"
             animate="visible"
-            className="flex-1 overflow-y-auto divide-y divide-white/[0.06]"
+            className="flex-1 overflow-y-auto divide-y divide-white/10"
           >
             {filteredThreads.length === 0 ? (
               <div className="p-8 text-center space-y-3">
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-slate-400">
                   {searchQuery.trim()
                     ? 'No matching chats found.'
                     : 'No WhatsApp chats yet.'}
@@ -727,7 +727,7 @@ export const MessagesView: React.FC = () => {
                     whileHover={{ scale: 1.03 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setShowNewMessageModal(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white text-xs font-semibold shadow-[0_4px_16px_rgba(59,91,255,0.35)] transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#3B82F6] hover:brightness-110 text-white text-xs font-semibold shadow-[0_4px_16px_rgba(59,130,246,0.45)] transition cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Start a chat</span>
@@ -751,8 +751,8 @@ export const MessagesView: React.FC = () => {
                     onClick={() => handleSelectThread(thread.id)}
                     className={`w-full px-3.5 py-3 text-left transition-colors duration-120 flex items-start gap-3 cursor-pointer ${
                       isSelected
-                        ? 'bg-[#3B5BFF]/20 border-l-2 border-l-[#3B5BFF]'
-                        : 'hover:bg-white/[0.06]'
+                        ? 'bg-[#3B82F6]/20 border-l-2 border-l-[#3B82F6]'
+                        : 'hover:bg-slate-700/50'
                     }`}
                   >
                     {/* Avatar with pulsing green online dot (3.10: scale 1->1.3->1, opacity loop, 2s) */}
@@ -760,8 +760,8 @@ export const MessagesView: React.FC = () => {
                       <div
                         className={`w-10 h-10 rounded-full font-semibold text-xs flex items-center justify-center border ${
                           isSelected
-                            ? 'bg-[#3B5BFF] text-white border-white/25 shadow-[0_0_14px_rgba(59,91,255,0.45)]'
-                            : 'bg-white/[0.08] text-white border-white/15'
+                            ? 'bg-[#3B82F6] text-white border-white/25 shadow-[0_0_14px_rgba(59,130,246,0.45)]'
+                            : 'bg-slate-700/60 text-slate-100 border-white/15'
                         }`}
                       >
                         {thread.avatar || getInitials(thread.name)}
@@ -784,7 +784,7 @@ export const MessagesView: React.FC = () => {
                             }}
                             className="absolute inline-flex h-full w-full rounded-full bg-[#34D399]"
                           />
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#34D399] border-2 border-[#231d1a]" />
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#34D399] border-2 border-[#0B1220]" />
                         </span>
                       )}
                     </div>
@@ -794,8 +794,8 @@ export const MessagesView: React.FC = () => {
                         <span
                           className={`text-sm truncate ${
                             thread.unread
-                              ? 'font-semibold text-white'
-                              : 'font-medium text-white/85'
+                              ? 'font-semibold text-slate-100'
+                              : 'font-medium text-slate-200'
                           }`}
                         >
                           {thread.name}
@@ -803,8 +803,8 @@ export const MessagesView: React.FC = () => {
                         <span
                           className={`text-[11px] shrink-0 tabular-nums ${
                             thread.unread
-                              ? 'font-semibold text-[#34D399]'
-                              : 'text-white/40'
+                              ? 'font-semibold text-emerald-300'
+                              : 'text-slate-400'
                           }`}
                         >
                           {thread.time}
@@ -815,15 +815,15 @@ export const MessagesView: React.FC = () => {
                         <p
                           className={`text-xs truncate ${
                             thread.unread
-                              ? 'font-medium text-white/90'
-                              : 'text-white/50'
+                              ? 'font-medium text-slate-100'
+                              : 'text-slate-300'
                           }`}
                         >
                           {lastPreview}
                         </p>
 
                         {thread.optedOut ? (
-                          <span className="text-[10px] font-semibold text-[#F43F5E] shrink-0">
+                          <span className="text-[10px] font-semibold text-red-300 shrink-0">
                             STOP
                           </span>
                         ) : thread.unread ? (
@@ -845,26 +845,26 @@ export const MessagesView: React.FC = () => {
 
         {/* RIGHT PANE: Open Chat */}
         <div
-          className={`flex-1 flex flex-col bg-black/20 min-w-0 ${
+          className={`flex-1 flex flex-col bg-slate-950/30 min-w-0 ${
             !mobileChatOpen && activeThread ? 'hidden lg:flex' : 'flex'
           }`}
         >
           {activeThread ? (
             <>
               {/* Chat Header */}
-              <div className="px-5 py-3.5 border-b border-white/10 bg-white/[0.04] backdrop-blur-xl flex items-center justify-between gap-3 shrink-0">
+              <div className="relative z-30 px-5 py-3.5 border-b border-white/10 bg-slate-900/50 backdrop-blur-xl flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
                     onClick={() => setMobileChatOpen(false)}
                     aria-label="Back to patient list"
-                    className="lg:hidden p-1.5 -ml-1 rounded-xl text-white/70 hover:text-white hover:bg-white/10 cursor-pointer"
+                    className="lg:hidden p-1.5 -ml-1 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/50 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
 
                   <div className="relative shrink-0">
-                    <div className="w-9 h-9 rounded-full bg-[#3B5BFF] text-white font-semibold text-xs flex items-center justify-center border border-white/20 shadow-[0_0_12px_rgba(59,91,255,0.4)]">
+                    <div className="w-9 h-9 rounded-full bg-[#3B82F6] text-white font-semibold text-xs flex items-center justify-center border border-white/20 shadow-[0_0_12px_rgba(59,130,246,0.45)]">
                       {activeThread.avatar || getInitials(activeThread.name)}
                     </div>
                     {!activeThread.optedOut && (
@@ -878,14 +878,14 @@ export const MessagesView: React.FC = () => {
                               }
                         }
                         transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                        className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] border-2 border-[#231d1a]"
+                        className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] border-2 border-[#0B1220]"
                       />
                     )}
                   </div>
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-sm font-semibold text-white truncate">
+                      <h2 className="text-sm font-semibold text-slate-100 truncate">
                         {activeThread.name}
                       </h2>
                       {activeThread.optedOut ? (
@@ -894,7 +894,7 @@ export const MessagesView: React.FC = () => {
                         <StatusPill tone="green" label="Active" pulseDot />
                       )}
                     </div>
-                    <p className="text-xs text-white/50 truncate mt-0.5">
+                    <p className="text-xs text-slate-300 truncate mt-0.5">
                       {[
                         activeThread.phone,
                         activeThread.subtitle,
@@ -914,7 +914,7 @@ export const MessagesView: React.FC = () => {
                     aria-label="More"
                     aria-expanded={moreMenuOpen}
                     title="More"
-                    className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/70 hover:text-white transition-colors cursor-pointer"
+                    className="p-2 rounded-xl bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-slate-300 hover:text-white transition-colors cursor-pointer"
                   >
                     <MoreHorizontal className="w-4 h-4" />
                   </button>
@@ -926,7 +926,7 @@ export const MessagesView: React.FC = () => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.96 }}
                         transition={{ duration: 0.14 }}
-                        className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#1e1917]/95 backdrop-blur-2xl border border-white/15 shadow-2xl py-1.5 z-30 text-xs text-white"
+                        className="absolute right-0 mt-2 w-64 rounded-2xl bg-slate-900 backdrop-blur-2xl border border-white/15 shadow-2xl py-1.5 z-50 text-xs text-slate-100"
                       >
                         <button
                           type="button"
@@ -934,18 +934,18 @@ export const MessagesView: React.FC = () => {
                             setMoreMenuOpen(false);
                             setTemplatePicker({ draftText: customReply.trim() });
                           }}
-                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
+                          className="w-full px-3.5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
                         >
-                          <MessageSquare className="w-4 h-4 text-[#7C93FF] shrink-0" />
+                          <MessageSquare className="w-4 h-4 text-cyan-300 shrink-0" />
                           <span>Choose template</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={handleOpenSharePdfModal}
-                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
+                          className="w-full px-3.5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
                         >
-                          <FileText className="w-4 h-4 text-[#34D399] shrink-0" />
+                          <FileText className="w-4 h-4 text-emerald-300 shrink-0" />
                           <span>Share report or prescription PDF</span>
                         </button>
 
@@ -953,9 +953,9 @@ export const MessagesView: React.FC = () => {
                           type="button"
                           onClick={handleSendAppointmentReminder}
                           disabled={isSendingReminders}
-                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 disabled:opacity-50 cursor-pointer"
+                          className="w-full px-3.5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2.5 disabled:opacity-50 cursor-pointer"
                         >
-                          <Bell className="w-4 h-4 text-amber-400 shrink-0" />
+                          <Bell className="w-4 h-4 text-amber-300 shrink-0" />
                           <span>
                             {isSendingReminders
                               ? 'Sending reminders...'
@@ -967,9 +967,9 @@ export const MessagesView: React.FC = () => {
                           type="button"
                           onClick={handleDraftAiReply}
                           disabled={isGeneratingAiReply}
-                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 disabled:opacity-50 cursor-pointer"
+                          className="w-full px-3.5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2.5 disabled:opacity-50 cursor-pointer"
                         >
-                          <Sparkles className="w-4 h-4 text-[#3B5BFF] shrink-0" />
+                          <Sparkles className="w-4 h-4 text-[#3B82F6] shrink-0" />
                           <span>
                             {isGeneratingAiReply ? 'Drafting AI reply...' : 'Draft AI reply'}
                           </span>
@@ -983,9 +983,9 @@ export const MessagesView: React.FC = () => {
                             setMoreMenuOpen(false);
                             setShowSettingsModal(true);
                           }}
-                          className="w-full px-3.5 py-2.5 text-left text-white/80 hover:text-white hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
+                          className="w-full px-3.5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer"
                         >
-                          <Settings className="w-4 h-4 text-white/50 shrink-0" />
+                          <Settings className="w-4 h-4 text-slate-400 shrink-0" />
                           <span>WhatsApp settings</span>
                         </button>
                       </motion.div>
@@ -995,10 +995,10 @@ export const MessagesView: React.FC = () => {
               </div>
 
               {/* Scrollable Messages Area (3.10: incoming = glass grey bubble left, outgoing = solid blue bubble right) */}
-              <div className="flex-1 p-5 overflow-y-auto">
+              <div className="relative z-0 flex-1 p-5 overflow-y-auto">
                 {activeThread.messages.length === 0 ? (
                   <div className="h-full flex items-center justify-center">
-                    <p className="text-xs text-white/50 bg-white/[0.06] border border-white/10 px-4 py-2 rounded-full">
+                    <p className="text-xs text-white bg-slate-800/70 border border-white/10 px-4 py-2 rounded-full">
                       No messages in this conversation yet.
                     </p>
                   </div>
@@ -1020,10 +1020,10 @@ export const MessagesView: React.FC = () => {
                           className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                         >
                           <div
-                            className={`max-w-lg rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${
+                            className={`max-w-lg rounded-2xl px-4 py-2.5 text-xs leading-relaxed text-white ${
                               isMe
-                                ? 'bg-[#3B5BFF] text-white border border-white/20 shadow-[0_10px_28px_rgba(59,91,255,0.35)] rounded-br-xs'
-                                : 'bg-white/[0.08] backdrop-blur-xl text-white border border-white/10 shadow-lg rounded-bl-xs'
+                                ? 'bg-[#3B82F6] text-white border border-white/20 shadow-[0_10px_28px_rgba(59,130,246,0.40)] rounded-br-xs'
+                                : 'bg-slate-800/80 backdrop-blur-xl text-white border border-white/10 shadow-lg rounded-bl-xs'
                             }`}
                           >
                             {/* Image Attachment */}
@@ -1043,19 +1043,19 @@ export const MessagesView: React.FC = () => {
                               <div
                                 className={`mb-2 p-2.5 rounded-xl border flex items-center justify-between gap-3 ${
                                   isMe
-                                    ? 'bg-black/20 border-white/20'
-                                    : 'bg-white/[0.06] border-white/10'
+                                    ? 'bg-slate-900/30 border-white/20'
+                                    : 'bg-slate-900/60 border-white/10'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <div className="w-8 h-8 rounded-lg bg-[#34D399]/20 border border-[#34D399]/40 text-[#34D399] flex items-center justify-center shrink-0 font-bold text-[10px]">
+                                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0 font-bold text-[10px]">
                                     PDF
                                   </div>
                                   <div className="min-w-0">
                                     <div className="font-semibold text-xs text-white truncate">
                                       {msg.pdfAttachment.filename}
                                     </div>
-                                    <div className="text-[10px] text-white/60">
+                                    <div className="text-[10px] text-white/90">
                                       {msg.pdfAttachment.sizeLabel}
                                     </div>
                                   </div>
@@ -1075,14 +1075,18 @@ export const MessagesView: React.FC = () => {
                             )}
 
                             {/* Formatted Message Body */}
-                            <div className="text-white [&_strong]:text-white [&_a]:underline">
-                              <WhatsAppMessageRenderer text={msg.text} />
+                            <div className="text-white [&_strong]:text-white [&_em]:text-white [&_a]:underline">
+                              <WhatsAppMessageRenderer
+                                text={msg.text}
+                                timeString={msg.time}
+                                variant="dark"
+                              />
                             </div>
 
                             {/* Timestamp & Delivery Ticks */}
                             <div
                               className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
-                                isMe ? 'text-white/75' : 'text-white/45'
+                                isMe ? 'text-white/90' : 'text-white/85'
                               }`}
                             >
                               <span>{msg.time}</span>
@@ -1096,13 +1100,13 @@ export const MessagesView: React.FC = () => {
                                   }
                                 >
                                   {msg.status === 'failed' ? (
-                                    <span className="text-[#F43F5E] bg-white/90 px-1.5 py-0.2 rounded font-semibold">
+                                    <span className="text-red-700 bg-white/95 px-1.5 py-0.2 rounded font-semibold">
                                       ⚠ {msg.error ? msg.error.slice(0, 40) : 'failed'}
                                     </span>
                                   ) : msg.status === 'read' ? (
-                                    <CheckCheck className="w-3.5 h-3.5 text-[#34D399]" />
+                                    <CheckCheck className="w-3.5 h-3.5 text-emerald-300" />
                                   ) : msg.status === 'delivered' ? (
-                                    <CheckCheck className="w-3.5 h-3.5 text-white/80" />
+                                    <CheckCheck className="w-3.5 h-3.5 text-slate-200" />
                                   ) : (
                                     <span>✓</span>
                                   )}
@@ -1119,16 +1123,16 @@ export const MessagesView: React.FC = () => {
               </div>
 
               {/* Bottom Composer / Opt-Out Notice / 24-Hour Window Closed Banner */}
-              <div className="p-3.5 bg-white/[0.04] border-t border-white/10 shrink-0">
+              <div className="relative z-10 p-3.5 bg-slate-900/50 border-t border-white/10 shrink-0">
                 {activeThread.optedOut ? (
-                  <div className="px-3.5 py-2.5 rounded-xl bg-[#F43F5E]/15 border border-[#F43F5E]/30 text-xs text-[#F43F5E] flex items-center gap-2">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-red-500/20 border border-red-400/30 text-xs text-red-300 flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>
                       Patient replied STOP · messaging paused until they send START
                     </span>
                   </div>
                 ) : is24hWindowClosed ? (
-                  <div className="px-3.5 py-2.5 rounded-xl bg-amber-400/15 border border-amber-400/30 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-3">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/30 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-3">
                     <span>
                       Patient hasn&apos;t messaged in 24 hours. Send a template to restart the chat.
                     </span>
@@ -1137,7 +1141,7 @@ export const MessagesView: React.FC = () => {
                       whileHover={{ scale: 1.03 }}
                       whileTap={{ scale: 0.95 }}
                       onClick={() => setTemplatePicker({ draftText: customReply.trim() })}
-                      className="px-3.5 py-1.5 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white font-semibold text-xs cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-xl bg-[#3B82F6] hover:brightness-110 text-white font-semibold text-xs cursor-pointer shrink-0"
                     >
                       Choose template
                     </motion.button>
@@ -1146,17 +1150,17 @@ export const MessagesView: React.FC = () => {
                   <div className="space-y-2">
                     {/* Pending Attachment Preview Chip */}
                     {pendingAttachment && (
-                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.08] text-xs text-white border border-white/15">
-                        <FileText className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 text-xs text-slate-100 border border-white/15">
+                        <FileText className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                         <span className="font-medium truncate max-w-xs">
                           {pendingAttachment.name}
                         </span>
-                        <span className="text-white/45">({pendingAttachment.sizeLabel})</span>
+                        <span className="text-slate-400">({pendingAttachment.sizeLabel})</span>
                         <button
                           type="button"
                           onClick={() => setPendingAttachment(null)}
                           aria-label="Remove attachment"
-                          className="text-white/50 hover:text-white cursor-pointer"
+                          className="text-slate-400 hover:text-white cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1180,7 +1184,7 @@ export const MessagesView: React.FC = () => {
                         onClick={() => fileInputRef.current?.click()}
                         title="Attach photo or PDF"
                         aria-label="Attach photo or PDF"
-                        className="p-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/70 hover:text-white transition-colors cursor-pointer shrink-0"
+                        className="p-2.5 rounded-xl bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
                       >
                         <Paperclip className="w-4 h-4" />
                       </motion.button>
@@ -1203,7 +1207,7 @@ export const MessagesView: React.FC = () => {
                           }
                         }}
                         style={{ maxHeight: '160px' }}
-                        className="flex-1 px-3.5 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-white/25 focus:bg-white/[0.09] resize-none overflow-y-auto leading-5 transition"
+                        className="flex-1 px-3.5 py-2.5 bg-slate-900/70 border border-slate-600 rounded-xl text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 resize-none overflow-y-auto leading-5 transition"
                       />
 
                       <motion.button
@@ -1212,7 +1216,7 @@ export const MessagesView: React.FC = () => {
                         whileTap={{ scale: 0.95 }}
                         onClick={handleSendMessage}
                         disabled={!customReply.trim() && !pendingAttachment}
-                        className="px-4 py-2.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-[0_6px_20px_rgba(59,91,255,0.4)] transition cursor-pointer shrink-0 disabled:opacity-40"
+                        className="px-4 py-2.5 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-[0_6px_20px_rgba(59,130,246,0.45)] transition cursor-pointer shrink-0 disabled:opacity-40"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Send</span>
@@ -1224,13 +1228,13 @@ export const MessagesView: React.FC = () => {
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-[#34D399]/15 border border-[#34D399]/25 flex items-center justify-center mb-3">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/25 flex items-center justify-center mb-3">
                 <WhatsAppIcon className="w-6 h-6 fill-[#34D399]" />
               </div>
-              <p className="text-sm font-semibold text-white">
+              <p className="text-sm font-semibold text-slate-100">
                 Select a patient chat
               </p>
-              <p className="text-xs text-white/50 mt-1 max-w-xs">
+              <p className="text-xs text-slate-400 mt-1 max-w-xs">
                 Choose a conversation on the left or start a new chat with a registered patient.
               </p>
             </div>
@@ -1277,7 +1281,7 @@ export const MessagesView: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={e => {
               if (e.target === e.currentTarget) setShowNewMessageModal(false);
             }}
@@ -1287,34 +1291,34 @@ export const MessagesView: React.FC = () => {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="glass-card rounded-2xl bg-[#221c19]/95 backdrop-blur-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-white/15 text-white"
+              className="glass-card rounded-2xl bg-slate-900/95 backdrop-blur-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-white/15 text-slate-100"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div>
-                  <h3 className="text-base font-semibold text-white">
+                  <h3 className="text-base font-semibold text-slate-100">
                     New WhatsApp Chat
                   </h3>
-                  <p className="text-xs text-white/50">
+                  <p className="text-xs text-slate-400">
                     Select a registered patient from your clinic
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowNewMessageModal(false)}
-                  className="text-white/50 hover:text-white p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
+                  className="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="max-h-80 overflow-y-auto divide-y divide-white/[0.06]">
+              <div className="max-h-80 overflow-y-auto divide-y divide-white/10">
                 {isLoadingPatients ? (
                   <div className="space-y-2 py-2">
                     <GlassSkeleton className="h-12 w-full rounded-xl" />
                     <GlassSkeleton className="h-12 w-full rounded-xl" />
                   </div>
                 ) : realPatients.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-white/50">
+                  <div className="p-6 text-center text-xs text-slate-400">
                     No registered patients found.
                   </div>
                 ) : (
@@ -1323,18 +1327,18 @@ export const MessagesView: React.FC = () => {
                       key={p.id}
                       type="button"
                       onClick={() => handleSelectPatientForMessaging(p)}
-                      className="w-full p-3 hover:bg-white/[0.06] transition-colors rounded-xl cursor-pointer flex items-center justify-between gap-3 text-left"
+                      className="w-full p-3 hover:bg-slate-700/50 transition-colors rounded-xl cursor-pointer flex items-center justify-between gap-3 text-left"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="font-semibold text-white">
+                          <span className="font-semibold text-slate-100">
                             {p.fullName}
                           </span>
                           {p.patientCode && (
-                            <span className="font-mono text-white/45">{p.patientCode}</span>
+                            <span className="font-mono text-slate-400">{p.patientCode}</span>
                           )}
                         </div>
-                        <p className="text-[11px] text-white/50 mt-0.5">
+                        <p className="text-[11px] text-slate-300 mt-0.5">
                           {[
                             p.age ? `${p.age}y` : '',
                             p.gender,
@@ -1344,7 +1348,7 @@ export const MessagesView: React.FC = () => {
                             .join(' · ')}
                         </p>
                       </div>
-                      <span className="px-3 py-1.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold shrink-0">
+                      <span className="px-3 py-1.5 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold shrink-0">
                         Open chat
                       </span>
                     </button>
@@ -1386,7 +1390,7 @@ export const MessagesView: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={e => {
               if (e.target === e.currentTarget) {
                 setShowSettingsModal(false);
@@ -1399,10 +1403,10 @@ export const MessagesView: React.FC = () => {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="glass-card rounded-2xl bg-[#221c19]/95 backdrop-blur-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-white/15 max-h-[90vh] overflow-y-auto text-white"
+              className="glass-card rounded-2xl bg-slate-900/95 backdrop-blur-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-white/15 max-h-[90vh] overflow-y-auto text-slate-100"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <h3 className="text-base font-semibold text-white">
+                <h3 className="text-base font-semibold text-slate-100">
                   WhatsApp Settings
                 </h3>
                 <button
@@ -1411,7 +1415,7 @@ export const MessagesView: React.FC = () => {
                     setShowSettingsModal(false);
                     refreshWaAccountStatus();
                   }}
-                  className="text-white/50 hover:text-white p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
+                  className="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>

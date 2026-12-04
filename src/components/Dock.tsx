@@ -103,14 +103,14 @@ export const Dock: React.FC<DockProps> = ({
           whileHover={reduced ? undefined : { scale: 1.1 }}
           whileTap={reduced ? undefined : { scale: 0.94 }}
           className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-            isActive ? 'text-white' : 'text-white/70 hover:text-white'
+            isActive ? 'text-white' : 'text-slate-300 hover:text-white'
           }`}
         >
           {isActive && (
             <motion.span
               layoutId={isMobileBar ? 'dock-active-mobile' : 'dock-active'}
               transition={reduced ? { duration: 0.15 } : DOCK_ACTIVE_SPRING}
-              className="absolute inset-0 rounded-full bg-[#3B5BFF] shadow-[0_0_18px_rgba(59,91,255,0.55)]"
+              className="absolute inset-0 rounded-full bg-[#3B82F6] shadow-[0_0_18px_rgba(59,130,246,0.45)]"
             />
           )}
           <Icon className="relative z-10 w-[18px] h-[18px]" />
@@ -132,7 +132,7 @@ export const Dock: React.FC<DockProps> = ({
                 }
                 exit={{ scale: 0, opacity: 0 }}
                 transition={{ duration: 0.28, ease: 'easeOut' }}
-                className="absolute -top-0.5 -right-0.5 z-20 min-w-[16px] h-4 px-1 rounded-full bg-[#F43F5E] text-white text-[9px] font-bold flex items-center justify-center border border-[#1c1715] tabular-nums"
+                className="absolute -top-0.5 -right-0.5 z-20 min-w-[16px] h-4 px-1 rounded-full bg-[#F87171] text-slate-950 text-[9px] font-bold flex items-center justify-center border border-[#0B1220] tabular-nums"
               >
                 {badgeCount > 9 ? '9+' : badgeCount}
               </motion.span>
@@ -149,7 +149,7 @@ export const Dock: React.FC<DockProps> = ({
                 animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
                 exit={reduced ? { opacity: 0 } : { opacity: 0, x: -4 }}
                 transition={{ duration: 0.12, ease: 'easeOut' }}
-                className="pointer-events-none absolute left-full ml-3 z-50 bg-black/80 text-white text-xs font-medium rounded-md px-2 py-1 whitespace-nowrap shadow-lg border border-white/10"
+                className="pointer-events-none absolute left-full ml-3 z-50 bg-slate-950/90 text-slate-100 text-xs font-medium rounded-md px-2 py-1 whitespace-nowrap shadow-lg border border-white/10"
               >
                 {item.label}
               </motion.div>
@@ -190,7 +190,7 @@ export const Dock: React.FC<DockProps> = ({
                   title={t('walkIn')}
                   whileHover={reduced ? undefined : { scale: 1.1 }}
                   whileTap={reduced ? undefined : { scale: 0.92 }}
-                  className="w-10 h-10 rounded-full bg-white text-neutral-900 flex items-center justify-center shadow-lg cursor-pointer"
+                  className="w-10 h-10 rounded-full bg-white text-slate-900 flex items-center justify-center shadow-lg cursor-pointer"
                 >
                   <UserPlus className="w-[18px] h-[18px]" />
                   <span className="sr-only">{t('walkIn')}</span>
@@ -202,7 +202,7 @@ export const Dock: React.FC<DockProps> = ({
                       animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
                       exit={reduced ? { opacity: 0 } : { opacity: 0, x: -4 }}
                       transition={{ duration: 0.12, ease: 'easeOut' }}
-                      className="pointer-events-none absolute left-full ml-3 z-50 bg-black/80 text-white text-xs font-medium rounded-md px-2 py-1 whitespace-nowrap shadow-lg border border-white/10"
+                      className="pointer-events-none absolute left-full ml-3 z-50 bg-slate-950/90 text-slate-100 text-xs font-medium rounded-md px-2 py-1 whitespace-nowrap shadow-lg border border-white/10"
                     >
                       {t('walkIn')}
                     </motion.div>
@@ -223,7 +223,7 @@ export const Dock: React.FC<DockProps> = ({
                 title={t('signOut')}
                 whileHover={reduced ? undefined : { scale: 1.1 }}
                 whileTap={reduced ? undefined : { scale: 0.92 }}
-                className="w-9 h-9 rounded-full text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-full text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <LogOut className="w-[17px] h-[17px]" />
                 <span className="sr-only">{t('signOut')}</span>
@@ -235,7 +235,7 @@ export const Dock: React.FC<DockProps> = ({
                     animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
                     exit={reduced ? { opacity: 0 } : { opacity: 0, x: -4 }}
                     transition={{ duration: 0.12, ease: 'easeOut' }}
-                    className="pointer-events-none absolute left-full ml-3 z-50 bg-black/80 text-white text-xs font-medium rounded-md px-2 py-1 whitespace-nowrap shadow-lg border border-white/10"
+                    className="pointer-events-none absolute left-full ml-3 z-50 bg-slate-950/90 text-slate-100 text-xs font-medium rounded-md px-2 py-1 whitespace-nowrap shadow-lg border border-white/10"
                   >
                     {t('signOut')}
                   </motion.div>
@@ -260,7 +260,7 @@ export const Dock: React.FC<DockProps> = ({
               aria-label={t('walkIn')}
               title={t('walkIn')}
               whileTap={reduced ? undefined : { scale: 0.92 }}
-              className="w-9 h-9 rounded-full bg-white text-neutral-900 flex items-center justify-center shrink-0 shadow-md cursor-pointer"
+              className="w-9 h-9 rounded-full bg-white text-slate-900 flex items-center justify-center shrink-0 shadow-md cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span className="sr-only">{t('walkIn')}</span>

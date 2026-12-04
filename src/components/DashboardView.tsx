@@ -449,21 +449,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       variants={staggerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-5 text-white"
+      className="space-y-5 text-slate-100"
     >
       {/* TOP BAR CARD: Greeting, Date Status Pill, Quick Patient Search & Action Buttons */}
       <GlassCard className="p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
+              <h1 className="text-lg sm:text-xl font-semibold text-slate-100 tracking-tight">
                 {getGreeting()},{' '}
                 {doctor?.name ? doctor.name.replace(/,\s*MD$/i, '') : 'Doctor'}
               </h1>
               <StatusPill tone="blue" label={formattedToday} />
               <LiveBadge label="LIVE" showGreenOrb />
             </div>
-            <p className="text-xs text-white/60 mt-1">
+            <p className="text-xs text-slate-300 mt-1">
               Live clinic overview · All figures reflect real patient &amp; appointment records
             </p>
           </div>
@@ -474,7 +474,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             disabled={refreshing}
             whileHover={shouldReduceMotion ? undefined : { scale: 1.06 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-            className="xl:hidden min-w-[40px] min-h-[40px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/80 flex items-center justify-center transition cursor-pointer"
+            className="xl:hidden min-w-[40px] min-h-[40px] px-3 rounded-xl bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-slate-200 flex items-center justify-center transition cursor-pointer"
             title="Refresh Dashboard"
             aria-label="Refresh Dashboard"
           >
@@ -486,7 +486,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           {/* Instant Patient Search */}
           <div ref={searchContainerRef} className="relative flex-1 sm:w-64 lg:w-72">
-            <Search className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
@@ -496,7 +496,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 setShowSearchDropdown(true);
               }}
               placeholder={t('searchPlaceholder')}
-              className="w-full min-h-[40px] pl-10 pr-8 py-2 bg-white/[0.06] border border-white/10 rounded-xl text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-white/30 focus:bg-white/[0.10] transition"
+              className="w-full min-h-[40px] pl-10 pr-8 py-2 bg-slate-900/70 border border-slate-600 rounded-xl text-xs text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 transition"
             />
             {searchQuery && (
               <button
@@ -506,7 +506,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   setSearchResults([]);
                 }}
                 aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[28px] min-h-[28px] text-white/50 hover:text-white text-xs flex items-center justify-center cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[28px] min-h-[28px] text-slate-400 hover:text-white text-xs flex items-center justify-center cursor-pointer"
               >
                 ✕
               </button>
@@ -519,15 +519,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.98 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute left-0 right-0 top-full mt-2 bg-[#221c19]/95 backdrop-blur-2xl rounded-2xl shadow-2xl border border-white/15 overflow-hidden z-50"
+                  className="absolute left-0 right-0 top-full mt-2 bg-slate-900/95 backdrop-blur-2xl rounded-2xl shadow-2xl border border-slate-700 overflow-hidden z-50"
                 >
                   {isSearching ? (
-                    <div className="p-4 text-center text-xs text-white/60">
+                    <div className="p-4 text-center text-xs text-slate-300">
                       Searching patient records...
                     </div>
                   ) : searchResults.length === 0 ? (
                     <div className="p-4 text-center">
-                      <p className="text-xs text-white/60 mb-2">
+                      <p className="text-xs text-slate-300 mb-2">
                         No patient found matching &quot;{searchQuery}&quot;
                       </p>
                       <button
@@ -536,7 +536,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           setShowSearchDropdown(false);
                           setShowAddPatientModal(true);
                         }}
-                        className="min-h-[38px] px-3.5 py-2 bg-[#3B5BFF] text-white rounded-xl text-xs font-semibold hover:brightness-110 transition inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[38px] px-3.5 py-2 bg-[#3B82F6] text-white rounded-xl text-xs font-semibold hover:brightness-110 transition inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" /> Register New Patient
                       </button>
@@ -551,17 +551,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             setSearchQuery('');
                             onSelectPatient(p.id);
                           }}
-                          className="p-3 hover:bg-white/[0.06] flex items-center justify-between gap-2 cursor-pointer transition"
+                          className="p-3 hover:bg-slate-700/50 flex items-center justify-between gap-2 cursor-pointer transition"
                         >
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-white truncate">
+                            <p className="text-xs font-semibold text-slate-100 truncate">
                               {p.fullName}
                             </p>
-                            <p className="text-[11px] text-white/50 tabular-nums">
+                            <p className="text-[11px] text-slate-400 tabular-nums">
                               {p.age}y · {p.gender} · {p.mobile}
                             </p>
                           </div>
-                          <ChevronRight className="w-4 h-4 text-white/40 shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                         </div>
                       ))}
                     </div>
@@ -577,7 +577,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() => setShowAddPatientModal(true)}
               whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
               whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-              className="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(59,91,255,0.35)] cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(59,130,246,0.45)] cursor-pointer whitespace-nowrap"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>+ New Patient</span>
@@ -588,7 +588,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() => setShowScheduleModal(true)}
               whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
               whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-              className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 bg-slate-900/70 hover:bg-slate-700/60 text-slate-100 border border-slate-600 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <CalendarPlus className="w-3.5 h-3.5 text-[#34D399]" />
               <span>+ Book Visit</span>
@@ -600,10 +600,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onClick={onNavigateToImageAnalyzer}
                 whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                className="min-h-[40px] px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-3.5 py-2 bg-slate-900/70 hover:bg-slate-700/60 text-slate-100 border border-slate-600 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 title="Open Clinical Image Analyzer"
               >
-                <ScanEye className="w-3.5 h-3.5 text-[#7C93FF]" />
+                <ScanEye className="w-3.5 h-3.5 text-[#22D3EE]" />
                 <span className="hidden md:inline">{t('aiImageAnalyzer')}</span>
               </motion.button>
             )}
@@ -614,7 +614,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               disabled={refreshing}
               whileHover={shouldReduceMotion ? undefined : { scale: 1.05 }}
               whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-              className="hidden xl:flex min-w-[40px] min-h-[40px] rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/75 items-center justify-center transition cursor-pointer"
+              className="hidden xl:flex min-w-[40px] min-h-[40px] rounded-xl bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-slate-300 hover:text-white items-center justify-center transition cursor-pointer"
               title="Refresh Dashboard"
               aria-label="Refresh Dashboard"
             >
@@ -628,17 +628,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           Col 1 (lg:col-span-4): Semicircular Gauge ("Today's Attainment") + Revenue Sparkline Footer
           Col 2 (lg:col-span-8):
             Top: Next in Queue Hero Card (with Blue badge, status pill, and quick consultation controls)
-            Bottom 2-col split: Solid Green Hero Card ("Follow-up Automation") + Triage Priority Card (with Vertical Slider)
+            Bottom 2-col split: Teal Gradient Hero Card ("Follow-up Automation") + Triage Priority Card (with Vertical Slider)
       */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* LEFT COLUMN: Semicircular Gauge + Revenue Sparkline (matches Reference left card) */}
+        {/* LEFT COLUMN: Semicircular Gauge + Revenue Sparkline */}
         <GlassCard className="lg:col-span-4 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="text-xs text-white/40 uppercase tracking-wider font-medium block">
+              <span className="text-xs text-slate-400 uppercase tracking-wider font-medium block">
                 Today&apos;s Attainment
               </span>
-              <h2 className="text-sm font-semibold text-white mt-0.5">
+              <h2 className="text-sm font-semibold text-slate-100 mt-0.5">
                 Appointments Completed
               </h2>
             </div>
@@ -663,19 +663,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* Bottom revenue + sparkline strip */}
           <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 flex items-center justify-center text-[#34D399] shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
                 <IndianRupee className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-semibold text-white tracking-tight">
+                  <span className="text-2xl font-semibold text-slate-100 tracking-tight">
                     <AnimatedNumber value={mtdRevenue} prefix="₹" compactK />
                   </span>
-                  <span className="text-xs text-white/40 tabular-nums">
+                  <span className="text-xs text-slate-400 tabular-nums">
                     / <AnimatedNumber value={allTimeRevenue} prefix="₹" compactK unitClassName="text-xs" />
                   </span>
                 </div>
-                <span className="text-[11px] text-white/50 block truncate">
+                <span className="text-[11px] text-slate-400 block truncate">
                   MTD Clinic Collections
                 </span>
               </div>
@@ -684,13 +684,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </GlassCard>
 
-        {/* RIGHT 8 COLUMNS: Top Active Patient Card + Bottom Split (Green Hero Card + Triage Control Card) */}
+        {/* RIGHT 8 COLUMNS: Top Active Patient Card + Bottom Split (Teal Hero Card + Triage Control Card) */}
         <div className="lg:col-span-8 flex flex-col gap-5 justify-between">
           {/* TOP CARD: Next in Queue / Active Patient */}
           <GlassCard className="flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="text-xs text-white/40 uppercase tracking-wider font-medium">
+                <span className="text-xs text-slate-400 uppercase tracking-wider font-medium">
                   Next in Queue
                 </span>
                 <StatusPill
@@ -699,7 +699,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   label={`${activeQueue.length} waiting`}
                 />
               </div>
-              <span className="text-xs text-white/50 tabular-nums">
+              <span className="text-xs text-slate-400 tabular-nums">
                 {stats?.totalPatients ?? 0} total patients
               </span>
             </div>
@@ -707,7 +707,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {nextQueueDisplay ? (
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-14 h-14 rounded-2xl bg-[#3B5BFF] text-white font-semibold text-xl flex items-center justify-center shadow-[0_10px_25px_rgba(59,91,255,0.45)] shrink-0">
+                  <div className="w-14 h-14 rounded-2xl bg-[#3B82F6] text-white font-semibold text-xl flex items-center justify-center shadow-[0_10px_25px_rgba(59,130,246,0.45)] shrink-0">
                     {nextQueueDisplay.patientName
                       .split(' ')
                       .slice(0, 2)
@@ -719,7 +719,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectPatient(nextQueueDisplay.patientId)}
-                        className="text-base font-semibold text-white hover:text-[#7C93FF] transition truncate text-left cursor-pointer"
+                        className="text-base font-semibold text-slate-100 hover:text-[#22D3EE] transition truncate text-left cursor-pointer"
                       >
                         {nextQueueDisplay.patientName}
                       </button>
@@ -728,12 +728,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         label={nextQueueDisplay.status.replace('_', ' ')}
                       />
                     </div>
-                    <p className="text-xs text-white/60 mt-1">
+                    <p className="text-xs text-slate-300 mt-1">
                       {nextQueueDisplay.patientAge} yrs · {nextQueueDisplay.patientGender} ·{' '}
-                      <span className="text-white/90 font-medium tabular-nums">
+                      <span className="text-slate-100 font-medium tabular-nums">
                         {nextQueueDisplay.time}
                       </span>{' '}
-                      · Complaint: <span className="text-white/90">{nextQueueDisplay.chiefComplaint}</span>
+                      · Complaint: <span className="text-slate-100">{nextQueueDisplay.chiefComplaint}</span>
                     </p>
                   </div>
                 </div>
@@ -745,7 +745,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       onClick={() => setQueueZoomModal({ mode: 'compare', zoom: 1.5 })}
                       whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
                       whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                      className="min-h-[40px] px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-white/85 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Columns className="w-3.5 h-3.5 text-[#34D399]" />
                       <span>Compare ({nextQueueDisplay.totalPhotosCount})</span>
@@ -758,7 +758,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       onClick={() => handleStartConsultationById(nextQueueDisplay.patientId)}
                       whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
                       whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                      className="min-h-[40px] px-4 py-2 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(59,91,255,0.35)] cursor-pointer"
+                      className="min-h-[40px] px-4 py-2 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(59,130,246,0.45)] cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       <span>{t('newConsultation')}</span>
@@ -770,7 +770,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     onClick={() => onSelectPatient(nextQueueDisplay.patientId)}
                     whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                    className="min-h-[40px] px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1 cursor-pointer"
+                    className="min-h-[40px] px-3.5 py-2 bg-slate-900/70 hover:bg-slate-700/60 text-slate-100 border border-slate-600 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <span>Open Chart</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -780,12 +780,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             ) : (
               <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
                     <CheckCircle2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-white">No patients waiting in queue</p>
-                    <p className="text-xs text-white/60 mt-0.5">
+                    <p className="text-sm font-semibold text-slate-100">No patients waiting in queue</p>
+                    <p className="text-xs text-slate-300 mt-0.5">
                       Book a visit or register a walk-in patient to begin consultations.
                     </p>
                   </div>
@@ -794,14 +794,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowScheduleModal(true)}
-                    className="min-h-[38px] px-3.5 py-2 bg-[#3B5BFF] text-white rounded-xl text-xs font-semibold hover:brightness-110 transition cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-2 bg-[#3B82F6] text-white rounded-xl text-xs font-semibold hover:brightness-110 transition cursor-pointer"
                   >
                     + Book Visit
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowAddPatientModal(true)}
-                    className="min-h-[38px] px-3.5 py-2 bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 rounded-xl text-xs font-semibold transition cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-2 bg-slate-900/70 hover:bg-slate-700/60 text-slate-100 border border-slate-600 rounded-xl text-xs font-semibold transition cursor-pointer"
                   >
                     + New Patient
                   </button>
@@ -810,9 +810,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </GlassCard>
 
-          {/* BOTTOM 2-COLUMN SPLIT: Solid Green Hero Highlight Card + Today Overview & Vertical Slider Card */}
+          {/* BOTTOM 2-COLUMN SPLIT: Teal Gradient Hero Highlight Card + Today Overview & Vertical Slider Card */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 flex-1">
-            {/* Solid Green Hero Card (#4ADE80 -> #22C55E) */}
+            {/* Teal Gradient Hero Card (#14B8A6 -> #0EA5E9) */}
             <GlassCard
               variant="greenHero"
               clickable
@@ -821,10 +821,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-neutral-900/65 block">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-100 block">
                     Follow-ups &amp; Care Continuity
                   </span>
-                  <h3 className="text-base font-bold text-neutral-950 mt-0.5">
+                  <h3 className="text-base font-bold text-white mt-0.5">
                     WhatsApp Recall &amp; Follow-ups
                   </h3>
                 </div>
@@ -840,19 +840,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <div className="my-4 flex items-end justify-between gap-3">
                 <div>
-                  <div className="text-4xl font-semibold text-neutral-950 tracking-tight leading-none">
+                  <div className="text-4xl font-semibold text-white tracking-tight leading-none">
                     <AnimatedNumber value={followUpsDueCount} />
                   </div>
-                  <p className="text-xs font-medium text-neutral-900/75 mt-1">
+                  <p className="text-xs font-medium text-slate-100 mt-1">
                     Follow-ups scheduled within 7 days
                   </p>
                 </div>
-                <div className="w-11 h-11 rounded-2xl bg-neutral-950/10 border border-neutral-950/15 flex items-center justify-center text-neutral-950">
+                <div className="w-11 h-11 rounded-2xl bg-slate-900/30 border border-white/25 flex items-center justify-center text-white">
                   <Clock className="w-5 h-5" />
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-neutral-950/15 flex items-center justify-between text-xs font-semibold text-neutral-950">
+              <div className="pt-3 border-t border-white/20 flex items-center justify-between text-xs font-semibold text-white">
                 <span>{autoFollowUpReminders ? 'Auto-reminders active' : 'Reminders paused'}</span>
                 <span className="inline-flex items-center gap-1">
                   Open Schedule <ArrowUpRight className="w-3.5 h-3.5" />
@@ -865,10 +865,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="flex-1 flex flex-col justify-between h-full space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-xs text-white/40 uppercase tracking-wider font-medium block">
+                    <span className="text-xs text-slate-400 uppercase tracking-wider font-medium block">
                       Today Overview
                     </span>
-                    <h3 className="text-sm font-semibold text-white mt-0.5">
+                    <h3 className="text-sm font-semibold text-slate-100 mt-0.5">
                       Patients Seen &amp; Bookings
                     </h3>
                   </div>
@@ -884,13 +884,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateToPatients?.()}
-                    className="p-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-left transition cursor-pointer"
+                    className="p-3 rounded-xl bg-slate-900/60 hover:bg-slate-700/50 border border-white/10 text-left transition cursor-pointer"
                   >
-                    <div className="flex items-center gap-1.5 text-xs text-white/60">
-                      <Stethoscope className="w-3.5 h-3.5 text-[#3B5BFF]" />
+                    <div className="flex items-center gap-1.5 text-xs text-slate-300">
+                      <Stethoscope className="w-3.5 h-3.5 text-[#3B82F6]" />
                       <span>Seen Today</span>
                     </div>
-                    <div className="text-3xl font-semibold text-white mt-1">
+                    <div className="text-3xl font-semibold text-slate-100 mt-1">
                       <AnimatedNumber value={patientsSeenToday} />
                     </div>
                   </button>
@@ -898,19 +898,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateToAppointments?.()}
-                    className="p-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-left transition cursor-pointer"
+                    className="p-3 rounded-xl bg-slate-900/60 hover:bg-slate-700/50 border border-white/10 text-left transition cursor-pointer"
                   >
-                    <div className="flex items-center gap-1.5 text-xs text-white/60">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-300">
                       <Calendar className="w-3.5 h-3.5 text-[#34D399]" />
                       <span>Booked Today</span>
                     </div>
-                    <div className="text-3xl font-semibold text-white mt-1">
+                    <div className="text-3xl font-semibold text-slate-100 mt-1">
                       <AnimatedNumber value={todayAppointmentsCount} />
                     </div>
                   </button>
                 </div>
 
-                <div className="text-[11px] text-white/50 flex items-center justify-between">
+                <div className="text-[11px] text-slate-400 flex items-center justify-between">
                   <span>{todayCheckedInCount} checked in</span>
                   <span className="tabular-nums">Queue alert threshold: {triagePriorityScore}%</span>
                 </div>
@@ -929,7 +929,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* ROW 2: Three Circular Progress Ring Cards (Completed, Upcoming, Follow-up / Missed Mix) */}
+      {/* ROW 2: Three Circular Progress Ring Cards (Rings: cyan, blue, violet) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <GlassCard
           clickable
@@ -938,26 +938,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-white">Completed Visits</h3>
-              <p className="text-xs text-white/50">Signed &amp; finalized encounters</p>
+              <h3 className="text-sm font-semibold text-slate-100">Completed Visits</h3>
+              <p className="text-xs text-slate-300">Signed &amp; finalized encounters</p>
             </div>
-            <StatusPill tone="green" label="Completed" />
+            <StatusPill tone="cyan" label="Completed" />
           </div>
           <div className="flex items-center justify-center py-2">
-            <ProgressRing value={completedPct} max={100} tone="green" size={96} sublabel="share" />
+            <ProgressRing value={completedPct} max={100} tone="cyan" size={96} sublabel="share" />
           </div>
           <div className="pt-3 border-t border-white/10 grid grid-cols-2 text-center text-xs">
             <div>
-              <div className="text-white font-semibold tabular-nums">
+              <div className="text-slate-100 font-semibold tabular-nums">
                 <AnimatedNumber value={completedCount} />
               </div>
-              <div className="text-[11px] text-white/40">Completed</div>
+              <div className="text-[11px] text-slate-400">Completed</div>
             </div>
             <div className="border-l border-white/10">
-              <div className="text-white font-semibold tabular-nums">
+              <div className="text-slate-100 font-semibold tabular-nums">
                 <AnimatedNumber value={totalMixCount} />
               </div>
-              <div className="text-[11px] text-white/40">Total Booked</div>
+              <div className="text-[11px] text-slate-400">Total Booked</div>
             </div>
           </div>
         </GlassCard>
@@ -969,8 +969,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-white">Upcoming &amp; Active Queue</h3>
-              <p className="text-xs text-white/50">Scheduled &amp; checked-in visits</p>
+              <h3 className="text-sm font-semibold text-slate-100">Upcoming &amp; Active Queue</h3>
+              <p className="text-xs text-slate-300">Scheduled &amp; checked-in visits</p>
             </div>
             <StatusPill tone="blue" label="In Pipeline" />
           </div>
@@ -979,16 +979,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div className="pt-3 border-t border-white/10 grid grid-cols-2 text-center text-xs">
             <div>
-              <div className="text-white font-semibold tabular-nums">
+              <div className="text-slate-100 font-semibold tabular-nums">
                 <AnimatedNumber value={upcomingCount} />
               </div>
-              <div className="text-[11px] text-white/40">Upcoming</div>
+              <div className="text-[11px] text-slate-400">Upcoming</div>
             </div>
             <div className="border-l border-white/10">
-              <div className="text-white font-semibold tabular-nums">
+              <div className="text-slate-100 font-semibold tabular-nums">
                 <AnimatedNumber value={activeQueue.length} />
               </div>
-              <div className="text-[11px] text-white/40">Today Queue</div>
+              <div className="text-[11px] text-slate-400">Today Queue</div>
             </div>
           </div>
         </GlassCard>
@@ -1000,26 +1000,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-white">Cancelled / No-Show</h3>
-              <p className="text-xs text-white/50">Missed appointment tracking</p>
+              <h3 className="text-sm font-semibold text-slate-100">Cancelled / No-Show</h3>
+              <p className="text-xs text-slate-300">Missed appointment tracking</p>
             </div>
-            <StatusPill tone="pink" label="Attention" />
+            <StatusPill tone="violet" label="Attention" />
           </div>
           <div className="flex items-center justify-center py-2">
-            <ProgressRing value={missedPct} max={100} tone="pink" size={96} sublabel="share" />
+            <ProgressRing value={missedPct} max={100} tone="violet" size={96} sublabel="share" />
           </div>
           <div className="pt-3 border-t border-white/10 grid grid-cols-2 text-center text-xs">
             <div>
-              <div className="text-white font-semibold tabular-nums">
+              <div className="text-slate-100 font-semibold tabular-nums">
                 <AnimatedNumber value={missedCount} />
               </div>
-              <div className="text-[11px] text-white/40">Missed</div>
+              <div className="text-[11px] text-slate-400">Missed</div>
             </div>
             <div className="border-l border-white/10">
-              <div className="text-white font-semibold tabular-nums">
+              <div className="text-slate-100 font-semibold tabular-nums">
                 <AnimatedNumber value={followUpsDueCount} />
               </div>
-              <div className="text-[11px] text-white/40">Follow-ups Due</div>
+              <div className="text-[11px] text-slate-400">Follow-ups Due</div>
             </div>
           </div>
         </GlassCard>
@@ -1031,10 +1031,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <GlassCard className="lg:col-span-4 flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-white">
+              <h2 className="text-sm font-semibold text-slate-100">
                 Appointment &amp; Service Mix
               </h2>
-              <p className="text-xs text-white/50">
+              <p className="text-xs text-slate-400">
                 Horizontal completion breakdown
               </p>
             </div>
@@ -1060,7 +1060,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             />
             <AnimatedBar
               index={2}
-              tone="pink"
+              tone="violet"
               value={missedPct}
               max={100}
               label={`Missed / Cancelled (${missedCount})`}
@@ -1068,9 +1068,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             />
           </div>
 
-          <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-white/50">
+          <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
             <span>Total appointments tracked</span>
-            <span className="text-white font-semibold tabular-nums">
+            <span className="text-slate-100 font-semibold tabular-nums">
               <AnimatedNumber value={totalMixCount} />
             </span>
           </div>
@@ -1080,8 +1080,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <GlassCard className="lg:col-span-4 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-sm font-semibold text-white">Visits per Month</h2>
-              <p className="text-xs text-white/50">
+              <h2 className="text-sm font-semibold text-slate-100">Visits per Month</h2>
+              <p className="text-xs text-slate-400">
                 Last 12 months ({totalYearVisits} total)
               </p>
             </div>
@@ -1116,7 +1116,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     className="group relative flex-1 h-full flex flex-col items-center justify-end gap-2 focus:outline-none cursor-pointer min-h-[40px]"
                   >
                     {isHighlighted && (
-                      <div className="absolute -top-6 px-2 py-0.5 rounded-md bg-[#3B5BFF] text-white text-[10px] font-semibold tabular-nums shadow-md whitespace-nowrap">
+                      <div className="absolute -top-6 px-2 py-0.5 rounded-md bg-[#3B82F6] text-white text-[10px] font-semibold tabular-nums shadow-md whitespace-nowrap">
                         {m.count}
                       </div>
                     )}
@@ -1140,12 +1140,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         }}
                         className={`w-full max-w-[16px] rounded-t-lg rounded-b-sm transition-colors will-change-transform ${
                           m.isCurrent
-                            ? 'bg-[#3B5BFF] shadow-[0_0_16px_rgba(59,91,255,0.5)]'
+                            ? 'bg-[#3B82F6] shadow-[0_0_16px_rgba(59,130,246,0.45)]'
                             : isHighlighted
-                            ? 'bg-[#7C93FF]'
+                            ? 'bg-[#22D3EE]'
                             : m.count > 0
-                            ? 'bg-white/25 group-hover:bg-white/40'
-                            : 'bg-white/10'
+                            ? 'bg-slate-500/50 group-hover:bg-slate-400/70'
+                            : 'bg-slate-700/60'
                         }`}
                       />
                     </div>
@@ -1153,10 +1153,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span
                       className={`text-[10px] font-medium tracking-tight ${
                         m.isCurrent
-                          ? 'text-[#7C93FF] font-semibold'
+                          ? 'text-cyan-300 font-semibold'
                           : isHighlighted
-                          ? 'text-white'
-                          : 'text-white/45'
+                          ? 'text-slate-100'
+                          : 'text-slate-400'
                       }`}
                     >
                       {m.shortLabel}
@@ -1172,8 +1172,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <GlassCard className="lg:col-span-4 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-sm font-semibold text-white">Recent Messages</h2>
-              <p className="text-xs text-white/50">Patient WhatsApp inbox activity</p>
+              <h2 className="text-sm font-semibold text-slate-100">Recent Messages</h2>
+              <p className="text-xs text-slate-400">Patient WhatsApp inbox activity</p>
             </div>
             {!isReceptionist && onNavigateToMessages && (
               <motion.button
@@ -1181,7 +1181,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onClick={onNavigateToMessages}
                 whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                className="min-h-[36px] px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-white/85 transition cursor-pointer"
+                className="min-h-[36px] px-3 py-1 rounded-full bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-xs font-medium text-slate-200 transition cursor-pointer"
               >
                 View all
               </motion.button>
@@ -1189,12 +1189,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {recentThreads.length === 0 ? (
-            <div className="flex-1 p-5 rounded-xl bg-white/[0.04] border border-white/10 flex flex-col items-center justify-center text-center gap-2">
-              <div className="w-10 h-10 rounded-2xl bg-white/[0.06] border border-white/10 text-white/60 flex items-center justify-center">
+            <div className="flex-1 p-5 rounded-xl bg-slate-900/60 border border-white/10 flex flex-col items-center justify-center text-center gap-2">
+              <div className="w-10 h-10 rounded-2xl bg-slate-800/80 border border-white/10 text-slate-300 flex items-center justify-center">
                 <MessageSquare className="w-4 h-4" />
               </div>
-              <p className="text-xs font-semibold text-white">No data yet</p>
-              <p className="text-[11px] text-white/50">
+              <p className="text-xs font-semibold text-slate-100">No data yet</p>
+              <p className="text-[11px] text-slate-400">
                 Incoming and outgoing WhatsApp patient messages will appear here.
               </p>
             </div>
@@ -1250,10 +1250,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         onSelectPatient(thread.patientId);
                       }
                     }}
-                    className="w-full min-h-[52px] p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 flex items-center justify-between gap-3 text-left transition-colors duration-120 cursor-pointer"
+                    className="w-full min-h-[52px] p-2.5 rounded-xl bg-slate-900/60 hover:bg-slate-700/50 border border-white/10 flex items-center justify-between gap-3 text-left transition-colors duration-120 cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="relative w-9 h-9 rounded-full bg-[#3B5BFF]/20 border border-[#3B5BFF]/35 text-[#7C93FF] text-xs font-semibold flex items-center justify-center shrink-0">
+                      <div className="relative w-9 h-9 rounded-full bg-blue-500/20 border border-blue-400/35 text-blue-300 text-xs font-semibold flex items-center justify-center shrink-0">
                         {initials || 'P'}
                         {/* Pulsing green online dot (3.10) */}
                         <motion.span
@@ -1266,21 +1266,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 }
                           }
                           transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                          className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] border-2 border-[#221c19]"
+                          className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] border-2 border-[#0B1220]"
                         />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-xs font-semibold text-white truncate">{name}</p>
+                          <p className="text-xs font-semibold text-slate-100 truncate">{name}</p>
                           {hasUnread && (
-                            <span className="w-2 h-2 rounded-full bg-[#3B5BFF] shrink-0" />
+                            <span className="w-2 h-2 rounded-full bg-[#3B82F6] shrink-0" />
                           )}
                         </div>
-                        <p className="text-[11px] text-white/55 truncate mt-0.5">{preview}</p>
+                        <p className="text-[11px] text-slate-300 truncate mt-0.5">{preview}</p>
                       </div>
                     </div>
 
-                    <span className="text-[10px] font-medium text-white/40 tabular-nums shrink-0">
+                    <span className="text-[10px] font-medium text-slate-400 tabular-nums shrink-0">
                       {formatMessageTime(timeStr)}
                     </span>
                   </motion.button>
@@ -1321,7 +1321,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setQueueZoomModal(null)}
           >
             <motion.div
@@ -1334,20 +1334,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             >
               <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#3B5BFF]/20 border border-[#3B5BFF]/30 flex items-center justify-center text-[#7C93FF] font-bold text-sm">
+                  <div className="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 font-bold text-sm">
                     {nextQueueDisplay.patientName.charAt(0)}
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                    <h4 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
                       {nextQueueDisplay.patientName} — Clinical Photo Progression
                     </h4>
-                    <p className="text-xs text-white/50">
+                    <p className="text-xs text-slate-400">
                       Complaint: {nextQueueDisplay.chiefComplaint}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-white/[0.06] p-1 rounded-full border border-white/10">
+                <div className="flex items-center gap-1.5 bg-slate-900/70 p-1 rounded-full border border-slate-700">
                   <button
                     type="button"
                     onClick={() =>
@@ -1356,8 +1356,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     disabled={!nextQueueDisplay.day1PhotoUrl}
                     className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer disabled:opacity-40 ${
                       queueZoomModal.mode === 'day1'
-                        ? 'bg-white text-neutral-900'
-                        : 'text-white/70 hover:text-white'
+                        ? 'bg-white text-slate-900'
+                        : 'text-slate-300 hover:text-white'
                     }`}
                   >
                     Day 1 Baseline
@@ -1370,8 +1370,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     disabled={!nextQueueDisplay.recentPhotoUrl}
                     className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer disabled:opacity-40 ${
                       queueZoomModal.mode === 'recent'
-                        ? 'bg-white text-neutral-900'
-                        : 'text-white/70 hover:text-white'
+                        ? 'bg-white text-slate-900'
+                        : 'text-slate-300 hover:text-white'
                     }`}
                   >
                     Recent Visit
@@ -1386,8 +1386,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       }
                       className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold transition flex items-center gap-1 cursor-pointer ${
                         queueZoomModal.mode === 'compare'
-                          ? 'bg-white text-neutral-900'
-                          : 'text-white/70 hover:text-white'
+                          ? 'bg-white text-slate-900'
+                          : 'text-slate-300 hover:text-white'
                       }`}
                     >
                       <Columns className="w-3.5 h-3.5" /> Side-by-Side
@@ -1405,12 +1405,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           : null
                       )
                     }
-                    className="min-w-[36px] min-h-[36px] p-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 flex items-center justify-center transition cursor-pointer"
+                    className="min-w-[36px] min-h-[36px] p-1.5 rounded-xl bg-slate-900/70 hover:bg-slate-700/60 text-slate-100 border border-slate-600 flex items-center justify-center transition cursor-pointer"
                     title="Zoom Out"
                   >
                     <ZoomOut className="w-4 h-4" />
                   </button>
-                  <span className="text-xs font-mono font-semibold text-white min-w-[48px] text-center tabular-nums">
+                  <span className="text-xs font-mono font-semibold text-slate-100 min-w-[48px] text-center tabular-nums">
                     {Math.round(queueZoomModal.zoom * 100)}%
                   </span>
                   <button
@@ -1422,7 +1422,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           : null
                       )
                     }
-                    className="min-w-[36px] min-h-[36px] p-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/10 flex items-center justify-center transition cursor-pointer"
+                    className="min-w-[36px] min-h-[36px] p-1.5 rounded-xl bg-slate-900/70 hover:bg-slate-700/60 text-slate-100 border border-slate-600 flex items-center justify-center transition cursor-pointer"
                     title="Zoom In"
                   >
                     <ZoomIn className="w-4 h-4" />
@@ -1432,14 +1432,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     onClick={() =>
                       setQueueZoomModal(prev => (prev ? { ...prev, zoom: 1 } : null))
                     }
-                    className="min-h-[36px] px-2.5 py-1 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/80 text-xs font-semibold border border-white/10 transition cursor-pointer"
+                    className="min-h-[36px] px-2.5 py-1 rounded-xl bg-slate-900/70 hover:bg-slate-700/60 text-slate-300 hover:text-white text-xs font-semibold border border-slate-600 transition cursor-pointer"
                   >
                     Reset
                   </button>
                   <button
                     type="button"
                     onClick={() => setQueueZoomModal(null)}
-                    className="min-w-[36px] min-h-[36px] p-1.5 rounded-xl bg-white/[0.06] hover:bg-[#F43F5E] text-white/80 hover:text-white border border-white/10 flex items-center justify-center transition ml-1 cursor-pointer"
+                    className="min-w-[36px] min-h-[36px] p-1.5 rounded-xl bg-slate-900/70 hover:bg-[#F87171] text-slate-300 hover:text-white border border-slate-600 flex items-center justify-center transition ml-1 cursor-pointer"
                     title="Close"
                   >
                     <X className="w-4 h-4" />
@@ -1447,7 +1447,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex-1 overflow-auto p-6 bg-black/30 flex items-center justify-center min-h-[420px]">
+              <div className="flex-1 overflow-auto p-6 bg-slate-950/60 flex items-center justify-center min-h-[420px]">
                 {queueZoomModal.mode === 'compare' &&
                 nextQueueDisplay.day1PhotoUrl &&
                 nextQueueDisplay.recentPhotoUrl ? (
@@ -1456,7 +1456,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <div className="w-full flex items-center justify-between mb-2 px-1">
                         <StatusPill tone="amber" label="Day 1 · Initial Condition" />
                         {nextQueueDisplay.day1PhotoDate && (
-                          <span className="text-xs text-white/50">
+                          <span className="text-xs text-slate-400">
                             {new Date(nextQueueDisplay.day1PhotoDate).toLocaleDateString(
                               'en-IN',
                               { day: 'numeric', month: 'short', year: 'numeric' }
@@ -1481,7 +1481,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <div className="w-full flex items-center justify-between mb-2 px-1">
                         <StatusPill tone="blue" label="Recent Visit · Current Status" />
                         {nextQueueDisplay.recentPhotoDate && (
-                          <span className="text-xs text-white/50">
+                          <span className="text-xs text-slate-400">
                             {new Date(nextQueueDisplay.recentPhotoDate).toLocaleDateString(
                               'en-IN',
                               { day: 'numeric', month: 'short', year: 'numeric' }
@@ -1526,7 +1526,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
 
               <div className="px-5 py-3 border-t border-white/10 flex items-center justify-between text-xs">
-                <span className="text-white/50">
+                <span className="text-slate-400">
                   Use the zoom controls (100% – 400%) or switch between Day 1, Recent Visit, and Side-by-Side view.
                 </span>
                 <div className="flex items-center gap-2">
@@ -1537,7 +1537,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         setQueueZoomModal(null);
                         onSelectPatient(nextQueueDisplay.patientId);
                       }}
-                      className="min-h-[36px] px-3.5 py-1.5 bg-[#3B5BFF] hover:brightness-110 text-white rounded-xl font-semibold transition cursor-pointer"
+                      className="min-h-[36px] px-3.5 py-1.5 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl font-semibold transition cursor-pointer"
                     >
                       Open Full Patient Chart →
                     </button>
@@ -1545,7 +1545,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setQueueZoomModal(null)}
-                    className="min-h-[36px] px-3.5 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] text-white rounded-xl font-semibold border border-white/10 transition cursor-pointer"
+                    className="min-h-[36px] px-3.5 py-1.5 bg-slate-900/70 hover:bg-slate-700/60 text-slate-100 rounded-xl font-semibold border border-slate-600 transition cursor-pointer"
                   >
                     Close
                   </button>

@@ -19,6 +19,7 @@ import {
   Calendar,
   AlertCircle
 } from 'lucide-react';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 interface ClinicalImageReportModalProps {
   patient: Patient | null;
@@ -56,9 +57,23 @@ export const ClinicalImageReportModal: React.FC<ClinicalImageReportModalProps> =
     }
   );
 
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[94vh] border border-slate-200">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    >
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-white rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[94vh] border border-white/20"
+      >
         {/* Controls Bar (Hidden during print) */}
         <div className="px-6 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50 rounded-t-2xl print:hidden flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -396,7 +411,7 @@ export const ClinicalImageReportModal: React.FC<ClinicalImageReportModalProps> =
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {showWhatsApp && (
         <WhatsAppShareModal
@@ -411,6 +426,6 @@ export const ClinicalImageReportModal: React.FC<ClinicalImageReportModalProps> =
           }}
         />
       )}
-    </div>
+    </motion.div>
   );
 };

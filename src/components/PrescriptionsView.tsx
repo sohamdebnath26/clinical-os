@@ -185,19 +185,19 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
       variants={staggerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-5 text-white"
+      className="space-y-5 text-slate-100"
     >
       {/* Top Summary & Mode Switcher */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <GlassCard className="p-5 flex items-center justify-between">
           <div>
-            <span className="text-xs text-white/40 uppercase tracking-wider font-medium block">
+            <span className="text-xs text-slate-400 uppercase tracking-wider font-medium block">
               Medical Formulary
             </span>
-            <div className="text-4xl font-semibold text-white mt-1">
+            <div className="text-4xl font-semibold text-slate-100 mt-1">
               <AnimatedNumber value={mergedFormulary.length} />
             </div>
-            <span className="text-xs text-white/50 mt-1 block">
+            <span className="text-xs text-slate-300 mt-1 block">
               {doctorFormulary.length} custom + {COMMON_MEDICATIONS.length} standard
             </span>
           </div>
@@ -206,13 +206,13 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
 
         <GlassCard className="p-5 flex items-center justify-between">
           <div>
-            <span className="text-xs text-white/40 uppercase tracking-wider font-medium block">
+            <span className="text-xs text-slate-400 uppercase tracking-wider font-medium block">
               Prescriptions Issued
             </span>
-            <div className="text-4xl font-semibold text-white mt-1">
+            <div className="text-4xl font-semibold text-slate-100 mt-1">
               <AnimatedNumber value={prescriptions.length} />
             </div>
-            <span className="text-xs text-white/50 mt-1 block">
+            <span className="text-xs text-slate-300 mt-1 block">
               Active clinic prescription registry
             </span>
           </div>
@@ -221,7 +221,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
 
         <GlassCard className="p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-white/40 uppercase tracking-wider font-medium">
+            <span className="text-xs text-slate-400 uppercase tracking-wider font-medium">
               Personal Formulary
             </span>
             <StatusPill tone="amber" label={doctor?.name || 'Doctor'} />
@@ -235,7 +235,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
               }}
               whileHover={reduced ? undefined : { scale: 1.03 }}
               whileTap={reduced ? undefined : { scale: 0.95 }}
-              className="flex-1 px-3 py-2.5 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(59,91,255,0.35)] transition cursor-pointer whitespace-nowrap"
+              className="flex-1 px-3 py-2.5 rounded-xl bg-[#3B82F6] hover:brightness-110 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(59,130,246,0.45)] transition cursor-pointer whitespace-nowrap"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Upload CSV / PDF</span>
@@ -248,7 +248,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
               }}
               whileHover={reduced ? undefined : { scale: 1.03 }}
               whileTap={reduced ? undefined : { scale: 0.95 }}
-              className="px-3 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white border border-white/15 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+              className="px-3 py-2.5 rounded-xl bg-slate-900/70 hover:bg-slate-700/60 text-slate-100 border border-slate-600 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5 text-[#34D399]" />
               <span>Add Medicine</span>
@@ -264,7 +264,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="px-4 py-3 rounded-2xl bg-[#34D399]/15 border border-[#34D399]/35 text-xs font-semibold text-[#34D399] flex items-center justify-between"
+            className="px-4 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/35 text-xs font-semibold text-emerald-300 flex items-center justify-between"
           >
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -273,7 +273,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
             <button
               type="button"
               onClick={() => setLibraryFeedback(null)}
-              className="text-white/70 hover:text-white text-xs font-semibold cursor-pointer"
+              className="text-slate-300 hover:text-white text-xs font-semibold cursor-pointer"
             >
               Dismiss
             </button>
@@ -284,13 +284,13 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
       {/* Search & Sliding Filter Tabs */}
       <GlassCard className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="relative w-full lg:w-96">
-          <Search className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder="Search medicine name, required dosage, frequency, instructions..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full text-xs pl-9 pr-4 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-white/30 focus:bg-white/[0.10] transition"
+            className="w-full text-xs pl-9 pr-4 py-2.5 bg-slate-900/70 border border-slate-600 rounded-xl text-slate-100 placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 transition"
           />
         </div>
 
@@ -325,7 +325,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
         <GlassCard noPadding className="overflow-hidden">
           {filteredFormulary.length === 0 ? (
             <div className="p-10 text-center space-y-3">
-              <p className="text-xs text-white/55">
+              <p className="text-xs text-slate-300">
                 {libraryFilter === 'personal'
                   ? 'You have not added any custom medications to your personal library yet. Upload a PDF/CSV or add a medicine above, or type a new medicine during a consultation!'
                   : `No medicines matching "${search}".`}
@@ -337,7 +337,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                     setUploadModalMode('single');
                     setIsUploadModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#3B82F6] hover:brightness-110 text-white text-xs font-semibold shadow-sm cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add &quot;{search.trim()}&quot; to My Personal Library</span>
@@ -347,7 +347,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-white/[0.04] border-b border-white/10 text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                <thead className="bg-slate-900/50 border-b border-white/10 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   <tr>
                     <th className="py-3.5 px-4 w-14">#</th>
                     <th className="py-3.5 px-4">Medicine Name</th>
@@ -370,18 +370,18 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                         key={med.id}
                         variants={listRowVariants}
                         layout
-                        className="hover:bg-white/[0.06] transition-colors duration-120"
+                        className="hover:bg-slate-700/50 transition-colors duration-120"
                       >
-                        <td className="py-3 px-4 font-mono text-white/40 text-[11px] tabular-nums">
+                        <td className="py-3 px-4 font-mono text-slate-400 text-[11px] tabular-nums">
                           {'no' in med && typeof med.no === 'number' ? med.no : idx + 1}
                         </td>
-                        <td className="py-3 px-4 font-semibold text-white">
+                        <td className="py-3 px-4 font-semibold text-slate-100">
                           <div className="flex items-center gap-2.5">
                             <div
                               className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                                 med.isPersonal
-                                  ? 'bg-amber-400/15 text-amber-300 border border-amber-400/30'
-                                  : 'bg-[#3B5BFF]/20 text-[#7C93FF] border border-[#3B5BFF]/30'
+                                  ? 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                                  : 'bg-blue-500/20 text-blue-300 border border-blue-400/30'
                               }`}
                             >
                               <Pill className="w-3.5 h-3.5" />
@@ -392,13 +392,13 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                         <td className="py-3 px-4">
                           <StatusPill tone="blue" label={med.dosage} />
                         </td>
-                        <td className="py-3 px-4 font-mono text-[#34D399] font-semibold">
+                        <td className="py-3 px-4 font-mono text-emerald-300 font-semibold">
                           {med.frequency} ·{' '}
-                          <span className="font-sans text-white/55 font-normal">
+                          <span className="font-sans text-slate-300 font-normal">
                             {med.duration}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-white/65">{med.instructions || '—'}</td>
+                        <td className="py-3 px-4 text-slate-300">{med.instructions || '—'}</td>
                         <td className="py-3 px-4 text-right">
                           <div className="flex items-center justify-end gap-2">
                             {med.isPersonal ? (
@@ -416,7 +416,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                                 <button
                                   type="button"
                                   onClick={() => handleDeletePersonalMed(med.id, med.name)}
-                                  className="p-1.5 text-white/40 hover:text-[#F43F5E] transition-colors cursor-pointer"
+                                  className="p-1.5 text-slate-400 hover:text-red-300 transition-colors cursor-pointer"
                                   title="Remove from my personal library"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -450,13 +450,13 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                 <GlassSkeleton className="h-12 w-full rounded-xl" />
               </div>
             ) : filtered.length === 0 ? (
-              <div className="p-12 text-center text-xs text-white/45">
+              <div className="p-12 text-center text-xs text-slate-400">
                 No prescriptions recorded yet. Prescriptions are created and attached during consultations.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-white/[0.04] border-b border-white/10 text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                  <thead className="bg-slate-900/50 border-b border-white/10 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                     <tr>
                       <th className="py-3.5 px-4">Medicine Name</th>
                       <th className="py-3.5 px-4">Dosage</th>
@@ -481,21 +481,21 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                           layout
                           onMouseEnter={() => setSelectedPreviewRxId(rx.id)}
                           className={`transition-colors duration-120 ${
-                            isSelected ? 'bg-white/[0.08]' : 'hover:bg-white/[0.06]'
+                            isSelected ? 'bg-slate-700/60' : 'hover:bg-slate-700/50'
                           }`}
                         >
-                          <td className="py-3.5 px-4 font-semibold text-white flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] flex items-center justify-center shrink-0">
+                          <td className="py-3.5 px-4 font-semibold text-slate-100 flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
                               <Pill className="w-3.5 h-3.5" />
                             </div>
                             <span>{rx.medicineName}</span>
                           </td>
-                          <td className="py-3.5 px-4 text-white/80 font-medium">{rx.dosage}</td>
-                          <td className="py-3.5 px-4 font-mono text-[#34D399] font-semibold">
+                          <td className="py-3.5 px-4 text-slate-300 font-medium">{rx.dosage}</td>
+                          <td className="py-3.5 px-4 font-mono text-emerald-300 font-semibold">
                             {rx.frequency}
                           </td>
-                          <td className="py-3.5 px-4 text-white/65">{rx.duration}</td>
-                          <td className="py-3.5 px-4 text-white/45 tabular-nums">
+                          <td className="py-3.5 px-4 text-slate-300">{rx.duration}</td>
+                          <td className="py-3.5 px-4 text-slate-400 tabular-nums">
                             {new Date(rx.date || rx.createdAt).toLocaleDateString('en-IN', {
                               day: '2-digit',
                               month: 'short',
@@ -516,15 +516,15 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                               <button
                                 type="button"
                                 onClick={() => handlePrintPatientRx(rx.patientId)}
-                                className="px-2.5 py-1 bg-white/[0.08] hover:bg-white/[0.15] text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                                className="px-2.5 py-1 bg-slate-900/70 hover:bg-slate-700/60 border border-slate-600 text-slate-100 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                               >
-                                <Printer className="w-3 h-3 text-[#7C93FF]" />
+                                <Printer className="w-3 h-3 text-cyan-300" />
                                 Print Rx
                               </button>
                               <button
                                 type="button"
                                 onClick={() => onSelectPatient(rx.patientId)}
-                                className="px-2 py-1 text-[#7C93FF] hover:text-white text-xs font-semibold flex items-center gap-0.5 cursor-pointer"
+                                className="px-2 py-1 text-cyan-300 hover:text-white text-xs font-semibold flex items-center gap-0.5 cursor-pointer"
                               >
                                 Patient <ArrowRight className="w-3.5 h-3.5" />
                               </button>
@@ -550,16 +550,16 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                 exit="exit"
                 className="lg:col-span-4 space-y-3"
               >
-                <div className="bg-white text-neutral-900 rounded-2xl p-6 shadow-2xl border border-white/20 space-y-4">
-                  <div className="flex items-start justify-between gap-2 pb-4 border-b border-neutral-100">
+                <div className="bg-white text-slate-900 rounded-2xl p-6 shadow-2xl border border-white/20 space-y-4">
+                  <div className="flex items-start justify-between gap-2 pb-4 border-b border-slate-100">
                     <div>
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-400 block">
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
                         RX-{activePreviewRx.id.slice(0, 8)}
                       </span>
-                      <h3 className="text-lg font-bold text-neutral-900 mt-0.5">
+                      <h3 className="text-lg font-bold text-slate-900 mt-0.5">
                         {activePreviewRx.medicineName}
                       </h3>
-                      <p className="text-xs text-neutral-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Dosage: {activePreviewRx.dosage}
                       </p>
                     </div>
@@ -570,21 +570,21 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                   </div>
 
                   <div className="space-y-2.5 text-xs">
-                    <div className="flex items-center justify-between py-1.5 border-b border-neutral-100">
-                      <span className="text-neutral-500">Frequency</span>
-                      <span className="font-mono font-semibold text-neutral-900">
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                      <span className="text-slate-500">Frequency</span>
+                      <span className="font-mono font-semibold text-slate-900">
                         {activePreviewRx.frequency}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-neutral-100">
-                      <span className="text-neutral-500">Duration</span>
-                      <span className="font-semibold text-neutral-900">
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                      <span className="text-slate-500">Duration</span>
+                      <span className="font-semibold text-slate-900">
                         {activePreviewRx.duration}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-neutral-100">
-                      <span className="text-neutral-500">Date Prescribed</span>
-                      <span className="font-semibold text-neutral-900">
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                      <span className="text-slate-500">Date Prescribed</span>
+                      <span className="font-semibold text-slate-900">
                         {new Date(
                           activePreviewRx.date || activePreviewRx.createdAt
                         ).toLocaleDateString('en-IN', {
@@ -595,10 +595,10 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                       </span>
                     </div>
                     <div className="pt-1">
-                      <span className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block mb-1">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
                         Instructions
                       </span>
-                      <div className="p-3 rounded-xl bg-neutral-50 border border-neutral-200/80 text-neutral-800">
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-800">
                         {activePreviewRx.instructions || 'Take as directed by clinician'}
                       </div>
                     </div>
@@ -614,16 +614,16 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                   <button
                     type="button"
                     onClick={() => handleWhatsAppPatientRx(activePreviewRx.patientId)}
-                    className="py-2.5 px-3 rounded-xl bg-[#22C55E] hover:brightness-110 text-neutral-950 font-semibold text-xs flex items-center justify-center gap-1 shadow-lg transition cursor-pointer"
+                    className="py-2.5 px-3 rounded-xl bg-[#34D399] hover:brightness-110 text-slate-950 font-semibold text-xs flex items-center justify-center gap-1 shadow-lg transition cursor-pointer"
                   >
-                    <WhatsAppIcon className="w-3.5 h-3.5 fill-neutral-950" />
+                    <WhatsAppIcon className="w-3.5 h-3.5 fill-slate-950" />
                     <span>Share</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handlePrintPatientRx(activePreviewRx.patientId)}
-                    className="py-2.5 px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+                    className="py-2.5 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/70 border border-slate-600 text-slate-100 font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>Print</span>
@@ -632,7 +632,7 @@ export const PrescriptionsView: React.FC<PrescriptionsViewProps> = ({ onSelectPa
                   <button
                     type="button"
                     onClick={() => onSelectPatient(activePreviewRx.patientId)}
-                    className="py-2.5 px-3 rounded-xl bg-[#3B5BFF] hover:brightness-110 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+                    className="py-2.5 px-3 rounded-xl bg-[#3B82F6] hover:brightness-110 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>Chart</span>

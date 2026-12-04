@@ -14,6 +14,7 @@ import {
   Camera,
   ExternalLink
 } from 'lucide-react';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 interface MobileQrUploadModalProps {
   isOpen: boolean;
@@ -163,16 +164,26 @@ export const MobileQrUploadModal: React.FC<MobileQrUploadModalProps> = ({
     }
   };
 
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+
   if (!isOpen) return null;
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm"
     >
-      <div
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
         onClick={(e) => e.stopPropagation()}
-        className={`bg-white border border-slate-200 rounded-2xl w-full shadow-2xl overflow-hidden transition-all duration-150 ease-out ${
+        className={`bg-white border border-white/20 rounded-2xl w-full shadow-2xl overflow-hidden transition-all duration-150 ease-out ${
           isQrExpanded ? 'max-w-lg' : 'max-w-md'
         }`}
       >
@@ -318,13 +329,13 @@ export const MobileQrUploadModal: React.FC<MobileQrUploadModalProps> = ({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={onClose}
-              className="py-2 px-4 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+              className="py-2 px-4 bg-[#3B82F6] hover:brightness-110 text-white rounded-xl text-xs font-bold transition cursor-pointer"
             >
               Done
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

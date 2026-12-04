@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Calculator, X, Check, Sparkles, Activity, Info } from 'lucide-react';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 export interface ClinicalScoreEntry {
   calculator: 'PASI' | 'SCORAD' | 'DLQI';
@@ -161,6 +162,9 @@ export const ClinicalCalculatorsModal: React.FC<ClinicalCalculatorsModalProps> =
     };
   }, [dlqiAnswers]);
 
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+
   if (!isOpen) return null;
 
   const activeEntry =
@@ -178,13 +182,22 @@ export const ClinicalCalculatorsModal: React.FC<ClinicalCalculatorsModalProps> =
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[90] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[90] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-white border border-white/20 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+      >
         {/* Header */}
         <div className="px-5 py-4 bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-900 text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -530,7 +543,7 @@ export const ClinicalCalculatorsModal: React.FC<ClinicalCalculatorsModalProps> =
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

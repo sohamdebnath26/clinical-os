@@ -15,6 +15,7 @@ import {
   Table as TableIcon,
   Eye
 } from 'lucide-react';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 interface FormularyUploadModalProps {
   isOpen: boolean;
@@ -728,9 +729,23 @@ export const FormularyUploadModal: React.FC<FormularyUploadModalProps> = ({
   const maxCols = activeGrid.reduce((max, r) => Math.max(max, r.length), 0);
   const firstRowIsHeader = activeGrid.length > 1 && isLikelyHeaderRow(activeGrid[0]);
 
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+
   return (
-    <div className="fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
-      <div className="bg-white w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+    >
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-white w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl shadow-2xl border border-white/20 overflow-hidden"
+      >
         {/* Header */}
         <div className="px-5 py-3.5 bg-gradient-to-r from-teal-900 to-teal-800 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -1249,7 +1264,7 @@ export const FormularyUploadModal: React.FC<FormularyUploadModalProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmitting || !singleName.trim()}
-                  className="px-5 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#3B82F6] hover:brightness-110 active:scale-95 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
                 >
                   <Pill className="w-3.5 h-3.5" />
                   <span>{isSubmitting ? 'Saving...' : 'Save to My Library'}</span>
@@ -1258,7 +1273,7 @@ export const FormularyUploadModal: React.FC<FormularyUploadModalProps> = ({
             </form>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

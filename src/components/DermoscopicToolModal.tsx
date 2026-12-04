@@ -17,6 +17,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { AiSuggestionNotice } from './AiSuggestionNotice';
+import { motion, useReducedMotion, getModalVariants } from '../lib/motion';
 
 interface DermoscopicToolModalProps {
   imageSrc: string;
@@ -171,9 +172,23 @@ export const DermoscopicToolModal: React.FC<DermoscopicToolModalProps> = ({
     onClose();
   };
 
+  const reduced = Boolean(useReducedMotion());
+  const modalVars = getModalVariants(reduced);
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[94vh] border border-slate-200 overflow-hidden">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    >
+      <motion.div
+        variants={modalVars}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[94vh] border border-white/20 overflow-hidden"
+      >
         {/* Header */}
         <div className="px-6 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white rounded-t-2xl flex-wrap gap-2">
           <div className="flex items-center gap-2.5">
@@ -617,15 +632,15 @@ export const DermoscopicToolModal: React.FC<DermoscopicToolModalProps> = ({
               <button
                 type="button"
                 onClick={handleApply}
-                className="flex-1 px-3 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs"
+                className="flex-1 px-3 py-2 bg-[#3B82F6] hover:brightness-110 active:scale-95 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs"
               >
-                <CheckCircle2 className="w-3.5 h-3.5 text-teal-300" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                 <span>Apply Findings</span>
               </button>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
